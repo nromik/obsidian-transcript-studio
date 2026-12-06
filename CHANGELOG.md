@@ -10,6 +10,9 @@ Changes collected for the first `0.1.0` release. No release date has been assign
 
 ### Added
 
+- Configured HTTPS player bridge for iOS YouTube playback, with a manually deployed GitHub Pages page and retained transcript controls. Deployment and native
+  iPhone acceptance remain required. Error 153 now has a distinct diagnostic code.
+
 - Markdown transcript reader with speaker markers, flexible timestamps, inline anchors and diagnostics. Unknown Markdown and source order are preserved;
   malformed documents remain readable with warnings.
 - Reading, Transcript, Outline and Chapters views, custom saved profiles, paragraph/segment grouping, sentence joining, chapter navigation and folding.

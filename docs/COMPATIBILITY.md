@@ -17,8 +17,8 @@ been tested. Native runtime compatibility at 1.8.0 remains unverified. The
 - Native Markdown rendering, clipboard, editor undo/concurrent edits, workspace restoration and all movable/resizable dialogs still have outstanding host
   checks.
 
-Core reading and editing require no account or backend. Explicit YouTube playback uses the provider network; report sharing follows the
-[diagnostics and consent rules](DIAGNOSTICS.md).
+Core reading and editing require no account or backend. Explicit YouTube playback uses the provider network and, on iOS, a separately deployed project-owned
+HTTPS page on GitHub Pages; report sharing follows the [diagnostics and consent rules](DIAGNOSTICS.md).
 
 Technical API bounds, runtime dependencies and audit sources are maintained in [Architecture](../development/ARCHITECTURE.md#host-compatibility-audit). Lowering
 the declared minimum requires actual compatibility evidence.
