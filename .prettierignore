@@ -1,0 +1,7 @@
+coverage/
+dist/
+_exports/
+# Parser fixtures intentionally contain raw and malformed Markdown; preserve supplied bytes.
+examples/transcript-timestamp-test.md
+tests/fixtures/timestamp-parser-fixture.md
+tests/fixtures/timestamp-parser-expected.md
