@@ -1,0 +1,14 @@
+.github/workflows/release-dev.yml
+  h_239b2fb04f62f2 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "7eebd08ae5618d021d980e00f00be0bbeab6addd",
+  "prompts": {},
+  "humans": {
+    "h_239b2fb04f62f2": {
+      "author": "Roman Nikitin <nromik@gmail.com>"
+    }
+  }
+}
