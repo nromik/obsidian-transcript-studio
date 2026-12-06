@@ -12,6 +12,12 @@ settings and local identities kept distinct (configure vault sync exclusions). F
 During release preparation, move verified `Unreleased` entries in `CHANGELOG.md` into the corresponding version section and use them to prepare GitHub release
 notes.
 
+The stable `release.yml` checks metadata from the tagged commit, not the latest branch contents. A mismatch prints the tag and metadata values; fix the metadata
+before creating the release tag. Rerunning an existing tag still checks the same commit.
+
+For a development build, manually run `release-dev.yml` and set **Branch to build**. It derives a unique `<base>-dev.<run>.<attempt>` version from that branch's
+manifest and updates only the CI copy of `manifest.json`. It publishes a prerelease without changing source files in the branch.
+
 ## Feedback repository at build time
 
 The default is `https://github.com/nromik/obsidian-transcript-studio`, matching the project's origin. Set a separate public feedback repository for
