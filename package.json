@@ -1,0 +1,37 @@
+{
+  "name": "obsidian-transcript-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "npm run typecheck && node esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src tests scripts esbuild.config.mjs vitest.config.ts",
+    "format": "prettier --write src tests scripts esbuild.config.mjs vitest.config.ts \"**/*.md\"",
+    "format:check": "prettier --check src tests scripts esbuild.config.mjs vitest.config.ts \"**/*.md\"",
+    "check": "npm run lint && npm run format:check && npm test && npm run build",
+    "vault:link": "node scripts/link-vault.mjs",
+    "vault:unlink": "node scripts/unlink-vault.mjs",
+    "test:watch": "vitest",
+    "lint:fix": "eslint src tests scripts esbuild.config.mjs vitest.config.ts --fix && npm run format"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.5",
+    "eslint": "^9.39.0",
+    "globals": "^16.0.0",
+    "obsidian": "^1.8.7",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.32.0",
+    "vitest": "^3.2.0"
+  }
+}

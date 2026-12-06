@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [{
+    "name": "Attach to Obsidian (local)",
+    "type": "chrome",
+    "request": "attach",
+    "address": "127.0.0.1",
+    "port": "${input:debugPort}",
+    "webRoot": "${workspaceFolder}",
+    "sourceMaps": true,
+    "sourceMapPathOverrides": { "*": "${workspaceFolder}/*" }
+  }],
+  "inputs": [{ "id": "debugPort", "type": "promptString", "description": "OBSIDIAN_DEBUG_PORT from .env", "default": "9222" }]
+}

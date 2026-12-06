@@ -1,0 +1,15 @@
+node_modules/
+/main.js
+/coverage/
+/_exports/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+/.idea/
+
+# Personal Rider/ReSharper settings
+*.DotSettings.user
+/data.json
+/main.js.map

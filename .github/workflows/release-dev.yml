@@ -1,0 +1,102 @@
+
+name: Dev Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to build'
+        required: true
+        default: 'main'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-dev:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate dev version
+        id: version
+        shell: bash
+        run: |
+          BASE_VERSION=$(node -p "require('./manifest.json').version.split('-')[0]")
+          VERSION="${BASE_VERSION}-dev.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          COMMIT=$(git rev-parse HEAD)
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+
+          echo "Dev version: $VERSION"
+          echo "Source commit: $COMMIT"
+
+      - name: Update manifest version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const manifest = JSON.parse(
+            fs.readFileSync('manifest.json', 'utf8')
+          );
+
+          manifest.version = process.env.VERSION;
+
+          fs.writeFileSync(
+            'manifest.json',
+            JSON.stringify(manifest, null, 2) + '\n'
+          );
+          NODE
+
+      - name: Build plugin
+        run: npm run build
+
+      - name: Publish dev release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          COMMIT: ${{ steps.version.outputs.commit }}
+          SOURCE_BRANCH: ${{ inputs.branch }}
+        run: |
+          ASSETS=(main.js manifest.json)
+
+          if [[ -f styles.css ]]; then
+            ASSETS+=(styles.css)
+          fi
+
+          gh release create "$VERSION" "${ASSETS[@]}" \
+            --target "$COMMIT" \
+            --title "$VERSION" \
+            --prerelease \
+            --latest=false \
+            --notes "Development build
+
+          Branch: $SOURCE_BRANCH
+          Commit: $COMMIT"
+
+      - name: Build summary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SOURCE_BRANCH: ${{ inputs.branch }}
+        run: |
+          echo "## Dev Release" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version: $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Branch: $SOURCE_BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [Download release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION)" >> "$GITHUB_STEP_SUMMARY"
