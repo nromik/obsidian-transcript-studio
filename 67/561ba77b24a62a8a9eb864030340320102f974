@@ -1,0 +1,304 @@
+.editorconfig
+  h_239b2fb04f62f2 1-8
+.env.example
+  h_239b2fb04f62f2 1-2
+.github/workflows/ci.yml
+  h_239b2fb04f62f2 1-14
+.github/workflows/release.yml
+  h_239b2fb04f62f2 1-20
+.gitignore
+  h_239b2fb04f62f2 1-15
+.nvmrc
+  h_239b2fb04f62f2 1
+.prettierignore
+  h_239b2fb04f62f2 1-7
+.prettierrc.json
+  h_239b2fb04f62f2 1-22
+.vscode/launch.json
+  h_239b2fb04f62f2 1-14
+.vscode/tasks.json
+  h_239b2fb04f62f2 1
+AGENTS.md
+  h_239b2fb04f62f2 1-25
+CHANGELOG.md
+  h_239b2fb04f62f2 1-39
+CLAUDE.md
+  h_239b2fb04f62f2 1-4
+CONTRIBUTING.md
+  h_239b2fb04f62f2 1-64
+README.md
+  h_239b2fb04f62f2 1-217
+SECURITY.md
+  h_239b2fb04f62f2 1-32
+SUPPORT.md
+  h_239b2fb04f62f2 1-37
+assets/branding/README.md
+  h_239b2fb04f62f2 1-59
+assets/branding/favicon.svg
+  h_239b2fb04f62f2 1
+assets/branding/icon-dark.svg
+  h_239b2fb04f62f2 1
+assets/branding/icon-light.svg
+  h_239b2fb04f62f2 1
+assets/branding/icon-monochrome.svg
+  h_239b2fb04f62f2 1
+assets/branding/logo-dark.svg
+  h_239b2fb04f62f2 1
+assets/branding/logo-light.svg
+  h_239b2fb04f62f2 1
+assets/branding/previews/application-icons.svg
+  h_239b2fb04f62f2 1
+assets/branding/previews/color-palette.svg
+  h_239b2fb04f62f2 1
+assets/branding/previews/logo-dark.svg
+  h_239b2fb04f62f2 1
+assets/branding/previews/logo-light.svg
+  h_239b2fb04f62f2 1
+assets/branding/social-preview.svg
+  h_239b2fb04f62f2 1
+development/ARCHITECTURE.md
+  h_239b2fb04f62f2 1-192
+development/BACKLOG.md
+  h_239b2fb04f62f2 1-43
+development/CONTRIBUTING.md
+  h_239b2fb04f62f2 1-109
+development/DECISIONS.md
+  h_239b2fb04f62f2 1-35
+development/RELEASE.md
+  h_239b2fb04f62f2 1-35
+development/ROADMAP.md
+  h_239b2fb04f62f2 1-16
+development/SDD.md
+  h_239b2fb04f62f2 1-84
+development/VERIFICATION.md
+  h_239b2fb04f62f2 1-153
+docs/COMPATIBILITY.md
+  h_239b2fb04f62f2 1-24
+docs/DIAGNOSTICS.md
+  h_239b2fb04f62f2 1-58
+docs/TRANSCRIPT-FORMAT.md
+  h_239b2fb04f62f2 1-144
+esbuild.config.mjs
+  h_239b2fb04f62f2 1-28
+eslint.config.mjs
+  h_239b2fb04f62f2 1-16
+examples/activated-transcript.md
+  h_239b2fb04f62f2 1-9
+examples/legacy-chapters.md
+  h_239b2fb04f62f2 1-17
+examples/markdown-chapters.md
+  h_239b2fb04f62f2 1-22
+examples/simple-transcript.md
+  h_239b2fb04f62f2 1-9
+examples/structured-transcript.md
+  h_239b2fb04f62f2 1-26
+examples/transcript-timestamp-expected.md
+  h_239b2fb04f62f2 1-13
+examples/transcript-timestamp-test.md
+  h_239b2fb04f62f2 1-108
+examples/transcript.md
+  h_239b2fb04f62f2 1-32
+manifest.json
+  h_239b2fb04f62f2 1-9
+package-lock.json
+  h_239b2fb04f62f2 1-3357
+package.json
+  h_239b2fb04f62f2 1-37
+scripts/check-release.mjs
+  h_239b2fb04f62f2 1-13
+scripts/link-vault.mjs
+  h_239b2fb04f62f2 1-2
+scripts/spikes/prepare-workspace.mjs
+  h_239b2fb04f62f2 1-36
+scripts/spikes/workspace-plugin.ts
+  h_239b2fb04f62f2 1-108
+scripts/unlink-vault.mjs
+  h_239b2fb04f62f2 1-2
+scripts/vault-link.mjs
+  h_239b2fb04f62f2 1-40
+src/activation.ts
+  h_239b2fb04f62f2 1-14
+src/chapters/chapters.ts
+  h_239b2fb04f62f2 1-261
+src/chapters/dialog-settings.ts
+  h_239b2fb04f62f2 1-24
+src/chapters/import-modal.ts
+  h_239b2fb04f62f2 1-430
+src/chapters/rename.ts
+  h_239b2fb04f62f2 1-26
+src/core/time.ts
+  h_239b2fb04f62f2 1-11
+src/diagnostics/diagnostics.ts
+  h_239b2fb04f62f2 1-164
+src/diagnostics/stack.ts
+  h_239b2fb04f62f2 1-23
+src/export/engine.ts
+  h_239b2fb04f62f2 1-187
+src/export/export-modal.ts
+  h_239b2fb04f62f2 1-176
+src/i18n/index.ts
+  h_239b2fb04f62f2 1-60
+src/i18n/locales/en.ts
+  h_239b2fb04f62f2 1-454
+src/i18n/locales/ru.ts
+  h_239b2fb04f62f2 1-473
+src/i18n/obsidian.ts
+  h_239b2fb04f62f2 1-7
+src/i18n/types.ts
+  h_239b2fb04f62f2 1-22
+src/main.ts
+  h_239b2fb04f62f2 1-2394
+src/media/timing.ts
+  h_239b2fb04f62f2 1-45
+src/media/video-session.ts
+  h_239b2fb04f62f2 1-260
+src/media/video-view.ts
+  h_239b2fb04f62f2 1-30
+src/media/youtube.ts
+  h_239b2fb04f62f2 1-233
+src/proofreading/inline-editor.ts
+  h_239b2fb04f62f2 1-143
+src/proofreading/segment-edit.ts
+  h_239b2fb04f62f2 1-75
+src/source-write.ts
+  h_239b2fb04f62f2 1-60
+src/speakers/rename.ts
+  h_239b2fb04f62f2 1-46
+src/support/config.ts
+  h_239b2fb04f62f2 1-5
+src/support/report-modal.ts
+  h_239b2fb04f62f2 1-164
+src/support/report.ts
+  h_239b2fb04f62f2 1-86
+src/support/transport.ts
+  h_239b2fb04f62f2 1-30
+src/transcript/diagnostics.ts
+  h_239b2fb04f62f2 1-63
+src/transcript/parser.ts
+  h_239b2fb04f62f2 1-270
+src/transcript/timestamp-tokens.ts
+  h_239b2fb04f62f2 1-203
+src/views/command-tooltip.ts
+  h_239b2fb04f62f2 1-61
+src/views/display-settings.ts
+  h_239b2fb04f62f2 1-79
+src/views/header-actions.ts
+  h_239b2fb04f62f2 1-93
+src/views/modal-layout.ts
+  h_239b2fb04f62f2 1-157
+src/views/projection.ts
+  h_239b2fb04f62f2 1-351
+src/views/segment-actions.ts
+  h_239b2fb04f62f2 1-105
+src/views/speaker-appearance.ts
+  h_239b2fb04f62f2 1-65
+src/views/speaker-picker-color.ts
+  h_239b2fb04f62f2 1-33
+src/views/speaker-renderer.ts
+  h_239b2fb04f62f2 1-32
+src/views/sticky-speaker.ts
+  h_239b2fb04f62f2 1-109
+src/views/timestamp-appearance.ts
+  h_239b2fb04f62f2 1-89
+src/views/timestamp-renderer.ts
+  h_239b2fb04f62f2 1-66
+styles.css
+  h_239b2fb04f62f2 1-800
+tests/activation.test.ts
+  h_239b2fb04f62f2 1-33
+tests/chapter-removal.test.ts
+  h_239b2fb04f62f2 1-429
+tests/chapter-rename.test.ts
+  h_239b2fb04f62f2 1-16
+tests/chapters.test.ts
+  h_239b2fb04f62f2 1-205
+tests/diagnostics.test.ts
+  h_239b2fb04f62f2 1-25
+tests/dialog-settings.test.ts
+  h_239b2fb04f62f2 1-14
+tests/display-settings.test.ts
+  h_239b2fb04f62f2 1-23
+tests/export-layout.test.ts
+  h_239b2fb04f62f2 1-169
+tests/export.test.ts
+  h_239b2fb04f62f2 1-77
+tests/fixtures/timestamp-parser-expected.md
+  h_239b2fb04f62f2 1-13
+tests/fixtures/timestamp-parser-fixture.md
+  h_239b2fb04f62f2 1-108
+tests/flexible-timestamps.test.ts
+  h_239b2fb04f62f2 1-251
+tests/header-actions.test.ts
+  h_239b2fb04f62f2 1-143
+tests/helpers/pseudolocale.ts
+  h_239b2fb04f62f2 1-29
+tests/i18n-audit.test.ts
+  h_239b2fb04f62f2 1-144
+tests/i18n-host.test.ts
+  h_239b2fb04f62f2 1-23
+tests/i18n.test.ts
+  h_239b2fb04f62f2 1-134
+tests/inline-editor.test.ts
+  h_239b2fb04f62f2 1-207
+tests/local-diagnostics.test.ts
+  h_239b2fb04f62f2 1-114
+tests/markdown-chapters.test.ts
+  h_239b2fb04f62f2 1-102
+tests/media.test.ts
+  h_239b2fb04f62f2 1-53
+tests/parser.test.ts
+  h_239b2fb04f62f2 1-151
+tests/projection.test.ts
+  h_239b2fb04f62f2 1-207
+tests/report-modal.test.ts
+  h_239b2fb04f62f2 1-157
+tests/report.test.ts
+  h_239b2fb04f62f2 1-168
+tests/segment-actions.test.ts
+  h_239b2fb04f62f2 1-114
+tests/segment-edit.test.ts
+  h_239b2fb04f62f2 1-68
+tests/source-write.test.ts
+  h_239b2fb04f62f2 1-116
+tests/speaker-appearance.test.ts
+  h_239b2fb04f62f2 1-52
+tests/speaker-picker-color.test.ts
+  h_239b2fb04f62f2 1-44
+tests/speaker-rename.test.ts
+  h_239b2fb04f62f2 1-62
+tests/sticky-speaker.test.ts
+  h_239b2fb04f62f2 1-77
+tests/time.test.ts
+  h_239b2fb04f62f2 1-13
+tests/timestamp-appearance.test.ts
+  h_239b2fb04f62f2 1-63
+tests/timestamp-format.test.ts
+  h_239b2fb04f62f2 1-96
+tests/timestamp-renderer.test.ts
+  h_239b2fb04f62f2 1-188
+tests/vault-link.test.ts
+  h_239b2fb04f62f2 1-28
+tests/video-session.test.ts
+  h_239b2fb04f62f2 1-302
+tests/view-opening.test.ts
+  h_239b2fb04f62f2 1-917
+tests/youtube.test.ts
+  h_239b2fb04f62f2 1-220
+tsconfig.json
+  h_239b2fb04f62f2 1-25
+versions.json
+  h_239b2fb04f62f2 1-3
+vitest.config.ts
+  h_239b2fb04f62f2 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "67561ba77b24a62a8a9eb864030340320102f974",
+  "prompts": {},
+  "humans": {
+    "h_239b2fb04f62f2": {
+      "author": "Roman Nikitin <nromik@gmail.com>"
+    }
+  }
+}
