@@ -1,0 +1,2394 @@
+import { ReportModal, diagnosticLogs } from './support/report-modal';
+import { FEEDBACK_REPOSITORY } from './support/config';
+import { Diagnostics } from './diagnostics/diagnostics';
+import { t, setLocale } from './i18n';
+import { appLocale } from './i18n/obsidian';
+import { mountStickySpeaker } from './views/sticky-speaker';
+import type { SpeakerRun } from './views/sticky-speaker';
+import { speakerPickerColor } from './views/speaker-picker-color';
+import { renameSpeaker } from './speakers/rename';
+import { renderSpeaker } from './views/speaker-renderer';
+import { SPEAKER_APPEARANCE, SPEAKER_STYLES, speakerColor } from './views/speaker-appearance';
+import { renameChapter } from './chapters/rename';
+import {
+  ENCLOSURES,
+  MARKERS,
+  validTimestampFormat,
+  parsePreviewTime,
+} from './views/timestamp-appearance';
+import { renderTimestamp, prependSegmentTimestamp } from './views/timestamp-renderer';
+import {
+  apiVersion,
+  Component,
+  setIcon,
+  setTooltip,
+  ItemView,
+  MarkdownRenderer,
+  MarkdownView,
+  Menu,
+  Notice,
+  Platform,
+  parseYaml,
+  Plugin,
+  PluginSettingTab,
+  Setting,
+  TFile,
+} from 'obsidian';
+import type { ViewState, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { activation, setActivation } from './activation';
+import { chapterEditorsMatch, ChapterImportModal } from './chapters/import-modal';
+
+import {
+  displayTime,
+  formatDisplayTime,
+  timestampsVisible,
+  PROFILES,
+  projectTranscript,
+  readProfiles,
+} from './views/projection';
+import type { SavedProfile, ViewOptions } from './views/projection';
+import { parseTranscript } from './transcript/parser';
+import { transcriptDiagnostics } from './transcript/diagnostics';
+import { restoreChapterImport } from './chapters/chapters';
+import { readChapterSettings } from './chapters/dialog-settings';
+
+import { ExportModal } from './export/export-modal';
+
+import { activeSegment, youtubeId } from './media/timing';
+import { VideoSession } from './media/video-session';
+import type { VideoLocation } from './media/video-session';
+import { VIDEO_VIEW, VideoView } from './media/video-view';
+
+import { writeSource } from './source-write';
+import { segmentDraft, editSegment } from './proofreading/segment-edit';
+import type { TextChange } from './proofreading/segment-edit';
+import { InlineSegmentEditor } from './proofreading/inline-editor';
+import { MovableModal } from './views/modal-layout';
+import { addHeaderActions } from './views/header-actions';
+import { bindSegmentActions } from './views/segment-actions';
+
+import { DEFAULT_DISPLAY_SETTINGS, readDisplayOverrides } from './views/display-settings';
+import type { DisplaySettings } from './views/display-settings';
+
+const VIEW = 'transcript-studio';
+
+class TranscriptView extends ItemView {
+  file: TFile | null = null;
+  private revision = 0;
+  private reads = 0;
+  private source = '';
+  private path = '';
+  private overrideEnabled = false;
+  private overrides: Partial<DisplaySettings> = {};
+  private displayButton: HTMLElement | null = null;
+  private initializedFolds = false;
+  private options: ViewOptions = PROFILES.Reading;
+  private rendered: Component | null = null;
+  private body: HTMLElement | null = null;
+  private viewport: HTMLElement | null = null;
+  private expectedScrollTop: number | null = null;
+  private lastTimeMs: number | null = null;
+  private mediaHost: HTMLElement | null = null;
+  private media: VideoSession | null = null;
+  private videoLocation: VideoLocation = 'inline';
+  private videoHeight = 360;
+  private videoHidden = false;
+  private toolbar: HTMLElement | null = null;
+  private highlight = true;
+  private pinned = true;
+  private selected: HTMLElement | null = null;
+  private readonly segmentSources = new Map<HTMLElement, number>();
+  private mediaId: string | null = null;
+  private mediaPath = '';
+  private follow = true;
+
+  private active: HTMLElement | null = null;
+  private timedElements: { startMs: number; endMs: number; element: HTMLElement }[] = [];
+  private editing: { file: TFile; element: HTMLElement; editor: InlineSegmentEditor } | null = null;
+  private folded = new Set<string>();
+
+  constructor(
+    leaf: WorkspaceLeaf,
+    private readonly plugin: TranscriptStudioPlugin,
+  ) {
+    super(leaf);
+    this.options = plugin.displaySettings;
+    this.follow = plugin.displaySettings.followByDefault;
+  }
+  hasMedia(): boolean {
+    return this.mediaId !== null;
+  }
+  canSwitch(): boolean {
+    if (!this.editing) return true;
+    this.editing.editor.focus();
+    new Notice(t('edit.finishBeforeSwitchingViews'));
+    return false;
+  }
+  override async onOpen(): Promise<void> {
+    const header = addHeaderActions(
+      this,
+      [
+        {
+          icon: 'list-tree',
+          title: t('export.exportModal.chapters'),
+          command: 'transcript-studio:transcript-chapters',
+          group: 'navigation',
+          run: () => {
+            if (this.file) this.plugin.openChapterDialog(this.file);
+          },
+        },
+        {
+          icon: 'sliders-horizontal',
+          title: t('ui.displaySettings'),
+          group: 'navigation',
+          secondary: true,
+          run: () => this.openDisplaySettings(),
+        },
+        {
+          icon: 'columns-2',
+          title: t('ui.openMarkdownAndTranscriptStudio'),
+          command: 'transcript-studio:open-markdown-to-side',
+          group: 'views',
+          secondary: true,
+          run: () => {
+            if (this.file) void this.plugin.openMarkdown(this.file, this.leaf, true);
+          },
+        },
+        {
+          icon: 'file-text',
+          title: t('ui.openInMarkdown'),
+          command: 'transcript-studio:open-markdown-source',
+          group: 'views',
+          run: () => {
+            if (this.file) void this.plugin.openMarkdown(this.file, this.leaf);
+          },
+        },
+        {
+          icon: 'download',
+          title: t('command.export'),
+          command: 'transcript-studio:export-transcript',
+          group: 'document',
+          secondary: true,
+          run: () => {
+            if (this.file) this.plugin.openExportDialog(this.file);
+          },
+        },
+      ],
+      (cleanup) => this.register(cleanup),
+    );
+    this.displayButton = header.buttons[1] ?? null;
+    this.syncDisplayButton();
+    this.contentEl.addClass('transcript-studio');
+    this.toolbar = this.contentEl.createDiv({
+      cls: 'transcript-studio-toolbar',
+      attr: { role: 'toolbar', 'aria-label': t('ui.transcriptPlayback') },
+    });
+    this.syncToolbar();
+    this.viewport = this.contentEl.createDiv({ cls: 'transcript-studio-viewport' });
+    this.mediaHost = this.viewport.createDiv({ cls: 'transcript-studio-media' });
+    this.mediaHost.hidden = true;
+    this.applyVideoHeight();
+    this.body = this.viewport.createDiv({ cls: 'transcript-studio-body' });
+    this.registerDomEvent(this.viewport, 'wheel', () => this.pauseFollow(), { passive: true });
+    this.registerDomEvent(this.viewport, 'touchmove', () => this.pauseFollow(), { passive: true });
+    this.registerDomEvent(this.viewport, 'scroll', () => this.onTranscriptScroll(), {
+      passive: true,
+    });
+    this.registerDomEvent(this.viewport, 'keydown', (event) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key))
+        this.pauseFollow();
+    });
+  }
+  override async onClose(): Promise<void> {
+    this.finishEditing(false);
+    this.resetMedia();
+    this.revision++;
+    this.reads++;
+    if (this.rendered) this.removeChild(this.rendered);
+    this.rendered = null;
+    this.file = null;
+    this.body = null;
+    this.toolbar = null;
+    this.viewport = null;
+    this.segmentSources.clear();
+    this.selected = null;
+    this.contentEl.empty();
+  }
+  override getViewType(): string {
+    return VIEW;
+  }
+  override getDisplayText(): string {
+    return this.file?.basename ?? t('ui.transcriptStudio');
+  }
+  override getState(): Record<string, unknown> {
+    return {
+      file: this.file?.path ?? this.path,
+      videoLocation: this.videoLocation,
+      videoHeight: this.videoHeight,
+      videoHidden: this.videoHidden,
+      pinned: this.pinned,
+      highlight: this.highlight,
+      follow: this.follow,
+      playbackTimeMs: this.lastTimeMs,
+      folded: [...this.folded],
+      overrideEnabled: this.overrideEnabled,
+      displayOverrides: this.overrides,
+    };
+  }
+  override async setState(state: unknown, result: ViewStateResult): Promise<void> {
+    await super.setState(state, result);
+    if (state && typeof state === 'object') {
+      if (
+        'videoHeight' in state &&
+        typeof state.videoHeight === 'number' &&
+        Number.isFinite(state.videoHeight)
+      )
+        this.videoHeight = Math.max(200, Math.min(900, Math.round(state.videoHeight)));
+      if ('videoHidden' in state && typeof state.videoHidden === 'boolean')
+        this.videoHidden = state.videoHidden;
+      this.overrides = readDisplayOverrides(
+        'displayOverrides' in state ? state.displayOverrides : {},
+      );
+      this.overrideEnabled = 'overrideEnabled' in state && state.overrideEnabled === true;
+      this.options = this.effectiveDisplaySettings();
+      this.syncDisplayButton();
+      if ('folded' in state && Array.isArray(state.folded)) {
+        this.folded = new Set(
+          state.folded.filter((value): value is string => typeof value === 'string'),
+        );
+        this.initializedFolds = true;
+      }
+      if ('pinned' in state && typeof state.pinned === 'boolean') this.pinned = state.pinned;
+      if ('highlight' in state && typeof state.highlight === 'boolean')
+        this.highlight = state.highlight;
+      if ('follow' in state && typeof state.follow === 'boolean') this.follow = state.follow;
+    }
+    if (state && typeof state === 'object' && 'videoLocation' in state) {
+      this.videoLocation =
+        state.videoLocation === 'window' && Platform.isDesktopApp ? 'window' : 'inline';
+      this.syncToolbar();
+      await this.media?.setLocation(this.videoLocation);
+    }
+    if (state && typeof state === 'object' && 'file' in state && typeof state.file === 'string') {
+      const file = this.app.vault.getAbstractFileByPath(state.file);
+      if (
+        file instanceof TFile &&
+        activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'off'
+      )
+        await this.show(file);
+    }
+    if (
+      state &&
+      typeof state === 'object' &&
+      'playbackTimeMs' in state &&
+      typeof state.playbackTimeMs === 'number' &&
+      Number.isFinite(state.playbackTimeMs) &&
+      state.playbackTimeMs >= 0
+    )
+      this.lastTimeMs = state.playbackTimeMs;
+    this.applyVideoHeight();
+    if (this.videoHidden) this.media?.hide();
+  }
+  async show(file: TFile): Promise<void> {
+    if (this.editing && this.editing.file !== file) {
+      new Notice(t('edit.finishBeforeSwitchingNotes'));
+      return;
+    }
+    this.file = file;
+    const revision = ++this.reads;
+    const text = await this.app.vault.cachedRead(file);
+    if (this.file !== file || revision !== this.reads) return;
+    if (this.source === text && this.path === file.path && this.rendered) return;
+    this.source = text;
+    this.path = file.path;
+    await this.render();
+  }
+  private effectiveDisplaySettings(): DisplaySettings {
+    return { ...this.plugin.displaySettings, ...(this.overrideEnabled ? this.overrides : {}) };
+  }
+  private syncDisplayButton(): void {
+    const button = this.displayButton;
+    if (!button) return;
+    setTooltip(
+      button,
+      this.overrideEnabled ? t('ui.displaySettingsLocalOverrideActive') : t('ui.displaySettings'),
+    );
+    button.setAttribute(
+      'aria-label',
+      this.overrideEnabled ? t('ui.displaySettingsLocalOverrideActive') : t('ui.displaySettings'),
+    );
+    // Display settings opens a dialog; it is an action, not a toggle.
+  }
+  applyDisplaySettings(): void {
+    const settings = this.effectiveDisplaySettings();
+    if (settings.collapsed !== this.options.collapsed) {
+      this.folded.clear();
+      this.initializedFolds = false;
+    }
+    this.options = settings;
+    this.syncDisplayButton();
+    this.syncToolbar();
+    this.refresh();
+  }
+  private openDisplaySettings(): void {
+    const modal = new MovableModal(this.app);
+    let previewStart = '02:51';
+    let previewEnd = '03:25';
+    let previewOpen = false;
+    let speakerPreviewOpen = false;
+    modal.setTitle(t('ui.displaySettings'));
+    const titleIcon = modal.titleEl.createSpan({ cls: 'ts-display-title-icon' });
+    setIcon(titleIcon, 'settings');
+    modal.titleEl.prepend(titleIcon);
+    let focusMarker = false;
+    modal.contentEl.addClass('transcript-studio-display-settings');
+    const saveSetting = <K extends keyof DisplaySettings>(
+      key: K,
+      value: DisplaySettings[K],
+    ): void => {
+      if (this.overrideEnabled) this.overrides = { ...this.overrides, [key]: value };
+      else this.plugin.updateDisplaySettings({ ...this.plugin.displaySettings, [key]: value });
+    };
+    const update = (): void => {
+      this.applyDisplaySettings();
+      this.app.workspace.requestSaveLayout();
+      render();
+    };
+    const confirm = (message: string, action: () => void): void => {
+      const confirmation = new MovableModal(this.app);
+      confirmation.setTitle(message);
+      new Setting(confirmation.contentEl).addButton((button) =>
+        button
+          .setButtonText(t('ui.confirm'))
+          .setWarning()
+          .onClick(() => {
+            action();
+            confirmation.close();
+            update();
+          }),
+      );
+      confirmation.open();
+    };
+    const render = (): void => {
+      const scrollTop = modal.contentEl.scrollTop;
+      modal.contentEl.empty();
+      let section: HTMLElement = modal.contentEl.createDiv({ cls: 'ts-display-scope' });
+      const heading = (parent: HTMLElement, title: string, icon: string): HTMLElement => {
+        const el = parent.createEl('h3', { cls: 'ts-display-heading' });
+        const glyph = el.createSpan();
+        setIcon(glyph, icon);
+        glyph.setAttribute('aria-hidden', 'true');
+        el.createSpan({ text: title });
+        return el;
+      };
+      const card = (title: string, icon: string): void => {
+        section = modal.contentEl.createEl('section', {
+          cls: 'ts-display-card',
+          attr: { 'aria-label': title },
+        });
+        heading(section, title, icon);
+      };
+      new Setting(section).setName(t('ui.overrideForThisView')).addToggle((toggle) =>
+        toggle.setValue(this.overrideEnabled).onChange((value) => {
+          this.overrideEnabled = value;
+          update();
+        }),
+      );
+      section.createEl('p', {
+        text: this.overrideEnabled
+          ? t('ui.settingsApplyToThisViewOnly')
+          : t('ui.usingGlobalSettings'),
+      });
+      const settings = this.effectiveDisplaySettings();
+      const row = <K extends keyof DisplaySettings>(
+        key: K,
+        label: string,
+        choices?: Record<string, string>,
+      ): void => {
+        const setting = new Setting(section).setName(label);
+        if (key === 'showTimestamps' || key === 'speakers') {
+          setting.settingEl.addClass('ts-display-master');
+          const glyph = setting.nameEl.createSpan();
+          setIcon(glyph, key === 'speakers' ? 'users' : 'clock');
+          glyph.setAttribute('aria-hidden', 'true');
+          setting.nameEl.prepend(glyph);
+        }
+        const disabled =
+          !settings.showTimestamps &&
+          [
+            'chapterTimestamps',
+            'paragraphTimestamps',
+            'segmentTimestamps',
+            'time',
+            'timestampBold',
+            'timestampItalic',
+            'timestampUnderline',
+          ].includes(key);
+        const change = (value: DisplaySettings[K]): void => {
+          saveSetting(key, value);
+          update();
+        };
+        if (key === 'durationMarker') {
+          setting.settingEl.addClass('ts-display-complex');
+          const picker = setting.controlEl.createDiv({
+            cls: 'ts-marker-picker',
+            attr: { role: 'group', 'aria-label': label },
+          });
+          const buttons: HTMLButtonElement[] = [];
+          for (const [value, title] of Object.entries(MARKERS)) {
+            const button = picker.createEl('button', {
+              text: ['Δ', 'D', 'none', 'custom'].includes(value) ? title : '',
+              attr: {
+                type: 'button',
+                'aria-label': title,
+                'aria-pressed': String(settings.durationMarker === value),
+              },
+            });
+            if (!button.textContent) setIcon(button, value);
+            setTooltip(button, title);
+            button.tabIndex = settings.durationMarker === value ? 0 : -1;
+            button.onclick = () => {
+              focusMarker = true;
+              change(value as DisplaySettings[K]);
+            };
+            button.onkeydown = (event) => {
+              const index = buttons.indexOf(button);
+              const destinations: Record<string, number> = {
+                Home: 0,
+                End: buttons.length - 1,
+                ArrowRight: (index + 1) % buttons.length,
+                ArrowDown: (index + 1) % buttons.length,
+                ArrowLeft: (index + buttons.length - 1) % buttons.length,
+                ArrowUp: (index + buttons.length - 1) % buttons.length,
+              };
+              const next = destinations[event.key] ?? -1;
+              if (next < 0) return;
+              event.preventDefault();
+              buttons[next]?.click();
+            };
+            buttons.push(button);
+          }
+          if (focusMarker) {
+            focusMarker = false;
+            buttons.find((button) => button.getAttribute('aria-pressed') === 'true')?.focus();
+          }
+        } else if (choices)
+          setting.addDropdown((dropdown) =>
+            dropdown
+              .addOptions(choices)
+              .setValue(String(settings[key]))
+              .setDisabled(disabled)
+              .onChange((value) => change(value as DisplaySettings[K])),
+          );
+        else
+          setting.addToggle((toggle) =>
+            toggle
+              .setValue(Boolean(settings[key]))
+              .setDisabled(disabled)
+              .onChange((value) => change(value as DisplaySettings[K])),
+          );
+        if (this.overrideEnabled && Object.hasOwn(this.overrides, key)) {
+          setting.setDesc(t('ui.overriddenForThisView'));
+          setting.addExtraButton((button) =>
+            button
+              .setIcon('rotate-ccw')
+              .setTooltip(t('ui.resetToGlobal'))
+              .onClick(() => {
+                delete this.overrides[key];
+                update();
+              }),
+          );
+        }
+      };
+      card(t('ui.videoPlayer'), 'video');
+      new Setting(section)
+        .setName(t('ui.showVideo'))
+        .setDesc(t('ui.thisViewOnlyHideToPausePlay'))
+        .addToggle((toggle) =>
+          toggle
+            .setValue(!this.videoHidden)
+            .setDisabled(!this.mediaId)
+            .onChange(async (visible) => {
+              try {
+                await this.setVideoHidden(!visible);
+              } catch (error) {
+                this.plugin.diagnostics.report(error, 'view');
+              } finally {
+                render();
+              }
+            }),
+        );
+      new Setting(section)
+        .setName(t('ui.videoHeight'))
+        .setDesc(t('ui.thisViewOnlyPx'))
+        .addSlider((slider) =>
+          slider
+            .setLimits(200, 900, 10)
+            .setValue(this.videoHeight)
+            .setDynamicTooltip()
+            .setDisabled(!this.mediaId || this.videoLocation === 'window')
+            .onChange((height) => {
+              this.videoHeight = height;
+              this.applyVideoHeight();
+              this.app.workspace.requestSaveLayout();
+            }),
+        );
+      card(t('ui.layout'), 'layers');
+      row('mode', t('ui.grouping'), {
+        paragraph: t('ui.paragraph'),
+        segment: t('ui.segment'),
+      });
+      row('joinSentences', t('ui.joinSentences'));
+      row('collapsed', t('ui.collapseAllSections'));
+      section = modal.contentEl.createEl('section', {
+        cls: 'ts-display-card',
+        attr: { 'aria-label': t('ui.timestamps') },
+      });
+      row('showTimestamps', t('ui.timestamps'));
+      section.createEl('h4', { text: t('ui.visibility'), cls: 'ts-display-subheading' });
+      row('chapterTimestamps', t('ui.atChapterHeadings'));
+      row('paragraphTimestamps', t('ui.atParagraphBeginnings'));
+      row('segmentTimestamps', t('ui.atEachSegment'));
+      section.createEl('h4', {
+        text: t('ui.appearance'),
+        cls: 'ts-display-subheading ts-display-divider',
+      });
+      row('time', t('ui.timestampDisplay'), {
+        start: t('ui.start'),
+        range: t('ui.range'),
+        duration: t('ui.duration'),
+      });
+      const formatSetting = new Setting(section).setName(t('ui.timeFormat')).addText((text) =>
+        text
+          .setValue(settings.timestampFormat)
+          .setDisabled(!settings.showTimestamps)
+          .onChange((value) => {
+            if (!validTimestampFormat(value)) {
+              formatSetting.setDesc(t('ui.useMSsMmSsHhMm'));
+              return;
+            }
+            formatSetting.setDesc('');
+            saveSetting('timestampFormat', value);
+            this.applyDisplaySettings();
+            this.app.workspace.requestSaveLayout();
+            refreshPreview();
+          }),
+      );
+      formatSetting.settingEl.addClass('ts-display-complex', 'ts-time-format');
+      formatSetting.addExtraButton((button) =>
+        button
+          .setIcon('chevron-down')
+          .setTooltip(t('ui.timeFormatPresets'))
+          .onClick(() => {
+            const menu = new Menu();
+            for (const value of ['m:ss', 'mm:ss', 'hh:mm:ss', 'mm:ss.SSS', 'hh:mm:ss.SSS'])
+              menu.addItem((item) =>
+                item
+                  .setTitle(value)
+                  .setChecked(settings.timestampFormat === value)
+                  .onClick(() => {
+                    saveSetting('timestampFormat', value);
+                    update();
+                  }),
+              );
+            const bounds = button.extraSettingsEl.getBoundingClientRect();
+            menu.showAtPosition({ x: bounds.left, y: bounds.bottom });
+          }),
+      );
+      formatSetting.addExtraButton((button) =>
+        button
+          .setIcon('info')
+          .setTooltip(t('ui.timestampFormatHelpTokensExamplesAndFractional'))
+          .onClick(() => {
+            const help = new MovableModal(this.app);
+            help.setTitle(t('ui.timestampFormat'));
+            help.contentEl.createEl('p', {
+              text: t('ui.examplesBelowUseMinuteSecondsOnlyH'),
+            });
+            const table = help.contentEl.createEl('table');
+            const header = table.createEl('thead').createEl('tr');
+            for (const title of [t('ui.formatYouEnter'), t('ui.whatYouSee')])
+              header.createEl('th', { text: title });
+            const body = table.createEl('tbody');
+            for (const format of [
+              this.effectiveDisplaySettings().timestampFormat,
+              'm:ss',
+              'mm:ss',
+              'h:mm:ss',
+              'hh:mm:ss',
+              t('ui.literalFormatExample'),
+              'm:ss.f',
+              'm:ss.ff',
+              'm:ss.fff',
+              'm:ss,ff',
+            ]) {
+              const row = body.createEl('tr');
+              row.createEl('td').createEl('code', { text: format });
+              row.createEl('td', { text: formatDisplayTime(90123, /f/.test(format), format) });
+            }
+            help.contentEl.createEl('p', {
+              text: t('ui.hHhHoursMMmMinutesS'),
+            });
+            help.contentEl.createEl('p', {
+              text: t('ui.fractionalSecondsAreControlledByTheFormat'),
+            });
+            this.plugin.register(() => help.close());
+            help.open();
+          }),
+      );
+      if (this.overrideEnabled && Object.hasOwn(this.overrides, 'timestampFormat'))
+        formatSetting.addExtraButton((button) =>
+          button
+            .setIcon('rotate-ccw')
+            .setTooltip(t('ui.resetToGlobal'))
+            .onClick(() => {
+              delete this.overrides.timestampFormat;
+              update();
+            }),
+        );
+
+      const saveText = (
+        key: 'timestampOpening' | 'timestampClosing' | 'customDurationMarker',
+        label: string,
+      ): void => {
+        new Setting(section).setName(label).addText((text) =>
+          text.setValue(settings[key]).onChange((value) => {
+            saveSetting(key, value);
+            this.applyDisplaySettings();
+            this.app.workspace.requestSaveLayout();
+            refreshPreview();
+          }),
+        );
+      };
+      const timestampColorSetting = new Setting(section)
+        .setName(t('ui.timestampColor'))
+        .setDesc(settings.timestampColor ? t('ui.customColor') : t('ui.usingThemeColor'))
+        .addColorPicker((picker) =>
+          picker.setValue(settings.timestampColor || '#888888').onChange((color) => {
+            saveSetting('timestampColor', color);
+            update();
+          }),
+        )
+        .addButton((button) =>
+          button.setButtonText(t('ui.useThemeColor')).onClick(() => {
+            saveSetting('timestampColor', '');
+            update();
+          }),
+        );
+      if (this.overrideEnabled && Object.hasOwn(this.overrides, 'timestampColor'))
+        timestampColorSetting.addExtraButton((button) =>
+          button
+            .setIcon('rotate-ccw')
+            .setTooltip(t('ui.resetToGlobal'))
+            .onClick(() => {
+              delete this.overrides.timestampColor;
+              update();
+            }),
+        );
+      row('timestampBold', t('ui.boldTimestamps'));
+      row('timestampItalic', t('ui.italicTimestamps'));
+      row('timestampUnderline', t('ui.underlineTimestamps'));
+      row('timestampEnclosure', t('ui.timestampEnclosure'), ENCLOSURES);
+      if (settings.timestampEnclosure === 'custom') {
+        saveText('timestampOpening', t('ui.openingSymbol'));
+        saveText('timestampClosing', t('ui.closingSymbol'));
+      }
+      if (settings.time === 'duration') {
+        row('durationMarker', t('ui.durationMarker'), MARKERS);
+        if (settings.durationMarker === 'custom')
+          saveText('customDurationMarker', t('ui.customMarker'));
+        if (settings.durationMarker !== 'none')
+          row('markerPosition', t('ui.markerPosition'), {
+            before: t('ui.before'),
+            after: t('ui.after'),
+          });
+      }
+      const timestamps = section;
+      const previewDetails = timestamps.createEl('details', { cls: 'ts-display-preview' });
+      previewDetails.open = previewOpen;
+      previewDetails.ontoggle = () => {
+        previewOpen = previewDetails.open;
+      };
+      const previewSummary = previewDetails.createEl('summary');
+      const previewIcon = previewSummary.createSpan();
+      setIcon(previewIcon, 'eye');
+      previewIcon.setAttribute('aria-hidden', 'true');
+      previewSummary.appendText(t('ui.livePreview'));
+      const previewGrid = previewDetails.createDiv({ cls: 'ts-preview-grid' });
+      section = previewGrid;
+      new Setting(section).setName(t('export.exportModal.startTime')).addText((text) =>
+        text.setValue(previewStart).onChange((value) => {
+          previewStart = value;
+          refreshPreview();
+        }),
+      );
+      new Setting(section).setName(t('export.exportModal.endTime')).addText((text) =>
+        text.setValue(previewEnd).onChange((value) => {
+          previewEnd = value;
+          refreshPreview();
+        }),
+      );
+      const preview = section.createDiv({
+        cls: 'ts-preview-result',
+        attr: { 'aria-live': 'polite', role: 'status' },
+      });
+      const refreshPreview = (): void => {
+        preview.empty();
+        const start = parsePreviewTime(previewStart);
+        const end = parsePreviewTime(previewEnd);
+        if (start === null || end === null || end < start) {
+          preview.setText(t('ui.enterValidStartAndEndTimesEnd'));
+          return;
+        }
+        const current = this.effectiveDisplaySettings();
+        if (current.showTimestamps) renderTimestamp(preview, start, end, current);
+        else preview.setText(t('ui.timestampsAreHidden'));
+      };
+      refreshPreview();
+      new Setting(section).addButton((button) =>
+        button
+          .setIcon('rotate-ccw')
+          .setButtonText(t('ui.reset'))
+          .onClick(() => {
+            previewStart = '02:51';
+            previewEnd = '03:25';
+            render();
+          }),
+      );
+      card(t('export.exportModal.speakers'), 'user-round');
+      row('speakers', t('ui.showSpeakerName'));
+      row('stickySpeakerHeader', t('ui.stickySpeakerHeader'));
+      row('speakerDisplayMode', t('ui.speakerDisplayMode'), {
+        markdown: t('ui.asInMarkdown'),
+        grouped: t('ui.grouped'),
+        paragraph: t('ui.everyParagraph'),
+      });
+      row('repeatSpeakerAtChapterStart', t('ui.repeatSpeakerAtChapterStart'));
+      row('speakerStyle', t('ui.displayStyle'), SPEAKER_STYLES);
+      row('boldSpeakerName', t('ui.boldSpeakerName'));
+      row('speakerColorMode', t('ui.speakerColorMode'), {
+        automatic: t('ui.automatic'),
+        single: t('ui.singleColor'),
+      });
+      new Setting(section).setName(t('ui.speakerColor')).addColorPicker((picker) =>
+        picker.setValue(settings.speakerColor).onChange((value) => {
+          saveSetting('speakerColor', value);
+          update();
+        }),
+      );
+      new Setting(section).addButton((button) =>
+        button.setButtonText(t('ui.resetSpeakerAppearance')).onClick(() => {
+          for (const key of Object.keys(
+            SPEAKER_APPEARANCE,
+          ) as (keyof typeof SPEAKER_APPEARANCE)[]) {
+            if (this.overrideEnabled) delete this.overrides[key];
+          }
+          if (!this.overrideEnabled)
+            this.plugin.updateDisplaySettings({
+              ...this.plugin.displaySettings,
+              ...SPEAKER_APPEARANCE,
+              speakers: true,
+            });
+          else {
+            const overrides = { ...this.overrides };
+            Reflect.deleteProperty(overrides, 'speakers');
+            this.overrides = overrides;
+          }
+          update();
+        }),
+      );
+      const speakerPreview = section.createEl('details', { cls: 'ts-speaker-preview' });
+      speakerPreview.open = speakerPreviewOpen;
+      speakerPreview.addEventListener('toggle', () => {
+        speakerPreviewOpen = speakerPreview.open;
+      });
+      speakerPreview.createEl('summary', { text: t('ui.livePreview2') });
+      for (const [name, text] of [
+        [t('ui.speaker'), t('ui.whatIsConsciousness')],
+        [t('ui.speaker2'), t('ui.letUsExploreTheQuestion')],
+      ]) {
+        if (name && text) {
+          if (settings.speakers) renderSpeaker(speakerPreview, name, settings);
+          speakerPreview.createEl('p', { text });
+        }
+      }
+      card(t('ui.playback'), 'play');
+      row('followByDefault', t('ui.followPlaybackByDefault'));
+      const reset = (): void => {
+        this.overrides = {};
+        this.overrideEnabled = false;
+      };
+      const footer = new Setting(modal.contentEl);
+      footer.settingEl.addClass('ts-display-footer');
+      if (this.overrideEnabled) {
+        footer.addButton((button) =>
+          button.setButtonText(t('ui.resetToGlobal')).onClick(() => {
+            reset();
+            update();
+          }),
+        );
+        footer.addButton((button) =>
+          button.setButtonText(t('ui.makeGlobal')).onClick(() =>
+            confirm(t('ui.applyLocalOverridesToGlobalSettingsThis'), () => {
+              this.plugin.updateDisplaySettings({
+                ...this.plugin.displaySettings,
+                ...this.overrides,
+              });
+              reset();
+            }),
+          ),
+        );
+      } else
+        footer.addButton((button) =>
+          button
+            .setButtonText(t('ui.restoreDefaults'))
+            .onClick(() =>
+              confirm(t('ui.restoreFactoryGlobalSettingsThisAffectsOther'), () =>
+                this.plugin.updateDisplaySettings({ ...DEFAULT_DISPLAY_SETTINGS }),
+              ),
+            ),
+        );
+      for (const control of modal.contentEl.querySelectorAll('.setting-item')) {
+        if (control.querySelector('input[type=text], select, input[type=range]'))
+          control.addClass('ts-display-complex');
+      }
+      modal.contentEl.scrollTop = scrollTop;
+    };
+    render();
+    this.plugin.register(() => modal.close());
+    modal.open();
+  }
+  private bindSpeakerAction(
+    component: Component,
+    element: HTMLElement,
+    label: string,
+    action: () => void,
+  ): void {
+    element.tabIndex = 0;
+    element.setAttribute('role', 'button');
+    element.setAttribute('aria-label', label);
+    element.removeAttribute('aria-hidden');
+    setTooltip(element, t('ui.doubleClickOrF', { label: label }));
+    component.register(
+      bindSegmentActions(element, { edit: action, editing: () => this.editing !== null }),
+    );
+    component.registerDomEvent(element, 'keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        action();
+      }
+    });
+  }
+
+  private beginSpeakerEditing(element: HTMLElement, sourceStart: number, name: string): void {
+    if (this.editing) {
+      this.editing.editor.focus();
+      return;
+    }
+    const file = this.file;
+    if (!file) return;
+    const source = this.source;
+    const path = file.path;
+    const save = async (value: string, all: boolean): Promise<void> => {
+      await this.plugin.saveTextEdit(
+        file,
+        renameSpeaker(source, sourceStart, value, all),
+        () => this.editing?.editor === editor && this.file === file && file.path === path,
+      );
+      this.finishEditing();
+    };
+    const editor = this.addChild(
+      new InlineSegmentEditor(
+        element,
+        name,
+        (value) => save(value, false),
+        () => this.finishEditing(),
+        undefined,
+        (value) => save(value, true),
+      ),
+    );
+    element.querySelector('textarea')?.setAttribute('aria-label', t('ui.speakerName'));
+    element.createEl('p', {
+      cls: 'ts-speaker-edit-help',
+      text: t('ui.saveChangesThisSpeakerMarkerAndIts'),
+    });
+    this.editing = { file, element, editor };
+    this.syncToolbar();
+  }
+
+  refreshSpeakerColors(): void {
+    const settings = this.effectiveDisplaySettings();
+    this.options = { ...this.options, speakerColors: settings.speakerColors };
+    this.body?.querySelectorAll<HTMLElement>('[data-speaker-name]').forEach((element) => {
+      element.style.setProperty(
+        '--ts-speaker-color',
+        speakerColor(element.getAttribute('data-speaker-name') ?? '', settings),
+      );
+    });
+  }
+
+  private openSpeakerColor(name: string): void {
+    const modal = new MovableModal(this.app);
+    modal.setTitle(t('ui.speakerColor2', { name: name }));
+    modal.modalEl.addClass('ts-speaker-color-modal');
+    modal.contentEl.createEl('p', {
+      text: t('ui.appliesToThisSpeakerNameInAll'),
+    });
+    const settings = this.effectiveDisplaySettings();
+    let color = speakerPickerColor(this.contentEl, name, settings);
+    new Setting(modal.contentEl).setName(t('ui.color')).addColorPicker((picker) =>
+      picker.setValue(color).onChange((value) => {
+        color = value;
+      }),
+    );
+    const status = modal.contentEl.createEl('p', { attr: { role: 'status' } });
+    let saving = false;
+    const save = async (value: string | null): Promise<void> => {
+      if (saving) return;
+      saving = true;
+      actions.settingEl.querySelectorAll('button').forEach((button) => {
+        button.disabled = true;
+      });
+      try {
+        await this.plugin.setSpeakerColor(name, value);
+        modal.close();
+      } catch (error) {
+        this.plugin.diagnostics.report(error, 'settings');
+        status.setText(t('diagnostics.operationFailed'));
+      } finally {
+        saving = false;
+        actions.settingEl.querySelectorAll('button').forEach((button) => {
+          button.disabled = false;
+        });
+      }
+    };
+    const actions = new Setting(modal.contentEl)
+      .addButton((button) =>
+        button.setButtonText(t('chapters.importModal.cancel')).onClick(() => modal.close()),
+      )
+      .addButton((button) => button.setButtonText(t('ui.resetColor')).onClick(() => save(null)))
+      .addButton((button) =>
+        button
+          .setButtonText(t('ui.save'))
+          .setCta()
+          .onClick(() => save(color)),
+      );
+    this.plugin.register(() => modal.close());
+    modal.open();
+  }
+
+  private beginChapterEditing(details: HTMLDetailsElement, startMs: number, title: string): void {
+    if (this.editing) {
+      this.editing.editor.focus();
+      return;
+    }
+    const file = this.file;
+    if (!file) return;
+    const source = this.source;
+    const path = file.path;
+    if (!parseTranscript(source).chapters.some((chapter) => chapter.startMs === startMs)) {
+      this.plugin.openChapterDialog(file);
+      return;
+    }
+    details.open = true;
+    const host = details.createDiv({ cls: 'transcript-studio-chapter-editor' });
+    details.querySelector('summary')?.after(host);
+    const editor = this.addChild(
+      new InlineSegmentEditor(
+        host,
+        title,
+        async (value) => {
+          const output = await writeSource(
+            this.app,
+            file,
+            (current) => {
+              if (
+                this.editing?.editor !== editor ||
+                this.file !== file ||
+                file.path !== path ||
+                current !== source
+              )
+                throw new Error(t('ui.sourceChangedReopenTheChapterEditor'));
+              return renameChapter(current, startMs, value);
+            },
+            { nativeUndo: true },
+          );
+          this.source = output;
+          this.finishEditing();
+        },
+        () => this.finishEditing(),
+      ),
+    );
+    host.querySelector('textarea')?.setAttribute('aria-label', t('ui.chapterTitle'));
+    this.editing = { file, element: host, editor };
+    this.syncToolbar();
+  }
+
+  private refresh(): void {
+    void this.render().catch((error: unknown) =>
+      this.plugin.diagnostics.report(error, 'view', 'TS-APP-001', () => this.refresh()),
+    );
+  }
+  private async render(): Promise<void> {
+    const body = this.body;
+    const file = this.file;
+    if (!body || !file || this.editing) return;
+    const scrollTop = this.viewport?.scrollTop ?? 0;
+    const revision = ++this.revision;
+    if (this.rendered) this.removeChild(this.rendered);
+    const component = this.addChild(new Component());
+    this.rendered = component;
+    const timedElements: typeof this.timedElements = [];
+    const speakerRuns: SpeakerRun[] = [];
+    this.timedElements = [];
+    this.active = null;
+    body.empty();
+    this.selected = null;
+    this.segmentSources.clear();
+
+    body.createEl('h2', { text: file.basename });
+    let properties: Record<string, unknown> = {};
+    let invalidYaml = false;
+    const problems: string[] = [];
+    let chapters: unknown;
+    let chapterLabels: unknown;
+    const document = parseTranscript(this.source);
+    if (document.frontmatter) {
+      try {
+        const metadata: unknown = parseYaml(
+          this.source.slice(document.frontmatter.start, document.frontmatter.end),
+        );
+        if (metadata && typeof metadata === 'object' && !Array.isArray(metadata))
+          properties = Object.fromEntries(Object.entries(metadata));
+        if (metadata && typeof metadata === 'object' && 'chapters' in metadata)
+          chapters = metadata.chapters;
+        if (metadata && typeof metadata === 'object' && 'chapter-labels' in metadata)
+          chapterLabels = metadata['chapter-labels'];
+      } catch (error) {
+        invalidYaml = true;
+        this.plugin.diagnostics.report(error, 'view', 'TS-MD-001');
+        problems.push(t('diagnostics.invalidMarkdown'));
+      }
+    }
+    if (document.diagnostics.length) this.plugin.diagnostics.report(null, 'view', 'TS-MD-001');
+    problems.push(...transcriptDiagnostics(this.source, properties));
+    const unsupported = activation({ ...properties, 'transcript-studio': true }) === 'unsupported';
+    const fallback = unsupported || invalidYaml;
+    const projection = projectTranscript(this.source, chapters, this.options, chapterLabels);
+    // Parser diagnostics above carry source locations; keep additional chapter validation messages.
+    const parserWarnings = new Set(
+      document.diagnostics.map((item) =>
+        t('view.warningAt', { code: item.code, offset: item.source.start }),
+      ),
+    );
+    problems.push(...projection.warnings.filter((warning) => !parserWarnings.has(warning)));
+    if (problems.length) {
+      const diagnostics = body.createEl('details');
+      diagnostics.open = true;
+      diagnostics.createEl('summary', {
+        text: t('ui.diagnostics', { count: problems.length, path: file.path }),
+      });
+      diagnostics.createEl('p', {
+        text: t('ui.savedSourceWasNotChangedOpenMarkdown'),
+      });
+      const report = diagnostics.createEl('textarea', {
+        attr: { readonly: '', rows: '10', 'aria-label': t('ui.transcriptDiagnosticReport') },
+      });
+      report.value = `${file.path}\n\n${problems.join('\n\n')}`;
+    }
+    const id = fallback ? null : youtubeId(properties.video);
+    if (id !== this.mediaId || this.mediaPath !== file.path) {
+      this.resetMedia();
+      this.mediaId = id;
+      this.mediaPath = file.path;
+    }
+    if (properties.video && !id && !fallback)
+      body.createEl('p', {
+        text: t('ui.playbackRequiresAValidHTTPSYouTubeURL'),
+      });
+    if (fallback) {
+      body.createEl('p', {
+        text: t('ui.readOnlyMarkdownFallbackTranscriptControlsAnd'),
+      });
+      await MarkdownRenderer.render(this.app, this.source, body, file.path, component);
+      return;
+    }
+    const contents = body.createEl('details', { cls: 'transcript-studio-contents' });
+    contents.hidden = !projection.sections.some((section) => section.startMs !== undefined);
+    contents.createEl('summary', { text: t('ui.contents') });
+    const outline = contents.createEl('nav', {
+      attr: { 'aria-label': t('chapters.importModal.transcriptChapters') },
+    });
+    const list = outline.createEl('ol');
+    list.style.setProperty(
+      '--ts-contents-number-width',
+      `${String(projection.sections.length).length + 2}ch`,
+    );
+    for (const section of projection.sections) {
+      if (revision !== this.revision) return;
+      const details = body.createEl('details');
+      if (!this.initializedFolds && this.options.collapsed) this.folded.add(section.key);
+      details.open = !this.folded.has(section.key);
+      const summary = details.createEl('summary');
+      const timestamp =
+        section.startMs !== undefined &&
+        timestampsVisible(this.options) &&
+        (this.options.chapterTimestamps ?? true)
+          ? formatDisplayTime(
+              section.startMs,
+              this.options.milliseconds,
+              this.options.timestampFormat,
+            )
+          : '';
+      if (timestamp && section.startMs !== undefined) {
+        renderTimestamp(summary, section.startMs, section.startMs, this.options, true);
+        summary.appendText(' ');
+      }
+      summary.createEl('span', { text: section.title, cls: 'transcript-studio-chapter-title' });
+      summary.tabIndex = 0;
+      summary.title = t('ui.clickToCollapseOrExpandDoubleClick');
+      // Prevent native immediate toggling so a double click only opens the editor.
+      component.registerDomEvent(summary, 'click', (event) => event.preventDefault());
+      component.register(
+        bindSegmentActions(summary, {
+          play: () => {
+            if (revision === this.revision) details.open = !details.open;
+          },
+          edit: () => {
+            if (revision !== this.revision || section.startMs === undefined) return;
+            this.beginChapterEditing(details, section.startMs, section.title);
+          },
+          editing: () => this.editing !== null,
+        }),
+      );
+
+      details.ontoggle = () => {
+        if (revision !== this.revision) return;
+        if (details.open) this.folded.delete(section.key);
+        else this.folded.add(section.key);
+      };
+      const item = list.createEl('li');
+      const navigate = (event: MouseEvent): void => {
+        event.preventDefault();
+        details.open = true;
+        summary.scrollIntoView({ block: 'start' });
+        summary.focus();
+      };
+      if (timestamp && section.startMs !== undefined) {
+        const timeLink = item.createEl('a', { href: '#' });
+        renderTimestamp(timeLink, section.startMs, section.startMs, this.options, true);
+        timeLink.onclick = navigate;
+        item.appendText(' ');
+      }
+      const jump = item.createEl('a', { href: '#' });
+      jump.createEl('span', { text: section.title, cls: 'transcript-studio-chapter-title' });
+      jump.onclick = navigate;
+      let speakerRunIndex = -1;
+      for (const chunk of section.chunks) {
+        if (revision !== this.revision) return;
+        const container = details.createDiv({ cls: 'transcript-studio-chunk' });
+        if (chunk.parts && chunk.speaker) {
+          const speakerRun = speakerRuns[speakerRunIndex];
+          if (speakerRun?.name === chunk.speaker) speakerRun.last = container;
+          else {
+            speakerRunIndex = speakerRuns.length;
+            speakerRuns.push({ name: chunk.speaker, first: container, last: container });
+          }
+        } else speakerRunIndex = -1;
+        if (chunk.speaker && chunk.showSpeaker !== false && this.options.speakers) {
+          const label = renderSpeaker(container, chunk.speaker, this.options);
+          const sourceStart = chunk.parts?.[0]?.sourceStart;
+          const name = label.querySelector<HTMLElement>('.ts-speaker-name');
+          const glyph = label.querySelector<HTMLElement>(
+            '.ts-speaker-icon, .ts-speaker-avatar, .ts-speaker-dot',
+          );
+          if (name && sourceStart !== undefined) {
+            this.bindSpeakerAction(component, name, t('ui.renameSpeaker'), () =>
+              this.beginSpeakerEditing(label, sourceStart, chunk.speaker ?? ''),
+            );
+          }
+          if (glyph)
+            this.bindSpeakerAction(component, glyph, t('ui.changeSpeakerColor'), () =>
+              this.openSpeakerColor(chunk.speaker ?? ''),
+            );
+          component.registerDomEvent(label, 'contextmenu', (event) => {
+            event.preventDefault();
+            const menu = new Menu();
+            if (sourceStart !== undefined)
+              menu.addItem((item) =>
+                item
+                  .setTitle(t('ui.renameSpeaker'))
+                  .setIcon('pencil')
+                  .onClick(() => this.beginSpeakerEditing(label, sourceStart, chunk.speaker ?? '')),
+              );
+            menu.addItem((item) =>
+              item
+                .setTitle(t('ui.changeSpeakerColor'))
+                .setIcon('palette')
+                .onClick(() => this.openSpeakerColor(chunk.speaker ?? '')),
+            );
+            menu.showAtMouseEvent(event);
+          });
+        }
+        try {
+          if (!chunk.parts) {
+            await MarkdownRenderer.render(
+              this.app,
+              chunk.markdown,
+              container,
+              file.path,
+              component,
+            );
+          } else {
+            if (this.options.mode === 'paragraph' && this.options.joinSentences)
+              container.addClass('transcript-studio-joined');
+            for (const part of chunk.parts) {
+              if (revision !== this.revision) return;
+              const text = container.createDiv({ cls: 'transcript-studio-segment' });
+              this.segmentSources.set(text, part.sourceStart);
+              component.registerDomEvent(text, 'focus', () => {
+                this.selected = text;
+                this.syncToolbar();
+              });
+              component.registerDomEvent(text, 'pointerdown', () => {
+                this.selected = text;
+                this.syncToolbar();
+              });
+              text.tabIndex = 0;
+              text.setAttribute(
+                'aria-label',
+                id
+                  ? t('ui.segmentPlayEdit', { time: displayTime(part.startMs, true) })
+                  : t('ui.segmentEdit', { time: displayTime(part.startMs, true) }),
+              );
+              text.title = id ? t('ui.clickToPlayDoubleClickToEdit') : t('ui.doubleClickToEditF');
+              component.register(
+                bindSegmentActions(text, {
+                  ...(id
+                    ? {
+                        play: () => {
+                          if (revision === this.revision) this.play(part.startMs);
+                        },
+                      }
+                    : {}),
+                  edit: () => {
+                    if (revision === this.revision) this.beginEditing(text, part.sourceStart);
+                  },
+                  editing: () => this.editing !== null,
+                }),
+              );
+              timedElements.push({ startMs: part.startMs, endMs: part.endMs, element: text });
+              await MarkdownRenderer.render(
+                this.app,
+                part.bodyMarkdown ?? part.markdown,
+                text,
+                file.path,
+                component,
+              );
+              if (revision !== this.revision) return;
+              if (part.timestampEndMs !== undefined)
+                prependSegmentTimestamp(text, part.startMs, part.timestampEndMs, this.options);
+            }
+          }
+        } finally {
+          if (revision !== this.revision) component.unload();
+        }
+      }
+    }
+    if ((this.options.stickySpeakerHeader ?? true) && this.viewport)
+      mountStickySpeaker(component, body, this.viewport, speakerRuns, this.options, () =>
+        this.pinned && this.mediaHost && !this.mediaHost.hidden ? this.mediaHost.offsetHeight : 0,
+      );
+    this.initializedFolds = true;
+    if (this.viewport) this.viewport.scrollTop = scrollTop;
+    this.timedElements = timedElements.sort((a, b) => a.startMs - b.startMs);
+    if (this.lastTimeMs !== null) this.updateActive(this.lastTimeMs);
+    this.syncToolbar();
+  }
+
+  acceptSource(file: TFile, source: string): void {
+    if (this.file !== file) return;
+    this.source = source;
+    this.refresh();
+  }
+
+  private beginEditing(element: HTMLElement, sourceStart: number): void {
+    if (this.editing) {
+      if (!this.editing.editor.dirty) this.finishEditing();
+      else this.editing.editor.focus();
+      return;
+    }
+    const file = this.file;
+    if (!file) return;
+    try {
+      const draft = segmentDraft(this.source, sourceStart);
+      const timing = this.timedElements.find((item) => item.element === element);
+      if (timing) this.media?.beginFragment(timing.startMs, timing.endMs);
+      const path = file.path;
+      this.revealActive(element);
+      element.addClass('is-editing');
+      const editor = this.addChild(
+        new InlineSegmentEditor(
+          element,
+          draft.text,
+          async (text) => {
+            await this.plugin.saveTextEdit(
+              file,
+              editSegment(draft, text),
+              () => this.editing?.editor === editor && this.file === file && file.path === path,
+            );
+            this.finishEditing();
+          },
+          () => this.finishEditing(),
+          this.media && timing
+            ? {
+                replay: () => this.media?.replayFragment(),
+                toggle: () => this.media?.toggleFragment(),
+                loop: () => this.media?.loopFragment() ?? false,
+              }
+            : undefined,
+        ),
+      );
+      this.editing = { file, element, editor };
+      this.syncToolbar();
+    } catch (error) {
+      element.removeClass('is-editing');
+      this.plugin.diagnostics.report(error, 'view');
+    }
+  }
+
+  private finishEditing(refresh = true): void {
+    const editing = this.editing;
+    if (!editing) return;
+    this.media?.endFragment();
+    this.editing = null;
+    this.removeChild(editing.editor);
+    editing.element.removeClass('is-editing');
+    if (refresh) this.refresh();
+  }
+
+  private resetMedia(): void {
+    if (this.media) this.removeChild(this.media);
+    this.media = null;
+    this.mediaId = null;
+    this.mediaPath = '';
+    this.lastTimeMs = null;
+    this.active?.removeClass('is-active');
+    this.active = null;
+    this.syncToolbar();
+    if (this.mediaHost) this.mediaHost.hidden = true;
+  }
+
+  private applyVideoHeight(): void {
+    this.mediaHost?.style.setProperty('--ts-video-height', `${this.videoHeight}px`);
+  }
+
+  private async setVideoHidden(hidden: boolean): Promise<void> {
+    const previous = this.videoHidden;
+    this.videoHidden = hidden;
+    try {
+      if (hidden) {
+        this.media?.hide();
+        if (this.mediaHost) this.mediaHost.hidden = true;
+      } else await this.media?.show();
+    } catch (error) {
+      this.videoHidden = previous;
+      this.media?.hide();
+      throw error;
+    } finally {
+      this.syncToolbar();
+      this.app.workspace.requestSaveLayout();
+    }
+  }
+
+  private play(timeMs: number): void {
+    if (!this.mediaHost || !this.mediaId) return;
+    this.videoHidden = false;
+    this.media ??= this.addChild(
+      new VideoSession(
+        this.app.workspace,
+        this.mediaHost,
+        this.mediaId,
+        this.videoLocation,
+        (time) => this.updateActive(time),
+        (location) => {
+          this.videoLocation = location;
+          this.syncToolbar();
+          this.app.workspace.requestSaveLayout();
+        },
+        () => {
+          if (this.media?.playing) this.videoHidden = false;
+          this.syncToolbar();
+        },
+        this.plugin.diagnostics,
+      ),
+    );
+    void this.media
+      .play(timeMs)
+      .catch((error: unknown) => this.plugin.diagnostics.report(error, 'view'));
+    this.updateActive(timeMs);
+  }
+
+  private updateActive(timeMs: number): void {
+    this.lastTimeMs = timeMs;
+    const element = activeSegment(this.timedElements, timeMs)?.element ?? null;
+    if (element === this.active) return;
+    this.active?.removeClass('is-active');
+    this.active?.removeAttribute('aria-current');
+    this.active = element;
+    // A prior playback click must not keep the edit target on an old segment.
+    this.selected = null;
+    this.syncToolbar();
+    if (!element) return;
+    element.toggleClass('is-active', this.highlight);
+    element.setAttribute('aria-current', 'true');
+    if (this.follow && !this.editing) this.revealActive(element);
+  }
+
+  private syncToolbar(): void {
+    this.editing?.editor.updatePlayback(this.media?.playing ?? false);
+    const toolbar = this.toolbar;
+    if (!toolbar) return;
+    const playing = this.media?.playing ?? false;
+    const specs = [
+      {
+        group: 'playback',
+        icon: playing ? 'pause' : 'play',
+        label: playing
+          ? t('ui.pauseVideo')
+          : this.videoHidden
+            ? t('ui.showAndPlayVideo')
+            : t('ui.playVideo'),
+        disabled: !this.mediaId,
+        run: () => {
+          if (this.media) this.media.togglePlayback();
+          else this.play(this.lastTimeMs ?? this.timedElements[0]?.startMs ?? 0);
+        },
+      },
+      {
+        group: 'playback',
+        icon: 'locate-fixed',
+        label: this.follow ? t('ui.stopFollowingVideo') : t('ui.followVideo'),
+        pressed: this.follow,
+        run: () => {
+          this.follow = !this.follow;
+          if (this.follow && this.active && !this.editing) this.revealActive(this.active);
+        },
+      },
+      {
+        group: 'playback',
+        icon: 'highlighter',
+        label: this.highlight ? t('ui.stopHighlightingActiveBlock') : t('ui.highlightActiveBlock'),
+        pressed: this.highlight,
+        run: () => {
+          this.highlight = !this.highlight;
+          this.active?.toggleClass('is-active', this.highlight);
+        },
+      },
+      {
+        group: 'display',
+        icon: 'users',
+        label: this.options.speakers ? t('ui.hideSpeakers') : t('ui.showSpeakers'),
+        pressed: this.options.speakers,
+        run: () => this.setQuickDisplay({ speakers: !this.options.speakers }),
+      },
+      {
+        group: 'editing',
+        icon: 'pencil',
+        label: t('ui.editCurrentBlock'),
+        hint: t('ui.fOnAFocusedBlock'),
+        disabled: !(this.selected || this.active),
+        run: () => {
+          const element = this.selected ?? this.active;
+          const start = element ? this.segmentSources.get(element) : undefined;
+          if (element && start !== undefined) this.beginEditing(element, start);
+        },
+      },
+      {
+        group: 'layout',
+        icon: this.pinned ? 'pin-off' : 'pin',
+        label: this.pinned ? t('ui.unpinVideo') : t('ui.pinVideo'),
+        pressed: this.pinned,
+        disabled: this.videoLocation === 'window',
+        run: () => {
+          this.pinned = !this.pinned;
+          this.expectedScrollTop = null;
+        },
+      },
+      {
+        group: 'layout',
+        icon: 'external-link',
+        label:
+          this.videoLocation === 'window'
+            ? t('ui.restoreEmbeddedVideo')
+            : t('ui.openVideoInSeparateWindow'),
+        disabled: !Platform.isDesktopApp || !this.mediaId,
+        run: () => {
+          this.videoLocation = this.videoLocation === 'window' ? 'inline' : 'window';
+          void this.media
+            ?.setLocation(this.videoLocation)
+            .catch((error: unknown) => this.plugin.diagnostics.report(error, 'view'));
+        },
+      },
+      {
+        group: 'display',
+        icon: 'timer',
+        label: timestampsVisible(this.options) ? t('ui.hideTimestamps') : t('ui.showTimestamps'),
+        pressed: timestampsVisible(this.options),
+        run: () => this.setQuickDisplay({ showTimestamps: !timestampsVisible(this.options) }),
+      },
+      {
+        group: 'display',
+        icon: this.options.collapsed ? 'chevrons-up-down' : 'chevrons-down-up',
+        label: this.options.collapsed ? t('ui.expandAllSections') : t('ui.collapseAllSections'),
+        pressed: this.options.collapsed,
+        run: () => this.setQuickDisplay({ collapsed: !this.options.collapsed }),
+      },
+    ];
+    specs.forEach((action, index) => {
+      const existing = toolbar.children.item(index);
+      const button = existing instanceof HTMLButtonElement ? existing : toolbar.createEl('button');
+      if (button.getAttribute('data-icon') !== action.icon) {
+        setIcon(button, action.icon);
+        button.setAttribute('data-icon', action.icon);
+      }
+      const label = action.hint
+        ? t('ui.actionWithHint', { label: action.label, hint: action.hint })
+        : action.label;
+      if (button.getAttribute('aria-label') !== label) setTooltip(button, label);
+      button.setAttribute('aria-label', label);
+      if (action.pressed !== undefined) button.setAttribute('aria-pressed', String(action.pressed));
+      else button.removeAttribute('aria-pressed');
+      button.setAttribute(
+        'data-group-start',
+        String(index > 0 && specs[index - 1]?.group !== action.group),
+      );
+      button.setAttribute('type', 'button');
+      button.disabled = action.disabled ?? false;
+      button.onclick = () => {
+        action.run();
+        this.syncToolbar();
+        this.app.workspace.requestSaveLayout();
+      };
+    });
+    this.mediaHost?.toggleClass('is-pinned', this.pinned);
+  }
+
+  private setQuickDisplay(patch: Partial<DisplaySettings>): void {
+    this.overrides = { ...(this.overrideEnabled ? this.overrides : {}), ...patch };
+    this.overrideEnabled = true;
+    this.applyDisplaySettings();
+  }
+
+  private pauseFollow(): void {
+    if (this.editing) return;
+    this.follow = false;
+    this.expectedScrollTop = null;
+    this.syncToolbar();
+    this.app.workspace.requestSaveLayout();
+  }
+
+  private onTranscriptScroll(): void {
+    if (
+      this.expectedScrollTop !== null &&
+      Math.abs((this.viewport?.scrollTop ?? 0) - this.expectedScrollTop) < 2
+    )
+      return;
+    this.pauseFollow();
+  }
+
+  private revealActive(element: HTMLElement): void {
+    const details = element.closest('details');
+    if (details) details.open = true;
+    const body = this.viewport;
+    if (!body) return;
+    const rect = element.getBoundingClientRect();
+    const viewport = body.getBoundingClientRect();
+    const top =
+      viewport.top +
+      (this.pinned && this.mediaHost && !this.mediaHost.hidden ? this.mediaHost.offsetHeight : 0) +
+      (Number.parseFloat(body.style.getPropertyValue('--ts-sticky-speaker-height')) || 0);
+    if (rect.top < top + 16 || rect.bottom > viewport.bottom - 16) {
+      body.scrollTop += rect.top - top - (viewport.bottom - top) / 3;
+      this.expectedScrollTop = body.scrollTop;
+    }
+  }
+}
+
+export default class TranscriptStudioPlugin extends Plugin {
+  private lastTextEdit: { file: TFile; path: string; change: TextChange } | null = null;
+  private lastChapterImport: { file: TFile; path: string; before: string; after: string } | null =
+    null;
+  displaySettings: DisplaySettings = { ...DEFAULT_DISPLAY_SETTINGS };
+  updateDisplaySettings(settings: DisplaySettings): void {
+    this.displaySettings = settings;
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      if (leaf.view instanceof TranscriptView) leaf.view.applyDisplaySettings();
+    void this.persistPreferences().catch((error: unknown) =>
+      this.diagnostics.report(error, 'plugin'),
+    );
+  }
+  async setSpeakerColor(name: string, color: string | null): Promise<void> {
+    if (color !== null && !/^#[0-9a-f]{6}$/i.test(color))
+      throw new Error(t('ui.invalidSpeakerColor'));
+    const colors = { ...this.displaySettings.speakerColors };
+    if (color === null) delete colors[name];
+    else
+      Object.defineProperty(colors, name, {
+        value: color,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    this.displaySettings = { ...this.displaySettings, speakerColors: colors };
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      if (leaf.view instanceof TranscriptView) leaf.view.refreshSpeakerColors();
+    await this.persistPreferences();
+  }
+  profiles: SavedProfile[] = [];
+  defaultProfile = 'Reading';
+  chapterSettings = readChapterSettings(undefined);
+  private preferencesWrite: Promise<void> = Promise.resolve();
+  private settingsReadable = true;
+
+  profileOptions(name: string): ViewOptions | undefined {
+    return (
+      Object.entries(PROFILES).find(([key]) => key === name)?.[1] ??
+      this.profiles.find((item) => item.name === name)?.options
+    );
+  }
+  persistPreferences(): Promise<void> {
+    if (!this.settingsReadable)
+      return Promise.reject(new Error(t('diagnostics.settingsUnavailable')));
+    const write = (): Promise<void> =>
+      this.saveData({
+        ...this.preferences,
+        displaySettings: this.displaySettings,
+        profiles: this.profiles,
+        defaultProfile: this.defaultProfile,
+        chapterSettings: this.chapterSettings,
+      });
+    // Serialize settings writes; each caller still receives its own failure.
+    this.preferencesWrite = this.preferencesWrite.then(write, write);
+    return this.preferencesWrite.catch((error: unknown) => {
+      this.diagnostics.report(error, 'settings');
+      throw error;
+    });
+  }
+  private async applyTextChange(
+    file: TFile,
+    change: TextChange,
+    valid: () => boolean,
+  ): Promise<void> {
+    const path = file.path;
+    const output = await writeSource(
+      this.app,
+      file,
+      (current) => {
+        if (
+          this.stopped ||
+          file.path !== path ||
+          !valid() ||
+          activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'on'
+        )
+          throw new Error(t('ui.editingContextChangedReopenTheEditor'));
+        if (current !== change.before) throw new Error(t('ui.sourceChangedYourDraftIsKeptCopy'));
+        return change.after;
+      },
+      { nativeUndo: true },
+    );
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      if (leaf.view instanceof TranscriptView) leaf.view.acceptSource(file, output);
+  }
+
+  async saveTextEdit(file: TFile, change: TextChange, valid: () => boolean): Promise<void> {
+    const path = file.path;
+    try {
+      await this.applyTextChange(file, change, valid);
+    } catch (error) {
+      this.diagnostics.report(error, 'source');
+      throw error;
+    }
+    if (change.before !== change.after) this.lastTextEdit = { file, path, change };
+  }
+
+  openExportDialog(file: TFile): void {
+    if (activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'on') {
+      new Notice(t('ui.exportRequiresASupportedTranscriptFormatSee'));
+      return;
+    }
+    const modal = new ExportModal(this.app, file, this.diagnostics);
+    this.register(() => modal.close());
+    modal.open();
+  }
+  openChapterDialog(file: TFile): void {
+    if (activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'on') {
+      new Notice(t('ui.chapterEditsBlockedUnsupportedFormatSeeDiagnostics'));
+      return;
+    }
+    const modal = new ChapterImportModal(this.app, file, this.diagnostics);
+    modal.preferences = { ...this.chapterSettings };
+    modal.onPreferencesChanged = (settings) => {
+      this.chapterSettings = { ...settings };
+      return this.persistPreferences();
+    };
+    modal.onApplied = (before, after) => {
+      this.lastChapterImport = { file, path: file.path, before, after };
+    };
+    this.register(() => modal.close());
+    modal.open();
+  }
+  preferences = {
+    interfaceLanguage: 'auto',
+    autoOpen: true,
+    defaultView: 'transcript',
+    warn: true,
+  };
+  openReport(kind: 'bug' | 'feature' = 'bug'): void {
+    if (this.stopped) return;
+    const modal = new ReportModal(this.app, this.diagnostics, FEEDBACK_REPOSITORY, kind);
+    this.register(() => modal.close());
+    modal.open();
+  }
+
+  readonly diagnostics = new Diagnostics(
+    (_code, retry) => {
+      const fragment = document.createDocumentFragment();
+      fragment.append(t('diagnostics.operationFailed'));
+      let button: HTMLButtonElement | undefined;
+      if (retry) {
+        button = document.createElement('button');
+        button.textContent = t('diagnostics.retry');
+        button.onclick = () => {
+          notice.hide();
+          retry();
+        };
+        fragment.append(button);
+      }
+      const report = document.createElement('button');
+      report.textContent = t('support.report');
+      report.onclick = () => {
+        notice.hide();
+        this.openReport();
+      };
+      fragment.append(report);
+      const notice = new Notice(fragment);
+      return () => {
+        notice.hide();
+        report.onclick = null;
+        if (button) button.onclick = null;
+      };
+    },
+    () => ({
+      pluginVersion: this.manifest.version,
+      obsidianVersion: apiVersion,
+      platform: Platform.isMobile ? 'mobile' : 'desktop',
+      os: Platform.isIosApp
+        ? 'ios'
+        : Platform.isAndroidApp
+          ? 'android'
+          : Platform.isWin
+            ? 'windows'
+            : Platform.isMacOS
+              ? 'macos'
+              : Platform.isDesktopApp
+                ? 'linux'
+                : 'unknown',
+      locale: appLocale(),
+      displayMode: this.app.workspace.getActiveViewOfType(TranscriptView)
+        ? 'transcript'
+        : 'reading',
+      mediaProvider: this.app.workspace.getActiveViewOfType(TranscriptView)?.hasMedia()
+        ? 'youtube'
+        : 'none',
+    }),
+  );
+  private stopped = false;
+  private readonly transitions = new WeakSet<WorkspaceLeaf>();
+  private readonly viewContexts = new WeakMap<
+    WorkspaceLeaf,
+    WeakMap<TFile, { markdown?: ViewState; studio?: ViewState }>
+  >();
+  private readonly markdownActions = new WeakMap<
+    MarkdownView,
+    ReturnType<typeof addHeaderActions>
+  >();
+
+  private updateMarkdownAction(): void {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view) return;
+    let header = this.markdownActions.get(view);
+    if (!header) {
+      const withFile =
+        (run: (file: TFile) => void): (() => void) =>
+        () => {
+          if (view.file) run(view.file);
+        };
+      header = addHeaderActions(
+        view,
+        [
+          {
+            icon: 'list-tree',
+            title: t('export.exportModal.chapters'),
+            command: 'transcript-studio:transcript-chapters',
+            group: 'navigation',
+            run: withFile((file) => this.openChapterDialog(file)),
+          },
+          {
+            icon: 'columns-2',
+            title: t('ui.openMarkdownAndTranscriptStudio'),
+            command: 'transcript-studio:open-transcript-to-side',
+            group: 'views',
+            secondary: true,
+            run: withFile((file) => {
+              void this.switchView(file, view.leaf, VIEW, true);
+            }),
+          },
+          {
+            icon: 'captions',
+            title: t('ui.openInTranscriptStudio'),
+            command: 'transcript-studio:open-transcript-view',
+            group: 'views',
+            run: withFile((file) => {
+              void this.switchView(file, view.leaf, VIEW, false);
+            }),
+          },
+          {
+            icon: 'download',
+            title: t('command.export'),
+            command: 'transcript-studio:export-transcript',
+            group: 'document',
+            secondary: true,
+            run: withFile((file) => this.openExportDialog(file)),
+          },
+        ],
+        (cleanup) => {
+          view.register(cleanup);
+          const reference = new WeakRef(cleanup);
+          this.register(() => reference.deref()?.());
+        },
+      );
+      this.markdownActions.set(view, header);
+    }
+    header.setVisible(
+      !!view.file &&
+        activation(this.app.metadataCache.getFileCache(view.file)?.frontmatter) !== 'off',
+    );
+  }
+
+  private sourceOnly = new WeakSet<TFile>();
+  private states = new WeakMap<TFile, string>();
+
+  private current(): TFile | null {
+    const view = this.app.workspace.getActiveViewOfType(TranscriptView);
+    return view?.file ?? this.app.workspace.getActiveFile();
+  }
+
+  override async onload(): Promise<void> {
+    setLocale(appLocale());
+    const data: unknown = await this.diagnostics.run(async () => {
+      try {
+        return await this.loadData();
+      } catch (error) {
+        this.settingsReadable = false;
+        throw error;
+      }
+    }, 'settings');
+    if (this.stopped) return;
+    if (data && typeof data === 'object') {
+      if (
+        'interfaceLanguage' in data &&
+        (data.interfaceLanguage === 'en' || data.interfaceLanguage === 'ru')
+      )
+        this.preferences.interfaceLanguage = data.interfaceLanguage;
+      if ('chapterSettings' in data)
+        this.chapterSettings = readChapterSettings(data.chapterSettings);
+      if ('profiles' in data) this.profiles = readProfiles(data.profiles);
+      if (
+        'defaultProfile' in data &&
+        typeof data.defaultProfile === 'string' &&
+        this.profileOptions(data.defaultProfile)
+      )
+        this.defaultProfile = data.defaultProfile;
+      if ('autoOpen' in data && typeof data.autoOpen === 'boolean')
+        this.preferences.autoOpen = data.autoOpen;
+      if ('warn' in data && typeof data.warn === 'boolean') this.preferences.warn = data.warn;
+      if (
+        'defaultView' in data &&
+        (data.defaultView === 'markdown' || data.defaultView === 'transcript')
+      )
+        this.preferences.defaultView = data.defaultView;
+    }
+    setLocale(
+      appLocale(
+        this.preferences.interfaceLanguage === 'auto'
+          ? undefined
+          : this.preferences.interfaceLanguage,
+      ),
+    );
+    this.displaySettings = {
+      ...DEFAULT_DISPLAY_SETTINGS,
+      ...(this.profileOptions(this.defaultProfile) ?? {}),
+      showTimestamps: (this.profileOptions(this.defaultProfile)?.time ?? 'none') !== 'none',
+      time:
+        this.profileOptions(this.defaultProfile)?.time === 'none'
+          ? 'start'
+          : (this.profileOptions(this.defaultProfile)?.time ?? 'start'),
+      ...readDisplayOverrides(
+        data && typeof data === 'object' && 'displaySettings' in data ? data.displaySettings : {},
+      ),
+    };
+    this.addCommand({
+      id: 'report-an-issue',
+      name: t('support.report'),
+      callback: () => this.openReport(),
+    });
+    this.addCommand({
+      id: 'export-transcript',
+      name: t('command.export'),
+      checkCallback: (checking) => {
+        const file = this.current();
+        if (!file || activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'on')
+          return false;
+        if (!checking) this.openExportDialog(file);
+        return true;
+      },
+    });
+    for (const [id, name] of [
+      ['transcript-chapters', t('chapters.importModal.transcriptChapters')],
+      ['import-chapters', t('ui.importChapters')],
+    ] as const)
+      this.addCommand({
+        id,
+        name,
+        checkCallback: (checking) => {
+          const file = this.current();
+          if (
+            !file ||
+            file.extension !== 'md' ||
+            activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'on'
+          )
+            return false;
+          if (!checking) this.openChapterDialog(file);
+          return true;
+        },
+      });
+    this.addCommand({
+      id: 'undo-transcript-text-edit',
+      name: t('command.undoText'),
+      checkCallback: (checking) => {
+        const operation = this.lastTextEdit;
+        if (!operation || this.current() !== operation.file) return false;
+        if (!checking)
+          void this.applyTextChange(
+            operation.file,
+            { before: operation.change.after, after: operation.change.before },
+            () => operation.file.path === operation.path && this.lastTextEdit === operation,
+          )
+            .then(() => {
+              if (this.lastTextEdit === operation) this.lastTextEdit = null;
+            })
+            .catch((error: unknown) => this.diagnostics.report(error, 'plugin'));
+        return true;
+      },
+    });
+    this.addCommand({
+      id: 'undo-chapter-import',
+      name: t('command.undoChapters'),
+      checkCallback: (checking) => {
+        const operation = this.lastChapterImport;
+        if (!operation || this.current() !== operation.file) return false;
+        if (!checking)
+          void writeSource(this.app, operation.file, (current) => {
+            if (
+              this.stopped ||
+              operation.file.path !== operation.path ||
+              !chapterEditorsMatch(this.app, operation.file, current)
+            )
+              throw new Error(t('ui.contextChangedOrEditorHasUnsavedChanges'));
+            return restoreChapterImport(current, operation.after, operation.before);
+          })
+            .then(() => {
+              if (this.lastChapterImport === operation) this.lastChapterImport = null;
+              new Notice(t('chapters.undone'));
+            })
+            .catch((error: unknown) => this.diagnostics.report(error, 'plugin'));
+        return true;
+      },
+    });
+    this.registerEvent(
+      this.app.workspace.on('file-menu', (menu, file, _source, leaf) => {
+        if (
+          !(file instanceof TFile) ||
+          file.extension !== 'md' ||
+          activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'on'
+        )
+          return;
+        for (const [title, type, side] of [
+          [t('ui.openInTranscriptStudio'), VIEW, false],
+          [t('ui.openInMarkdown'), 'markdown', false],
+          [t('ui.openTranscriptStudioToTheSide'), VIEW, true],
+          [t('ui.openMarkdownToTheSide'), 'markdown', true],
+        ] as const)
+          menu.addItem((item) =>
+            item.setTitle(title).onClick(() => {
+              void this.switchView(
+                file,
+                leaf ?? this.app.workspace.getMostRecentLeaf() ?? this.app.workspace.getLeaf(false),
+                type,
+                side,
+              );
+            }),
+          );
+        menu.addItem((item) =>
+          item
+            .setTitle(t('command.export'))
+            .setIcon('download')
+            .onClick(() => this.openExportDialog(file)),
+        );
+      }),
+    );
+    this.registerView(VIEW, (leaf: WorkspaceLeaf) => new TranscriptView(leaf, this));
+    this.registerView(VIDEO_VIEW, (leaf: WorkspaceLeaf) => new VideoView(leaf));
+    for (const action of ['Enable', 'Disable', 'Toggle'] as const) {
+      this.addCommand({
+        id: `${action.toLowerCase()}-current-note`,
+        name: t(
+          (
+            {
+              Enable: 'command.enable',
+              Disable: 'command.disable',
+              Toggle: 'command.toggle',
+            } as const
+          )[action],
+        ),
+        checkCallback: (checking) => {
+          const file = this.current();
+          if (!file || file.extension !== 'md') return false;
+          if (!checking)
+            void this.change(file, action).catch((error: unknown) =>
+              this.diagnostics.report(error, 'plugin'),
+            );
+          return true;
+        },
+      });
+    }
+    this.addCommand({
+      id: 'open-transcript-view',
+      name: t('command.open'),
+      checkCallback: (checking) => {
+        const file = this.current();
+        if (!file || activation(this.app.metadataCache.getFileCache(file)?.frontmatter) === 'off')
+          return false;
+        if (!checking) void this.open(file);
+        return true;
+      },
+    });
+    this.addCommand({
+      id: 'open-markdown-source',
+      name: t('ui.openMarkdownSource'),
+      checkCallback: (checking) => {
+        const file = this.current();
+        if (!file || file.extension !== 'md') return false;
+        if (!checking) {
+          void this.openMarkdown(
+            file,
+            this.app.workspace.getMostRecentLeaf() ?? this.app.workspace.getLeaf(false),
+          );
+        }
+        return true;
+      },
+    });
+    for (const [id, name, type] of [
+      ['open-markdown-to-side', t('ui.openMarkdownToTheSide'), 'markdown'],
+      ['open-transcript-to-side', t('ui.openTranscriptStudioToTheSide'), VIEW],
+    ] as const)
+      this.addCommand({
+        id,
+        name,
+        checkCallback: (checking) => {
+          const file = this.current();
+          if (!file || activation(this.app.metadataCache.getFileCache(file)?.frontmatter) === 'off')
+            return false;
+          if (!checking)
+            void this.switchView(
+              file,
+              this.app.workspace.getMostRecentLeaf() ?? this.app.workspace.getLeaf(false),
+              type,
+              true,
+            );
+          return true;
+        },
+      });
+    this.addCommand({
+      id: 'check-installation',
+      name: t('ui.checkInstallation'),
+      callback: () => {
+        new Notice(t('ui.transcriptStudioLoaded'));
+      },
+    });
+    this.registerEvent(
+      this.app.workspace.on('file-open', (file) => {
+        this.updateMarkdownAction();
+        if (file) this.sync(file, true);
+      }),
+    );
+    this.registerEvent(
+      this.app.workspace.on('active-leaf-change', () => this.updateMarkdownAction()),
+    );
+    this.registerEvent(
+      this.app.metadataCache.on('changed', (file) => {
+        this.updateMarkdownAction();
+        this.sync(file, false);
+      }),
+    );
+    this.registerEvent(
+      this.app.vault.on('delete', (file) => {
+        if (file instanceof TFile) this.close(file);
+      }),
+    );
+    this.registerEvent(
+      this.app.vault.on('rename', (file) => {
+        if (file instanceof TFile) this.sync(file, false);
+      }),
+    );
+    this.app.workspace.onLayoutReady(() => {
+      // Restored video leaves have no live transcript session; the next text click binds a new one.
+      for (const leaf of this.app.workspace.getLeavesOfType(VIDEO_VIEW))
+        if (!(leaf.view instanceof VideoView) || !leaf.view.onClosed) leaf.detach();
+      this.updateMarkdownAction();
+      const file = this.current();
+      if (file && !this.stopped) this.sync(file, true);
+    });
+    const tab = new (class extends PluginSettingTab {
+      override display(): void {}
+    })(this.app, this);
+    tab.display = () => {
+      tab.containerEl.empty();
+      tab.containerEl.addClass('transcript-studio');
+      new Setting(tab.containerEl).setName(t('support.heading')).setHeading();
+      new Setting(tab.containerEl)
+        .addButton((button) =>
+          button.setButtonText(t('support.report')).onClick(() => this.openReport()),
+        )
+        .addButton((button) =>
+          button.setButtonText(t('support.feature')).onClick(() => this.openReport('feature')),
+        );
+      new Setting(tab.containerEl)
+        .addButton((button) =>
+          button.setButtonText(t('support.logs')).onClick(() => {
+            const modal = diagnosticLogs(this.app, this.diagnostics);
+            this.register(() => modal.close());
+            modal.open();
+          }),
+        )
+        .addButton((button) =>
+          button.setButtonText(t('support.system')).onClick(() => {
+            void navigator.clipboard
+              .writeText(JSON.stringify(this.diagnostics.systemInformation(), null, 2))
+              .then(() => new Notice(t('support.systemCopied')))
+              .catch(() => new Notice(t('support.deliveryFailed')));
+          }),
+        )
+        .addButton((button) =>
+          button.setButtonText(t('support.clear')).onClick(() => this.diagnostics.clear()),
+        );
+      new Setting(tab.containerEl)
+        .setName(t('ui.interfaceLanguage'))
+        .setDesc(t('ui.languageReload'))
+        .addDropdown((dropdown) =>
+          dropdown
+            .addOptions({ auto: t('ui.languageAuto'), en: 'English', ru: 'Русский' })
+            .setValue(this.preferences.interfaceLanguage)
+            .onChange(async (value) => {
+              if (value !== 'auto' && value !== 'en' && value !== 'ru') return;
+              this.preferences.interfaceLanguage = value;
+              await this.persistPreferences().catch((error: unknown) =>
+                this.diagnostics.report(error, 'settings'),
+              );
+              setLocale(appLocale(value === 'auto' ? undefined : value));
+              tab.display();
+              new Notice(t('ui.languageReload'));
+            }),
+        );
+      new Setting(tab.containerEl)
+        .setName(t('ui.automaticallyOpenTranscriptView'))
+        .addToggle((toggle) =>
+          toggle.setValue(this.preferences.autoOpen).onChange(async (value) => {
+            this.preferences.autoOpen = value;
+            await this.persistPreferences().catch((error: unknown) =>
+              this.diagnostics.report(error, 'settings'),
+            );
+          }),
+        );
+      new Setting(tab.containerEl)
+        .setName(t('ui.defaultViewWhenOpeningANote'))
+        .addDropdown((dropdown) =>
+          dropdown
+            .addOptions({
+              transcript: t('ui.transcript'),
+              markdown: t('export.exportModal.markdown'),
+            })
+            .setValue(this.preferences.defaultView)
+            .onChange(async (value) => {
+              this.preferences.defaultView = value;
+              await this.persistPreferences().catch((error: unknown) =>
+                this.diagnostics.report(error, 'settings'),
+              );
+            }),
+        );
+      new Setting(tab.containerEl).setName(t('ui.warnAboutUnsupportedFormat')).addToggle((toggle) =>
+        toggle.setValue(this.preferences.warn).onChange(async (value) => {
+          this.preferences.warn = value;
+          await this.persistPreferences().catch((error: unknown) =>
+            this.diagnostics.report(error, 'settings'),
+          );
+        }),
+      );
+    };
+    this.addSettingTab(tab);
+  }
+
+  private async change(file: TFile, action: string): Promise<void> {
+    await this.app.fileManager.processFrontMatter(file, (properties: Record<string, unknown>) => {
+      setActivation(
+        properties,
+        action === 'Enable' || (action === 'Toggle' && properties['transcript-studio'] !== true),
+      );
+    });
+  }
+
+  private close(file: TFile): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) {
+      if (leaf.view instanceof TranscriptView && leaf.view.file === file)
+        void this.openMarkdown(file, leaf);
+    }
+  }
+
+  private sync(file: TFile, opening: boolean): void {
+    if (this.stopped || file.extension !== 'md') return;
+    const state = activation(this.app.metadataCache.getFileCache(file)?.frontmatter);
+    const changed = this.states.get(file) !== state;
+    if (changed) this.sourceOnly.delete(file);
+    this.states.set(file, state);
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) {
+      if (leaf.view instanceof TranscriptView && leaf.view.file === file && state !== 'off')
+        void leaf.view
+          .show(file)
+          .catch((error: unknown) => this.diagnostics.report(error, 'plugin'));
+    }
+    if (state === 'off') {
+      this.close(file);
+      return;
+    }
+    const exists = this.app.workspace
+      .getLeavesOfType(VIEW)
+      .some((leaf) => leaf.view instanceof TranscriptView && leaf.view.file === file);
+    if (
+      !exists &&
+      !this.sourceOnly.has(file) &&
+      this.current() === file &&
+      this.preferences.autoOpen &&
+      ((opening && this.preferences.defaultView === 'transcript') || (!opening && changed))
+    )
+      void this.open(file);
+  }
+
+  async openMarkdown(file: TFile, leaf: WorkspaceLeaf, side = false): Promise<void> {
+    await this.switchView(file, leaf, 'markdown', side);
+  }
+
+  private async open(file: TFile, side = false): Promise<void> {
+    await this.switchView(
+      file,
+      this.app.workspace.getMostRecentLeaf() ?? this.app.workspace.getLeaf(false),
+      VIEW,
+      side,
+    );
+  }
+
+  private async switchView(
+    file: TFile,
+    origin: WorkspaceLeaf,
+    type: string,
+    side: boolean,
+  ): Promise<void> {
+    if (this.stopped || this.transitions.has(origin)) return;
+    if (
+      type === VIEW &&
+      activation(this.app.metadataCache.getFileCache(file)?.frontmatter) === 'off'
+    )
+      return;
+    if (!side && origin.view instanceof TranscriptView && !origin.view.canSwitch()) return;
+    this.transitions.add(origin);
+    let target = origin;
+    let replacing = false;
+    try {
+      const view = origin.view;
+      const path = file.path;
+      if (view instanceof MarkdownView && view.file === file) await view.save();
+      if (this.stopped || file.path !== path || origin.view !== view) return;
+      let contexts = this.viewContexts.get(origin);
+      if (!contexts) {
+        contexts = new WeakMap();
+        this.viewContexts.set(origin, contexts);
+      }
+      const context = contexts.get(file) ?? {};
+      if (view instanceof MarkdownView && view.file === file)
+        context.markdown = origin.getViewState();
+      if (view instanceof TranscriptView && view.file === file)
+        context.studio = origin.getViewState();
+      contexts.set(file, context);
+      if (type === 'markdown') this.sourceOnly.add(file);
+      else this.sourceOnly.delete(file);
+      if (side)
+        target = this.app.workspace.createLeafBySplit(origin, 'vertical', type === 'markdown');
+      const saved = type === 'markdown' ? context.markdown : context.studio;
+      replacing = true;
+      await target.setViewState({
+        ...saved,
+        type,
+        active: true,
+        state: { ...saved?.state, file: path },
+      });
+      await target.loadIfDeferred();
+      if (
+        type === VIEW &&
+        (this.stopped ||
+          activation(this.app.metadataCache.getFileCache(file)?.frontmatter) === 'off')
+      ) {
+        this.sourceOnly.add(file);
+        await target.setViewState({ type: 'markdown', state: { file: file.path } });
+        return;
+      }
+      if (target.view instanceof TranscriptView) await target.view.show(file);
+    } catch (error) {
+      this.diagnostics.report(error, 'plugin');
+      // Failed save leaves the native editor intact; failed Studio creation returns to Markdown.
+      if (replacing && type === VIEW) {
+        this.sourceOnly.add(file);
+        await target
+          .setViewState({ type: 'markdown', state: { file: file.path } })
+          .catch((fallback: unknown) => this.diagnostics.report(fallback, 'view'));
+      }
+    } finally {
+      this.transitions.delete(origin);
+    }
+  }
+
+  override onunload(): void {
+    this.diagnostics.dispose();
+    this.stopped = true;
+    this.lastChapterImport = null;
+    this.lastTextEdit = null;
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) {
+      const file = leaf.view instanceof TranscriptView ? leaf.view.file : null;
+      if (file)
+        void leaf
+          .setViewState({ type: 'markdown', state: { file: file.path } })
+          .catch((error: unknown) => this.diagnostics.report(error, 'plugin'));
+      else leaf.detach();
+    }
+    this.app.workspace.detachLeavesOfType(VIDEO_VIEW);
+  }
+}

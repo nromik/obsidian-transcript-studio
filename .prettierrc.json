@@ -1,0 +1,22 @@
+{
+  "singleQuote": true,
+  "semi": true,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "overrides": [
+    {
+      "files": "*.md",
+      "options": {
+        "printWidth": 160,
+        "proseWrap": "always"
+      }
+    },
+    {
+      "files": "examples/**/*.md",
+      "options": {
+        "proseWrap": "preserve"
+      }
+    }
+  ]
+}
