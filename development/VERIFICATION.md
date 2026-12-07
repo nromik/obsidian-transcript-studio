@@ -151,3 +151,33 @@ technical diagnostics/API audit moved to Architecture. Local Markdown links and 
 Application code, test fixtures, CI, release configuration and ignore rules were unchanged. Native Obsidian/Mobile checks were not run or promoted to passed.
 The pre-migration documentation snapshot was extracted and SHA-256 verified in the external private archive before changes. Historical detailed toolbar
 measurements remain there; the public verification record preserves environment, scenario, outcome and limits.
+
+## iOS HTTPS player bridge — 2026-12-06
+
+`npm run check` passed lint, formatting, 400 tests in 39 files, TypeScript and production build. `npm run build:player` built the independent static page.
+Focused tests cover the iOS route, no network before explicit start, private-port handshake/parent/token validation, bounded commands and snapshots, seek/pause,
+error 153 diagnostics, timeout and disposal. Provider and browser objects are mocked. Manual Simplify review checked lifecycle cleanup, protocol validation,
+reuse of existing playback ownership and absence of extra windows/dialogs. No native Simplify tool was used.
+
+Pages publication, real browser/provider interaction and physical iPhone acceptance remain pending. This is not a claim that the reported error is resolved on
+the device. See [deployment and pending acceptance](YOUTUBE-PLAYER.md).
+
+## Hosted bridge stabilization — 2026-12-07
+
+Working tree based on the current repository revision; changes are uncommitted. `npm run check` passed lint, formatting, 413 tests in 40 files, TypeScript and
+production build. `npm run build:player` and `git diff --check` passed. Focused coverage includes legacy v1 ready, incompatible protocol rejection, snapshot
+watchdog, hidden-document deferral, foreground grace, listener/timer disposal and Retry replacing the previous player. Browser/provider boundaries are mocked.
+Manual Simplify/source security review covered the private channel, HTTPS destination, token/parent checks, bounded messages, sandbox/CSP, privacy and reuse of
+existing media hosts. No new window or dialog was introduced. No native Simplify tool was run.
+
+The user reported Pages publication and initial physical-device playback success. This run did not deploy or inspect the live site. Physical iPhone note
+switching/reopening, background/foreground, screen lock/unlock, network interruption and Desktop/Android regression smoke remain mandatory and unverified.
+Future protocol majors must retain existing builds in the complete Pages artifact; only major v1 currently exists.
+
+## iOS playback simplification — 2026-12-07
+
+On macOS, Node 25.8.1/npm 11.11.0, working tree based on `32d457b`: `npm run check` passed lint, formatting, 409 tests across 40 files, TypeScript and
+production build. `npm run build:player` and `git diff --check` passed. Four tests specific to the removed experimental Embed path were removed with that
+implementation; Bridge routing, error/retry and lifecycle tests remain. Manual Simplify review removed the native experiment, settings/context plumbing and
+redundant bridge state/timer code while retaining protocol validation, legacy compatibility and recovery. No new windows, dialogs or dependencies. No native
+Simplify tool was used. Physical iPhone and Desktop/Android host smoke and deployment were not run.

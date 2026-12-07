@@ -215,3 +215,9 @@ Star the repository on GitHub, suggest features, report reproducible bugs or con
 ## License
 
 [MIT License](LICENSE)
+
+### iOS YouTube playback
+
+The iOS player uses a project-owned HTTPS page on GitHub Pages to address YouTube error 153 while retaining transcript controls. The page must be deployed
+separately; the implementation alone does not establish iPhone support. During explicit playback, the page receives the video ID and playback commands, without
+transcript text. See [deployment and verification](development/YOUTUBE-PLAYER.md).

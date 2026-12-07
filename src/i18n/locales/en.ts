@@ -1,4 +1,11 @@
 export const en = {
+  'media.youtube.openInYouTube': 'Open in YouTube',
+  'media.youtube.invalidHostedAddress':
+    'The hosted player requires an HTTPS URL without credentials, query or fragment.',
+  'media.youtube.loadingHostedYouTube':
+    'Loading YouTube via the Transcript Studio player on GitHub Pages…',
+  'media.youtube.hostedPlayerUnavailable':
+    'The hosted YouTube player could not load. Check your connection and the player deployment.',
   'support.systemCopied': 'System information copied.',
   'support.destination': 'GitHub destination: {repository}',
   'support.heading': 'Support & Diagnostics',

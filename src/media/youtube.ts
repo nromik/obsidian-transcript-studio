@@ -1,8 +1,9 @@
 import type { Diagnostics } from '../diagnostics/diagnostics';
 import { t } from '../i18n';
-import { Component } from 'obsidian';
+import { Component, Platform } from 'obsidian';
+import { hostedPlayer, HOSTED_PLAYER_URL } from './hosted-player';
 
-interface Player {
+export interface Player {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   playVideo(): void;
   pauseVideo(): void;
@@ -14,20 +15,19 @@ interface Player {
   unMute(): void;
   destroy(): void;
 }
+export interface YoutubeOptions {
+  videoId: string;
+  playerVars: { autoplay: number; start: number; playsinline: number; origin: string };
+  events: {
+    onReady(): void;
+    onStateChange(event: { data: number }): void;
+    onError(event: { data: number }): void;
+    onAutoplayBlocked(): void;
+    onFailure(): void;
+  };
+}
 interface YoutubeApi {
-  Player: new (
-    element: HTMLElement,
-    options: {
-      videoId: string;
-      playerVars: { autoplay: number; start: number; playsinline: number; origin: string };
-      events: {
-        onReady(): void;
-        onStateChange(event: { data: number }): void;
-        onError(event: { data: number }): void;
-        onAutoplayBlocked(): void;
-      };
-    },
-  ) => Player;
+  Player: new (element: HTMLElement, options: YoutubeOptions) => Player;
 }
 declare global {
   interface Window {
@@ -89,6 +89,7 @@ export class YoutubePlayer extends Component {
   private playing: boolean;
   private readonly status: HTMLElement;
   private readonly mount: HTMLElement;
+  private recovery: HTMLElement | null = null;
 
   constructor(
     private readonly container: HTMLElement,
@@ -128,12 +129,18 @@ export class YoutubePlayer extends Component {
 
   async start(timeMs: number): Promise<void> {
     if (this.closed) return;
+    this.recovery?.remove();
+    this.recovery = null;
+    this.player?.destroy();
+    this.player = null;
+    this.ready = false;
+    this.stopTimer();
     this.pendingMs = timeMs;
     this.status.textContent = t('media.youtube.loadingYouTube');
     try {
-      const api = await loadApi(this.container.ownerDocument, this.abort.signal);
-      if (this.closed) return;
-      this.player = new api.Player(this.mount, {
+      const hosted = Platform.isIosApp && HOSTED_PLAYER_URL !== '';
+      if (hosted) this.status.textContent = t('media.youtube.loadingHostedYouTube');
+      const options: YoutubeOptions = {
         videoId: this.id,
         playerVars: {
           autoplay: this.playing ? 1 : 0,
@@ -171,10 +178,24 @@ export class YoutubePlayer extends Component {
             if (this.closed) return;
             this.playing = false;
             this.onPlaybackChange();
-            this.diagnostics?.report(null, 'media', 'TS-SERVICE-001');
+            this.diagnostics?.report(
+              null,
+              'media',
+              data === 153 ? 'TS-YOUTUBE-153' : 'TS-SERVICE-001',
+            );
+            if (hosted) this.showRecovery();
             this.status.textContent = t('media.youtube.youTubePlaybackUnavailableError', {
               data: data,
             });
+          },
+          onFailure: () => {
+            if (this.closed) return;
+            this.stopTimer();
+            if (hosted) this.showRecovery();
+            this.playing = false;
+            this.onPlaybackChange();
+            this.diagnostics?.report(null, 'media', 'TS-SERVICE-001');
+            this.status.textContent = t('media.youtube.hostedPlayerUnavailable');
           },
           onAutoplayBlocked: () => {
             if (this.closed) return;
@@ -183,7 +204,14 @@ export class YoutubePlayer extends Component {
             this.status.textContent = t('media.youtube.pressPlayInTheVideoToStart');
           },
         },
-      });
+      };
+      if (hosted) {
+        this.player = hostedPlayer(this.mount, options, HOSTED_PLAYER_URL);
+      } else {
+        const api = await loadApi(this.container.ownerDocument, this.abort.signal);
+        if (this.closed) return;
+        this.player = new api.Player(this.mount, options);
+      }
       const iframe = this.container.querySelector('iframe');
       if (iframe) {
         iframe.title = t('media.youtube.youTubeTranscriptPlayer');
@@ -198,6 +226,22 @@ export class YoutubePlayer extends Component {
         this.status.textContent = t('diagnostics.operationFailed');
       }
     }
+  }
+
+  private showRecovery(): void {
+    if (this.recovery) return;
+    this.recovery = this.container.createDiv();
+    const retry = this.recovery.createEl('button', { text: t('diagnostics.retry') });
+    retry.onclick = () => {
+      const position = this.snapshot().timeMs;
+      this.playing = true;
+      void this.start(position);
+    };
+    this.recovery.createEl('a', {
+      text: t('media.youtube.openInYouTube'),
+      href: `https://www.youtube.com/watch?v=${this.id}`,
+      attr: { target: '_blank', rel: 'noopener noreferrer' },
+    });
   }
 
   snapshot(): PlaybackState {

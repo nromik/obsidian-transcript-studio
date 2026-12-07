@@ -1,0 +1,53 @@
+name: Deploy YouTube player
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/media/hosted-page.ts
+      - src/media/bridge-protocol.ts
+      - src/media/youtube.ts
+      - player/**
+      - scripts/build-player.mjs
+      - package.json
+      - package-lock.json
+      - tsconfig.json
+      - .github/workflows/player-pages.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build:player
+      - run: mkdir -p pages/player/v1 && cp player-dist/* pages/player/ && cp player-dist/* pages/player/v1/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify published files
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for path in player/index.html player/player.js player/player.css player/v1/index.html player/v1/player.js player/v1/player.css; do
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 --max-time 30 "${PAGE_URL%/}/$path" -o /tmp/player-file
+            test -s /tmp/player-file
+          done

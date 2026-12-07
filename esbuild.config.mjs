@@ -3,6 +3,10 @@ const production = process.argv.includes('production');
 const context = await esbuild.context({
   entryPoints: ['src/main.ts'],
   define: {
+    __YOUTUBE_PLAYER_URL__: JSON.stringify(
+      process.env.YOUTUBE_PLAYER_URL ??
+        'https://nromik.github.io/obsidian-transcript-studio/player/v1/',
+    ),
     __FEEDBACK_REPOSITORY__: JSON.stringify(
       process.env.FEEDBACK_REPOSITORY ?? 'https://github.com/nromik/obsidian-transcript-studio',
     ),

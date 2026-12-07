@@ -1,11 +1,13 @@
 {
   "name": "obsidian-transcript-studio",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
   "main": "main.js",
   "scripts": {
+    "version:bump": "node scripts/bump-version.mjs",
     "dev": "node esbuild.config.mjs",
+    "build:player": "node scripts/build-player.mjs",
     "build": "npm run typecheck && node esbuild.config.mjs production",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

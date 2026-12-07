@@ -33,3 +33,14 @@ approximate write anchors. Do not add IDs to Markdown. Separate document, view, 
 Explicit pair links alone govern reuse; Scroll Sync is independent from Follow and never seeks media. Origin/generation guards prevent echo; coalesce manual
 scroll per frame. Continuous sync must not repeatedly unfold chapters. Reading View semantic mapping requires a public-API spike; expose reduced support if
 unavailable. Forced-close draft storage requires a privacy/retention decision before implementation. No drafts or transcript copies belong in plugin settings.
+
+## Hosted iOS YouTube playback (2026-12-06)
+
+User approved a project-owned HTTPS player hosted on this repository's GitHub Pages to address missing Referer in iOS WebView while retaining transcript
+control. The page uses the official API, without spoofing or bypass, and is loaded only on explicit playback. A private MessageChannel carries only bounded
+playback commands/state, the video ID and localized title; source notes remain local. Desktop/Android retain their direct integration. Deployment runs on
+relevant main changes and supports manual dispatch; full iOS support still requires physical-device lifecycle acceptance. See
+[deployment and boundary](YOUTUBE-PLAYER.md). This extends ADR 0010's playback exception.
+
+On 2026-12-07 the user chose to remove experimental native Embed and its standalone PoC. Keep the hosted bridge as the iOS playback path, avoiding two
+implementations and a user-facing experimental mode. Obsolete saved mode values are ignored; transcript files are unaffected.

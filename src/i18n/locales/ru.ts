@@ -1,6 +1,13 @@
 import type { Locale } from '../types';
 
 export const ru = {
+  'media.youtube.openInYouTube': 'Открыть в YouTube',
+  'media.youtube.invalidHostedAddress':
+    'Для плеера нужен HTTPS-адрес без учётных данных, параметров запроса и фрагмента.',
+  'media.youtube.loadingHostedYouTube':
+    'Загрузка YouTube через плеер Transcript Studio на GitHub Pages…',
+  'media.youtube.hostedPlayerUnavailable':
+    'Не удалось загрузить YouTube-плеер. Проверьте подключение и размещение страницы плеера.',
   'support.systemCopied': 'Сведения о системе скопированы.',
   'support.destination': 'Репозиторий GitHub: {repository}',
   'support.heading': 'Поддержка и диагностика',
