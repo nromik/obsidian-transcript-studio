@@ -1,0 +1,32 @@
+versions.json
+  s_5bef09ff418430::t_61c0bd3c7f8742 3-4
+manifest.json
+  s_5bef09ff418430::t_61c0bd3c7f8742 4
+package.json
+  s_5bef09ff418430::t_61c0bd3c7f8742 3
+package-lock.json
+  s_5bef09ff418430::t_cccd889d198c5d 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "fdc4e2e080ffbe3dab760fdcc0a8504dc4d67359",
+  "prompts": {},
+  "sessions": {
+    "s_5bef09ff418430": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cdc-9ede-74f3-8044-e1abe3506d8b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 3410,
+        "output_tokens": 576,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 490240
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
