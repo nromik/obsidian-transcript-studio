@@ -1,0 +1,125 @@
+development/ARCHITECTURE.md
+  s_f63dd7c33fd0bc::t_f71add94def444 193-195
+  s_f63dd7c33fd0bc::t_83851d5d919b64 196-197
+src/media/hosted-player.ts
+  s_f63dd7c33fd0bc::t_6b95501801e004 50,132
+  s_f63dd7c33fd0bc::t_29a54f1b822b23 1,133-135,137
+  s_f63dd7c33fd0bc::t_4e2beae7d6d0dd 2-49,51-131,136
+tests/bump-version.test.ts
+  s_213c50145bf3a5::t_4247d35cb093ed 1-48
+tests/youtube-ios.test.ts
+  s_f63dd7c33fd0bc::t_270c687771ccdf 1-21,90
+  s_f63dd7c33fd0bc::t_1bbe91969444cf 22-89
+package.json
+  s_5bef09ff418430::t_84b63d0256f311 3,8,10
+package-lock.json
+  s_5bef09ff418430::t_cd364ebebb9b96 3,9
+src/media/bridge-protocol.ts
+  s_f63dd7c33fd0bc::t_79316868d480ec 1-38,44,46,48,60
+  s_f63dd7c33fd0bc::t_c4918fb22faa9f 39-43,45,47,49-59,61-64
+development/SDD.md
+  s_5bef09ff418430::t_f3792680be3a53 6
+  s_f63dd7c33fd0bc::t_7b98b32d4bc7ec 7
+src/i18n/locales/en.ts
+  s_f63dd7c33fd0bc::t_9d1f808b861670 2
+  s_f63dd7c33fd0bc::t_fb07e75efdb49d 3-8
+tests/hosted-player.test.ts
+  s_f63dd7c33fd0bc::t_6d667c5cccc0ae 1-16,18-29,31-44,46,48-57,60-70
+  s_f63dd7c33fd0bc::t_e4d0ae448dc503 17,30,45,47,58-59,71-257
+scripts/check-release.mjs
+  s_18f57ab31656e7::t_b3eb82028bce79 12-20
+src/media/hosted-page.ts
+  s_f63dd7c33fd0bc::t_2c63b130766d9e 98
+  s_f63dd7c33fd0bc::t_d783a0ae17622a 61,99,102,107,138
+  s_f63dd7c33fd0bc::t_12380ea6d472fa 1-60,62-97,100-101,103-106,108-137,139-143
+  s_f63dd7c33fd0bc::t_4aac3562da06cd 144-146
+versions.json
+  s_5bef09ff418430::t_15e802ff6b6c19 2-4
+src/i18n/locales/ru.ts
+  s_f63dd7c33fd0bc::t_ed2169f0452ac1 4
+  s_f63dd7c33fd0bc::t_a73ea75c5262b6 5-10
+.github/workflows/player-pages.yml
+  s_f63dd7c33fd0bc::t_27e7263648522b 3-53
+  s_f63dd7c33fd0bc::t_c6b9b2e8aff7c8 1-2
+scripts/bump-version.mjs
+  s_0bf9e29de46d7d::t_9c72e5307b3b51 1-33
+esbuild.config.mjs
+  s_f63dd7c33fd0bc::t_fde9f6c127a9c2 8
+  s_f63dd7c33fd0bc::t_6ac64bdc1b314e 6-7,9
+development/YOUTUBE-PLAYER.md
+  s_f63dd7c33fd0bc::t_613d88560eb42d 66-68
+  s_f63dd7c33fd0bc::t_9c20ca57fc20ce 1-9
+  s_f63dd7c33fd0bc::t_a4d081eaf1df08 10-65
+manifest.json
+  s_5bef09ff418430::t_38ad7e47f83c99 4
+development/RELEASE.md
+  s_18f57ab31656e7::t_ea72f24cfb96fd 18-19,21-22
+  s_18f57ab31656e7::t_b3eb82028bce79 20,23
+src/media/youtube.ts
+  s_f63dd7c33fd0bc::t_c4c6d60b289bd7 92,132-137,142-143,181-186,191-197,199,207-212,214,231-245
+  s_f63dd7c33fd0bc::t_7b98b32d4bc7ec 3,30,141,198,213
+  s_f63dd7c33fd0bc::t_8548b299c74b20 4,6,18-28,246
+development/VERIFICATION.md
+  s_f63dd7c33fd0bc::t_2b070ea7ce4f2a 154-163
+  s_f63dd7c33fd0bc::t_9eaf6ec1e9197d 164-175
+  s_f63dd7c33fd0bc::t_23b8efc759d7b6 176-183
+development/DECISIONS.md
+  s_f63dd7c33fd0bc::t_612352bcdc077c 41-46
+  s_f63dd7c33fd0bc::t_66be1178e22a38 36-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "2045b74598039c2c2e602b607c3f892f996ec1d5",
+  "prompts": {},
+  "sessions": {
+    "s_0bf9e29de46d7d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cd9-ff6e-7790-aabf-2bf37134bdd6",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_18f57ab31656e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24b8f-dc13-7fe1-b41b-ea0445311026",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "billing_source": "subscription"
+    },
+    "s_213c50145bf3a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c52-7ea7-71c2-97bc-790a73bcc842",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_5bef09ff418430": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cdc-9ede-74f3-8044-e1abe3506d8b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_f63dd7c33fd0bc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25040-a5bf-7ed3-a5be-cb8210f1e05d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": null,
+      "token_usage": {
+        "input_tokens": 56988,
+        "output_tokens": 4331,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 1419392
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
