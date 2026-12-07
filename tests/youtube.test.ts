@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-vi.mock('obsidian', () => ({ Component: class {} }));
+vi.mock('obsidian', () => ({ Component: class {}, Platform: { isIosApp: false } }));
 import { YoutubePlayer } from '../src/media/youtube';
 import type { PlaybackState } from '../src/media/youtube';
 

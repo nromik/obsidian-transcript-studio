@@ -151,3 +151,13 @@ technical diagnostics/API audit moved to Architecture. Local Markdown links and 
 Application code, test fixtures, CI, release configuration and ignore rules were unchanged. Native Obsidian/Mobile checks were not run or promoted to passed.
 The pre-migration documentation snapshot was extracted and SHA-256 verified in the external private archive before changes. Historical detailed toolbar
 measurements remain there; the public verification record preserves environment, scenario, outcome and limits.
+
+## iOS HTTPS player bridge — 2026-12-06
+
+`npm run check` passed lint, formatting, 400 tests in 39 files, TypeScript and production build. `npm run build:player` built the independent static page.
+Focused tests cover the iOS route, no network before explicit start, private-port handshake/parent/token validation, bounded commands and snapshots, seek/pause,
+error 153 diagnostics, timeout and disposal. Provider and browser objects are mocked. Manual Simplify review checked lifecycle cleanup, protocol validation,
+reuse of existing playback ownership and absence of extra windows/dialogs. No native Simplify tool was used.
+
+Pages publication, real browser/provider interaction and physical iPhone acceptance remain pending. This is not a claim that the reported error is resolved on
+the device. See [deployment and pending acceptance](YOUTUBE-PLAYER.md).

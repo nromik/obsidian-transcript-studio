@@ -41,3 +41,9 @@ repeat/speed/timestamp extensions and optional supported PDF export remain futur
 Automated bug triage (P2): revisit only after public release and adoption make manual handling costly. Candidate GitHub/n8n classification, deduplication,
 severity, AI reproduction suggestions and notifications are not implementation commitments. Reuse sanitized diagnostics; no raw stacks, unconsented external AI
 transfer, automatic issue closure from one AI decision or unreviewed code changes. No infrastructure is authorized by this entry.
+
+## TS-010 — iOS error 153 follow-up
+
+The HTTPS player bridge is implemented with a manual GitHub Pages deployment workflow; it is not yet a verified iPhone fix. Publish the reviewed page, confirm
+its HTTPS Referer and run physical iOS acceptance in [the player guide](YOUTUBE-PLAYER.md). Preserve seek/pause/follow/fragment behavior and ensure disposed
+frames/ports/timers stop. Record exact Obsidian/iOS versions. No completion claim before deployment and native verification.

@@ -2,6 +2,7 @@ import { sanitizeStack } from './stack';
 export const ERROR_CODES = {
   'TS-APP-001': { category: 'application', severity: 'error' },
   'TS-MD-001': { category: 'markdown', severity: 'warning' },
+  'TS-YOUTUBE-153': { category: 'external', severity: 'error' },
   'TS-SERVICE-001': { category: 'external', severity: 'error' },
   'TS-APP-000': { category: 'application', severity: 'info' },
   'TS-APP-002': { category: 'application', severity: 'critical' },

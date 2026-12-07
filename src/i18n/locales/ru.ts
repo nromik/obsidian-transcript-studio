@@ -1,6 +1,30 @@
 import type { Locale } from '../types';
 
 export const ru = {
+  'media.youtube.iosPlayer': 'Плеер YouTube на iPhone / iPad',
+  'media.youtube.iosPlayerDescription':
+    'Pages использует внешний плеер. Embed — экспериментальное нативное Markdown-встраивание. Для применения переоткройте транскрипт; воспроизведение и управление требуют проверки на устройстве.',
+  'media.youtube.pages': 'Pages (GitHub Pages)',
+  'media.youtube.embed': 'Embed (экспериментальный)',
+  'media.youtube.embedUnavailable':
+    'Управление нативным плеером не подключилось. Попробуйте кнопки в видео или выберите Pages в настройках и переоткройте транскрипт.',
+
+  'poc.title': 'Native YouTube embed experiment',
+  'poc.report': 'Experiment report',
+  'poc.inspect': 'Inspect DOM',
+  'poc.attach': 'Attach IFrame API',
+  'poc.play': 'Play',
+  'poc.pause': 'Pause',
+  'poc.seek': 'Seek to 30 s',
+  'poc.rate': 'Set rate to 1.5',
+  'poc.sample': 'Read time, duration and rate',
+
+  'media.youtube.invalidHostedAddress':
+    'Для плеера нужен HTTPS-адрес без учётных данных, параметров запроса и фрагмента.',
+  'media.youtube.loadingHostedYouTube':
+    'Загрузка YouTube через плеер Transcript Studio на GitHub Pages…',
+  'media.youtube.hostedPlayerUnavailable':
+    'Не удалось загрузить YouTube-плеер. Проверьте подключение и размещение страницы плеера.',
   'support.systemCopied': 'Сведения о системе скопированы.',
   'support.destination': 'Репозиторий GitHub: {repository}',
   'support.heading': 'Поддержка и диагностика',

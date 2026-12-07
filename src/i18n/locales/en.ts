@@ -1,4 +1,28 @@
 export const en = {
+  'media.youtube.iosPlayer': 'YouTube player on iPhone / iPad',
+  'media.youtube.iosPlayerDescription':
+    'Pages uses the hosted player. Embed uses experimental native Markdown embedding. Reopen the transcript to apply; iOS playback and control need device verification.',
+  'media.youtube.pages': 'Pages (GitHub Pages)',
+  'media.youtube.embed': 'Embed (experimental)',
+  'media.youtube.embedUnavailable':
+    'Native embed control did not connect. You can try the video controls or select Pages in settings and reopen the transcript.',
+
+  'poc.title': 'Native YouTube embed experiment',
+  'poc.report': 'Experiment report',
+  'poc.inspect': 'Inspect DOM',
+  'poc.attach': 'Attach IFrame API',
+  'poc.play': 'Play',
+  'poc.pause': 'Pause',
+  'poc.seek': 'Seek to 30 s',
+  'poc.rate': 'Set rate to 1.5',
+  'poc.sample': 'Read time, duration and rate',
+
+  'media.youtube.invalidHostedAddress':
+    'The hosted player requires an HTTPS URL without credentials, query or fragment.',
+  'media.youtube.loadingHostedYouTube':
+    'Loading YouTube via the Transcript Studio player on GitHub Pages…',
+  'media.youtube.hostedPlayerUnavailable':
+    'The hosted YouTube player could not load. Check your connection and the player deployment.',
   'support.systemCopied': 'System information copied.',
   'support.destination': 'GitHub destination: {repository}',
   'support.heading': 'Support & Diagnostics',

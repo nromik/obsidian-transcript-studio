@@ -190,3 +190,11 @@ Runtime results and remaining checks belong to [VERIFICATION](VERIFICATION.md); 
 The pure parser returns raw frontmatter and contiguous source blocks using UTF-16 offsets (end exclusive). It does not decode YAML; host integration should
 supply semantic metadata through public Obsidian APIs. Segment body spans retain whitespace; paragraph numbers advance after a blank separator or speaker
 boundary. Diagnostics preserve malformed source and do not authorize automatic corrections.
+
+The iOS YouTube adapter uses a [hosted HTTPS page](YOUTUBE-PLAYER.md) and private MessageChannel to retain the session's playback contract while providing
+YouTube a web Referer. The host adapter validates remote snapshots and the page validates playback commands. Desktop/Android keep the direct API path. The page
+is a separate static build, with no Obsidian runtime dependency or transcript data. Publishing and physical iPhone verification remain pending.
+
+The global iPhone/iPad player setting can opt into experimental native Markdown embedding instead of Pages. It is passed through the existing VideoSession to
+YoutubePlayer and read at player creation. MarkdownRenderer owns the iframe lifecycle; the official SDK attaches to that iframe without plugin URL rewriting.
+Desktop/Android are unchanged. Pages remains the default; native iOS control compatibility is unconfirmed. See [experiment](NATIVE-YOUTUBE-POC.md).

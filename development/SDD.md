@@ -3,8 +3,9 @@
 Status: current implementation baseline, not a release-readiness claim. Transcript Studio 0.1.0 targets Obsidian Desktop first.
 
 One Markdown file is authoritative. Studio views, profiles, diagnostics and exports are derived. No account, backend, transcription service or AI provider is
-required. Core reading and editing work offline. Only explicit YouTube playback loads the official provider; explicitly consented reporting opens GitHub in the
-browser. No automatic telemetry, issue submission or transcript upload is permitted.
+required. Core reading and editing work offline. Only explicit YouTube playback loads the official provider (on iOS via the configured project-owned HTTPS
+player page by default, or experimental native Markdown embedding selected in settings); explicitly consented reporting opens GitHub in the browser. No
+automatic telemetry, issue submission or transcript upload is permitted.
 
 ## Implemented behavior
 

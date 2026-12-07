@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { Component } from 'obsidian';
 import type { Workspace, WorkspaceLeaf } from 'obsidian';
 import { VIDEO_VIEW, VideoView } from './video-view';
-import type { PlaybackState } from './youtube';
+import type { IosPlayback, PlaybackState } from './youtube';
 import { YoutubePlayer } from './youtube';
 
 export type VideoLocation = 'inline' | 'window';
@@ -36,6 +36,7 @@ export class VideoSession extends Component {
     private readonly onLocation: (location: VideoLocation) => void = () => {},
     private readonly onPlaybackChange: () => void = () => {},
     private readonly diagnostics?: Diagnostics,
+    private readonly iosPlayback?: IosPlayback,
   ) {
     super();
   }
@@ -222,6 +223,7 @@ export class VideoSession extends Component {
             if (generation === this.generation) this.onPlaybackChange();
           },
           this.diagnostics,
+          this.iosPlayback,
         ),
       );
       void this.player.start(this.state.timeMs);
