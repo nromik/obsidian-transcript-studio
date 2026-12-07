@@ -1,7 +1,7 @@
 {
   "id": "transcript-studio",
   "name": "Transcript Studio",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "minAppVersion": "1.8.0",
   "description": "Read, structure, review and export Markdown transcripts.",
   "author": "Transcript Studio contributors",
