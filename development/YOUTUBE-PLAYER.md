@@ -37,3 +37,9 @@ dialog is introduced; the existing resizable media host contains the responsive 
 - Native Play gesture when autoplay is blocked; click-to-seek, pause/resume, highlight/follow, fragment replay, audio state, placement transfer, close/unload.
 - Rotation/small viewport, native fullscreen, background/resume and interrupted network. Reloading the frame after pagehide requires reopening playback.
 - Desktop and Android direct-path smoke. Unit tests mock the provider and cannot establish iOS WebView compatibility.
+
+## Experimental native alternative
+
+Plugin settings provide **YouTube player on iPhone / iPad**: Pages (default) or Embed (experimental). Reopen the transcript after changing it. Embed uses
+Obsidian MarkdownRenderer and attaches the official IFrame API to the generated iframe; it never loads the hosted page and has no automatic fallback to Pages.
+Native playback and API control on physical iOS devices remain unconfirmed. See [test procedure](NATIVE-YOUTUBE-POC.md).

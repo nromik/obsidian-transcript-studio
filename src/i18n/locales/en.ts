@@ -1,4 +1,12 @@
 export const en = {
+  'media.youtube.iosPlayer': 'YouTube player on iPhone / iPad',
+  'media.youtube.iosPlayerDescription':
+    'Pages uses the hosted player. Embed uses experimental native Markdown embedding. Reopen the transcript to apply; iOS playback and control need device verification.',
+  'media.youtube.pages': 'Pages (GitHub Pages)',
+  'media.youtube.embed': 'Embed (experimental)',
+  'media.youtube.embedUnavailable':
+    'Native embed control did not connect. You can try the video controls or select Pages in settings and reopen the transcript.',
+
   'poc.title': 'Native YouTube embed experiment',
   'poc.report': 'Experiment report',
   'poc.inspect': 'Inspect DOM',

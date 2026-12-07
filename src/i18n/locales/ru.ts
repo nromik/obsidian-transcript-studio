@@ -1,6 +1,14 @@
 import type { Locale } from '../types';
 
 export const ru = {
+  'media.youtube.iosPlayer': 'Плеер YouTube на iPhone / iPad',
+  'media.youtube.iosPlayerDescription':
+    'Pages использует внешний плеер. Embed — экспериментальное нативное Markdown-встраивание. Для применения переоткройте транскрипт; воспроизведение и управление требуют проверки на устройстве.',
+  'media.youtube.pages': 'Pages (GitHub Pages)',
+  'media.youtube.embed': 'Embed (экспериментальный)',
+  'media.youtube.embedUnavailable':
+    'Управление нативным плеером не подключилось. Попробуйте кнопки в видео или выберите Pages в настройках и переоткройте транскрипт.',
+
   'poc.title': 'Native YouTube embed experiment',
   'poc.report': 'Experiment report',
   'poc.inspect': 'Inspect DOM',

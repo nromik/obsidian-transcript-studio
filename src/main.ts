@@ -1422,6 +1422,11 @@ class TranscriptView extends ItemView {
           this.syncToolbar();
         },
         this.plugin.diagnostics,
+        {
+          app: this.app,
+          sourcePath: this.path,
+          mode: () => this.plugin.preferences.iosYoutubePlayer,
+        },
       ),
     );
     void this.media
@@ -1740,6 +1745,7 @@ export default class TranscriptStudioPlugin extends Plugin {
     modal.open();
   }
   preferences = {
+    iosYoutubePlayer: 'pages',
     interfaceLanguage: 'auto',
     autoOpen: true,
     defaultView: 'transcript',
@@ -1902,6 +1908,11 @@ export default class TranscriptStudioPlugin extends Plugin {
         (data.interfaceLanguage === 'en' || data.interfaceLanguage === 'ru')
       )
         this.preferences.interfaceLanguage = data.interfaceLanguage;
+      if (
+        'iosYoutubePlayer' in data &&
+        (data.iosYoutubePlayer === 'pages' || data.iosYoutubePlayer === 'embed')
+      )
+        this.preferences.iosYoutubePlayer = data.iosYoutubePlayer;
       if ('chapterSettings' in data)
         this.chapterSettings = readChapterSettings(data.chapterSettings);
       if ('profiles' in data) this.profiles = readProfiles(data.profiles);
@@ -2219,6 +2230,21 @@ export default class TranscriptStudioPlugin extends Plugin {
               setLocale(appLocale(value === 'auto' ? undefined : value));
               tab.display();
               new Notice(t('ui.languageReload'));
+            }),
+        );
+      new Setting(tab.containerEl)
+        .setName(t('media.youtube.iosPlayer'))
+        .setDesc(t('media.youtube.iosPlayerDescription'))
+        .addDropdown((dropdown) =>
+          dropdown
+            .addOptions({ pages: t('media.youtube.pages'), embed: t('media.youtube.embed') })
+            .setValue(this.preferences.iosYoutubePlayer)
+            .onChange(async (value) => {
+              if (value !== 'pages' && value !== 'embed') return;
+              this.preferences.iosYoutubePlayer = value;
+              await this.persistPreferences().catch((error: unknown) =>
+                this.diagnostics.report(error, 'settings'),
+              );
             }),
         );
       new Setting(tab.containerEl)

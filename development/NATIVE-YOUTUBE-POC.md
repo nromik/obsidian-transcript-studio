@@ -1,6 +1,7 @@
 # Native YouTube embed experiment
 
-Status: isolated iOS PoC, production Bridge retained. No architecture change. No physical device result from this implementation yet.
+Status: standalone PoC retained; iOS settings now also allow Pages (default) or experimental Embed for transcript playback. No physical device result from this
+implementation yet.
 
 Run command **Native YouTube embed experiment**. Opening explicitly loads YouTube through public `MarkdownRenderer.render()` and a lifecycle-owned Component.
 The shared movable/resizable modal retains scrolling; verify drag, resize and control reachability on the device.
@@ -31,8 +32,23 @@ reloads the iframe and reintroduces Error 153, this minimal alternative fails it
 Native approach avoids project hosting and its availability/deployment failure modes, but depends on host rendering and successful cross-context control. Bridge
 provides an explicit HTTPS player context and an owned message protocol, at the cost of hosting/network dependencies; 404 is a deployment failure, not evidence
 against its player design. Neither approach has newly confirmed physical-device control evidence. Keep Bridge until all controls, events, lifecycle and version
-checks pass. No production integration or automatic fallback is included.
+checks pass. The settings option integrates the same native experiment into transcript playback. No automatic fallback is included.
 
 References: [Obsidian lifecycle](https://docs.obsidian.md/plugins/guides/lifecycle-management),
 [YouTube existing iframe API](https://developers.google.com/youtube/iframe_api_reference),
 [player parameters](https://developers.google.com/youtube/player_parameters).
+
+## Settings integration
+
+Choose **YouTube player on iPhone / iPad → Pages (GitHub Pages)** or **Embed (experimental)** in plugin settings. The choice persists globally and applies on
+the next player creation; reopen the transcript to ensure the old player is disposed. Desktop/Android continue using the direct IFrame API. Existing and invalid
+saved settings default to Pages. Embed uses lifecycle-owned Markdown rendering, bounded iframe discovery and a 15-second API-ready timeout. It preserves the
+iframe URL and host attributes, adding only `enablejsapi=true` before attaching the official SDK with events only. The SDK can still alter the frame. Verify
+both modes after restart, seek/pause/highlighting, close during loading, hide/show, background/resume and no GitHub request in Embed mode. Automated adapter
+tests cover default Pages, Embed routing, initial seek/pause, subsequent seek, connection timeout and disposal during discovery. Real native rendering and
+device playback remain manual acceptance. No new window is introduced by the settings integration.
+
+Validation (2026-12-07): `npm run check` passed lint, formatting, 411 tests across 40 files, TypeScript and production build. Manual iPhone/iPad playback and
+native embed control remain pending; automated mocks do not prove WebView compatibility.
+
+Simplify review: player construction uses explicit hosted/API branches; SDK construction failures clear the pending connection timeout (regression tested).
