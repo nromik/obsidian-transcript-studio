@@ -1,0 +1,51 @@
+development/NATIVE-YOUTUBE-POC.md
+  s_5bef09ff418430::t_8970f978da78c3 51,53-54
+  s_5bef09ff418430::t_bc4bb28b920e32 3-4,35,40-49
+  s_5bef09ff418430::t_a0227e2f28ae76 50
+  s_5bef09ff418430::t_1cf7746b30ee90 52
+development/SDD.md
+  s_5bef09ff418430::t_bc4bb28b920e32 7-8
+src/media/youtube.ts
+  s_5bef09ff418430::t_c4d8766edad720 163,186
+  s_5bef09ff418430::t_0564eb50812d86 218-234,236,242,282
+  s_5bef09ff418430::t_ea68984b2d49b5 3-4,30-35,37-40,95,111,146-148,206-208,252-281,283-293,319
+development/YOUTUBE-PLAYER.md
+  s_5bef09ff418430::t_bc4bb28b920e32 40-45
+development/ARCHITECTURE.md
+  s_5bef09ff418430::t_bc4bb28b920e32 197-200
+tests/youtube-ios.test.ts
+  s_5bef09ff418430::t_06826dc439ef38 2,4-13,80-114,116-172
+  s_5bef09ff418430::t_0564eb50812d86 173-186
+  s_5bef09ff418430::t_c4d8766edad720 1,115
+src/i18n/locales/en.ts
+  s_5bef09ff418430::t_0a7e8e00f4f312 2-9
+src/i18n/locales/ru.ts
+  s_5bef09ff418430::t_e4bf7abb7bb4e5 4-11
+src/main.ts
+  s_5bef09ff418430::t_4d5e0039952dd1 1425-1429,1748,1911-1915,2235-2249
+src/media/video-session.ts
+  s_5bef09ff418430::t_96c2368ea54ee4 6,39,226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "99b60538c83073c03a76d494ec2694bc8f7c6409",
+  "prompts": {},
+  "sessions": {
+    "s_5bef09ff418430": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cdc-9ede-74f3-8044-e1abe3506d8b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 26260,
+        "output_tokens": 7506,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 1561216
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
