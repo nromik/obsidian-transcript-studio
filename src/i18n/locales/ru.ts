@@ -1,6 +1,16 @@
 import type { Locale } from '../types';
 
 export const ru = {
+  'poc.title': 'Native YouTube embed experiment',
+  'poc.report': 'Experiment report',
+  'poc.inspect': 'Inspect DOM',
+  'poc.attach': 'Attach IFrame API',
+  'poc.play': 'Play',
+  'poc.pause': 'Pause',
+  'poc.seek': 'Seek to 30 s',
+  'poc.rate': 'Set rate to 1.5',
+  'poc.sample': 'Read time, duration and rate',
+
   'media.youtube.invalidHostedAddress':
     'Для плеера нужен HTTPS-адрес без учётных данных, параметров запроса и фрагмента.',
   'media.youtube.loadingHostedYouTube':

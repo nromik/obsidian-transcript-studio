@@ -1,3 +1,4 @@
+import { NativeYoutubePoc } from './media/native-youtube-poc';
 import { ReportModal, diagnosticLogs } from './support/report-modal';
 import { FEEDBACK_REPOSITORY } from './support/config';
 import { Diagnostics } from './diagnostics/diagnostics';
@@ -2120,6 +2121,15 @@ export default class TranscriptStudioPlugin extends Plugin {
           return true;
         },
       });
+    this.addCommand({
+      id: 'native-youtube-poc',
+      name: t('poc.title'),
+      callback: () => {
+        const modal = new NativeYoutubePoc(this.app);
+        this.register(() => modal.close());
+        modal.open();
+      },
+    });
     this.addCommand({
       id: 'check-installation',
       name: t('ui.checkInstallation'),

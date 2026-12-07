@@ -36,7 +36,7 @@ declare global {
 }
 
 /** Official API, loaded only after an explicit playback action. */
-async function loadApi(doc: Document, signal: AbortSignal): Promise<YoutubeApi> {
+export async function loadApi(doc: Document, signal: AbortSignal): Promise<YoutubeApi> {
   const win = doc.defaultView;
   if (!win) throw new Error(t('media.youtube.playerWindowIsUnavailable'));
   if (win.YT?.Player) return win.YT;

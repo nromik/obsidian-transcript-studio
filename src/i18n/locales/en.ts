@@ -1,4 +1,14 @@
 export const en = {
+  'poc.title': 'Native YouTube embed experiment',
+  'poc.report': 'Experiment report',
+  'poc.inspect': 'Inspect DOM',
+  'poc.attach': 'Attach IFrame API',
+  'poc.play': 'Play',
+  'poc.pause': 'Pause',
+  'poc.seek': 'Seek to 30 s',
+  'poc.rate': 'Set rate to 1.5',
+  'poc.sample': 'Read time, duration and rate',
+
   'media.youtube.invalidHostedAddress':
     'The hosted player requires an HTTPS URL without credentials, query or fragment.',
   'media.youtube.loadingHostedYouTube':
