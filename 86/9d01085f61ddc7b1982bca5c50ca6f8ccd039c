@@ -1,0 +1,43 @@
+.github/workflows/player-pages.yml
+  s_f63dd7c33fd0bc::t_27e7263648522b 3-14,38,46-53
+development/ARCHITECTURE.md
+  s_f63dd7c33fd0bc::t_83851d5d919b64 196-197
+development/VERIFICATION.md
+  s_f63dd7c33fd0bc::t_9eaf6ec1e9197d 164-175
+development/YOUTUBE-PLAYER.md
+  s_f63dd7c33fd0bc::t_a4d081eaf1df08 10-13,47-71
+esbuild.config.mjs
+  s_f63dd7c33fd0bc::t_fde9f6c127a9c2 8
+src/i18n/locales/en.ts
+  s_f63dd7c33fd0bc::t_9d1f808b861670 2
+src/i18n/locales/ru.ts
+  s_f63dd7c33fd0bc::t_ed2169f0452ac1 4
+src/media/bridge-protocol.ts
+  s_f63dd7c33fd0bc::t_79316868d480ec 1-2,9-10,35-38
+src/media/hosted-page.ts
+  s_f63dd7c33fd0bc::t_12380ea6d472fa 1,11,39,41-46,68,70,131,150-151
+src/media/hosted-player.ts
+  s_f63dd7c33fd0bc::t_4e2beae7d6d0dd 2,33-52,54,57-61,65,82,92,134
+src/media/youtube.ts
+  s_f63dd7c33fd0bc::t_c4c6d60b289bd7 103,144-149,203,211,261-276
+tests/hosted-player.test.ts
+  s_f63dd7c33fd0bc::t_e4d0ae448dc503 71-76,157,224-257
+tests/youtube-ios.test.ts
+  s_f63dd7c33fd0bc::t_1bbe91969444cf 25-33,85-87,89-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "869d01085f61ddc7b1982bca5c50ca6f8ccd039c",
+  "prompts": {},
+  "sessions": {
+    "s_f63dd7c33fd0bc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25040-a5bf-7ed3-a5be-cb8210f1e05d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    }
+  }
+}
