@@ -1,0 +1,116 @@
+versions.json
+  s_5bef09ff418430::t_15e802ff6b6c19 2-4
+tests/hosted-player.test.ts
+  s_f63dd7c33fd0bc::t_e4d0ae448dc503 17,30,45,47,58-59,71-257
+  s_f63dd7c33fd0bc::t_6d667c5cccc0ae 1-16,18-29,31-44,46,48-57,60-70
+src/i18n/locales/ru.ts
+  s_f63dd7c33fd0bc::t_a73ea75c5262b6 5-28
+  s_f63dd7c33fd0bc::t_ed2169f0452ac1 4
+src/media/video-session.ts
+  s_5bef09ff418430::t_e98af764209d8c 6,39,226
+development/ARCHITECTURE.md
+  s_f63dd7c33fd0bc::t_83851d5d919b64 196-197
+  s_f63dd7c33fd0bc::t_f71add94def444 193-195,198-201
+package-lock.json
+  s_5bef09ff418430::t_cd364ebebb9b96 3,9
+.github/workflows/player-pages.yml
+  s_f63dd7c33fd0bc::t_27e7263648522b 3-53
+  s_f63dd7c33fd0bc::t_c6b9b2e8aff7c8 1-2
+scripts/check-release.mjs
+  s_18f57ab31656e7::t_b3eb82028bce79 12-20
+package.json
+  s_5bef09ff418430::t_84b63d0256f311 3,8,10
+src/media/hosted-player.ts
+  s_f63dd7c33fd0bc::t_4e2beae7d6d0dd 2-134,138
+  s_f63dd7c33fd0bc::t_29a54f1b822b23 1,135-137,139
+development/SDD.md
+  s_5bef09ff418430::t_f3792680be3a53 6-8
+esbuild.config.mjs
+  s_f63dd7c33fd0bc::t_6ac64bdc1b314e 6-7,9
+  s_f63dd7c33fd0bc::t_fde9f6c127a9c2 8
+development/VERIFICATION.md
+  s_f63dd7c33fd0bc::t_2b070ea7ce4f2a 154-163
+  s_f63dd7c33fd0bc::t_9eaf6ec1e9197d 164-175
+src/media/bridge-protocol.ts
+  s_f63dd7c33fd0bc::t_79316868d480ec 1-38,44,46,48,60
+  s_f63dd7c33fd0bc::t_c4918fb22faa9f 39-43,45,47,49-59,61-64
+src/main.ts
+  s_5bef09ff418430::t_606d1dad6d5318 1,1425-1429,1748,1911-1915,2135-2143,2235-2249
+src/media/hosted-page.ts
+  s_f63dd7c33fd0bc::t_12380ea6d472fa 1-151
+  s_f63dd7c33fd0bc::t_4aac3562da06cd 152-154
+src/i18n/locales/en.ts
+  s_f63dd7c33fd0bc::t_9d1f808b861670 2
+  s_f63dd7c33fd0bc::t_fb07e75efdb49d 3-26
+development/RELEASE.md
+  s_18f57ab31656e7::t_ea72f24cfb96fd 18-19,21-22
+  s_18f57ab31656e7::t_b3eb82028bce79 20,23
+development/YOUTUBE-PLAYER.md
+  s_f63dd7c33fd0bc::t_a4d081eaf1df08 10-71
+  s_f63dd7c33fd0bc::t_9c20ca57fc20ce 1-9
+manifest.json
+  s_5bef09ff418430::t_38ad7e47f83c99 4
+tests/youtube-ios.test.ts
+  s_f63dd7c33fd0bc::t_1bbe91969444cf 25-92,98,101,113,123,128
+  s_f63dd7c33fd0bc::t_270c687771ccdf 1-24,93-97,99-100,102-112,114-122,124-127,129-200
+src/media/youtube.ts
+  s_f63dd7c33fd0bc::t_c4c6d60b289bd7 103,112,144-149,153-155,157-158,170,193,198-203,208-218,226-243,245,251,261-276,310-311,317
+  s_f63dd7c33fd0bc::t_8548b299c74b20 3-5,7,19-35,39,49,95,277-309,312-316,318,344
+development/NATIVE-YOUTUBE-POC.md
+  s_5bef09ff418430::t_f5d1cfc03b0b6c 1-54
+scripts/bump-version.mjs
+  s_0bf9e29de46d7d::t_9c72e5307b3b51 1-33
+src/media/native-youtube-poc.ts
+  s_5bef09ff418430::t_41fcf949107cb7 1-119
+tests/bump-version.test.ts
+  s_213c50145bf3a5::t_4247d35cb093ed 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "32d457be912d0f29bfb91099f548a5bb7255b202",
+  "prompts": {},
+  "sessions": {
+    "s_0bf9e29de46d7d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cd9-ff6e-7790-aabf-2bf37134bdd6",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_18f57ab31656e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24b8f-dc13-7fe1-b41b-ea0445311026",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "billing_source": "subscription"
+    },
+    "s_213c50145bf3a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c52-7ea7-71c2-97bc-790a73bcc842",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_5bef09ff418430": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cdc-9ede-74f3-8044-e1abe3506d8b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_f63dd7c33fd0bc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25040-a5bf-7ed3-a5be-cb8210f1e05d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    }
+  }
+}
