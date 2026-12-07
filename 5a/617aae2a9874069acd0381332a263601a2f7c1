@@ -1,0 +1,36 @@
+development/NATIVE-YOUTUBE-POC.md
+  s_5bef09ff418430::t_262cd1998e10df 1-38
+src/media/youtube.ts
+  s_5bef09ff418430::t_3808053ba70ceb 39
+src/main.ts
+  s_5bef09ff418430::t_3808053ba70ceb 1,2124-2132
+src/i18n/locales/en.ts
+  s_5bef09ff418430::t_1101b7d7a56584 2-11
+src/i18n/locales/ru.ts
+  s_5bef09ff418430::t_596577e10cbdfb 4-13
+src/media/native-youtube-poc.ts
+  s_5bef09ff418430::t_9e21bb73b496eb 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "5a617aae2a9874069acd0381332a263601a2f7c1",
+  "prompts": {},
+  "sessions": {
+    "s_5bef09ff418430": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cdc-9ede-74f3-8044-e1abe3506d8b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 77433,
+        "output_tokens": 3318,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 240256
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
