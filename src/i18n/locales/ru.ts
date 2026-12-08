@@ -1,6 +1,8 @@
 import type { Locale } from '../types';
 
 export const ru = {
+  'import.title': 'Импорт',
+  'import.inDevelopment': 'Импорт в процессе разработки.',
   'media.youtube.openInYouTube': 'Открыть в YouTube',
   'media.youtube.invalidHostedAddress':
     'Для плеера нужен HTTPS-адрес без учётных данных, параметров запроса и фрагмента.',

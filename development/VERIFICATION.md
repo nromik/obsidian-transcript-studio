@@ -28,6 +28,20 @@ earlier local validation used Node 25.8.1/npm 11.11.0. These are historical resu
 
 2026-12-03: user confirmed Check installation (host version unspecified) and completion of TS-002/003. This does not establish every listed host criterion.
 
+### Header toolbar reorganization
+
+The Studio header groups Chapters navigation, paired view / Markdown, Import / Export and Display settings with the same 8 px additional spacing between groups.
+Markdown headers retain the same relative workspace and import/export order. Import opens a movable/resizable placeholder with a localized development notice
+and does not read or write files. Chapters keeps its existing dialog. Narrow panes use the existing native plugin overflow before Display settings, which
+remains visible. The native Obsidian menu is untouched.
+
+Focused automated verification: 43 tests passed in `tests/header-actions.test.ts` and `tests/view-opening.test.ts`, including actual Studio action definitions,
+Display settings button binding, Markdown import/export callbacks and compact visibility/order. The Import placeholder reuses `MovableModal`; movement,
+resizing, scrolling and native close behavior require host verification.
+
+Rendered light/dark, Desktop/Mobile, narrow-pane overflow, touch targets and native menu placement remain pending. No screenshot or native runtime verification
+is claimed for this change.
+
 ### unified-workspace recorded evidence
 
 — 2026-12-04 local time

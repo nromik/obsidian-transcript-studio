@@ -1,4 +1,6 @@
 export const en = {
+  'import.title': 'Import',
+  'import.inDevelopment': 'Import is in development.',
   'media.youtube.openInYouTube': 'Open in YouTube',
   'media.youtube.invalidHostedAddress':
     'The hosted player requires an HTTPS URL without credentials, query or fragment.',

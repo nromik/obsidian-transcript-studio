@@ -202,6 +202,12 @@
   flex-shrink: 0;
   overflow-x: auto;
 }
+.transcript-studio .transcript-studio-media > [role='status'] {
+  margin: 0 0 var(--size-4-2);
+}
+.transcript-studio .transcript-studio-media > [role='status']:empty {
+  display: none;
+}
 .transcript-studio .transcript-studio-media iframe {
   display: block;
   width: 100%;
@@ -364,16 +370,6 @@
 }
 .transcript-studio-header-action.is-group-start {
   margin-inline-start: 8px;
-}
-.transcript-studio-header-action.is-group-start::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: -5px;
-  top: 5px;
-  bottom: 5px;
-  width: 1px;
-  background: var(--background-modifier-border);
-  pointer-events: none;
 }
 .transcript-studio .transcript-studio-toolbar button[data-group-start='true'] {
   margin-top: 7px;

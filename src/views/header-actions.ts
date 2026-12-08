@@ -6,7 +6,7 @@ import type { ItemView } from 'obsidian';
 export interface HeaderAction {
   icon: string;
   title: string;
-  group: 'navigation' | 'views' | 'document';
+  group: 'navigation' | 'views' | 'document' | 'display';
   run: () => void;
   secondary?: boolean;
   command?: string;
@@ -33,11 +33,14 @@ export function addHeaderActions(
         menu.addItem((item) =>
           item.setTitle(action.title).setIcon(action.icon).onClick(action.run),
         );
-      const rect = buttons[definitions.length]?.getBoundingClientRect();
+      const rect = buttons[overflowIndex]?.getBoundingClientRect();
       if (rect) menu.showAtPosition({ x: rect.left, y: rect.bottom });
     },
   };
-  const actions = [...definitions, overflow];
+  const displayIndex = definitions.findIndex((action) => action.group === 'display');
+  const overflowIndex = displayIndex < 0 ? definitions.length : displayIndex;
+  const actions = [...definitions];
+  actions.splice(overflowIndex, 0, overflow);
   // Public addAction prepends. Reverse creation to retain DOM and keyboard order.
   for (let index = actions.length - 1; index >= 0; index--) {
     const action = actions[index];
@@ -68,7 +71,7 @@ export function addHeaderActions(
       if (!action) return;
       button.hidden =
         !visible ||
-        (index === definitions.length
+        (index === overflowIndex
           ? hiddenActions().length === 0
           : compact && action.secondary === true);
       const boundary = !button.hidden && previous !== null && previous !== action.group;
@@ -84,7 +87,7 @@ export function addHeaderActions(
   register(() => observer.disconnect());
   update();
   return {
-    buttons: buttons.slice(0, definitions.length),
+    buttons: buttons.filter((_, index) => index !== overflowIndex),
     setVisible: (value) => {
       visible = value;
       update();

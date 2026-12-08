@@ -68,6 +68,7 @@ it('retains DOM/focus order, collapses groups without orphan separators and disp
       { title: 'Pair', icon: 'columns-2', group: 'views', run, secondary: true },
       { title: 'Studio', icon: 'captions', group: 'views', run },
       { title: 'Export', icon: 'download', group: 'document', run, secondary: true },
+      { title: 'Display', icon: 'sliders-horizontal', group: 'display', run },
     ],
     (dispose) => cleanup.push(dispose),
   );
@@ -76,6 +77,7 @@ it('retains DOM/focus order, collapses groups without orphan separators and disp
     'Pair',
     'Studio',
     'Export',
+    'Display',
   ]);
   expect(dom.map((b) => b.classes.has('is-group-start'))).toEqual([
     false,
@@ -83,6 +85,7 @@ it('retains DOM/focus order, collapses groups without orphan separators and disp
     false,
     true,
     false,
+    true,
   ]);
   expect(dom.every((b) => b.tabIndex === 0)).toBe(true);
   const preventDefault = vi.fn();
@@ -98,9 +101,11 @@ it('retains DOM/focus order, collapses groups without orphan separators and disp
     'Chapters',
     'Studio',
     'More transcript actions',
+    'Display',
   ]);
   expect(dom.filter((b) => !b.hidden).map((b) => b.classes.has('is-group-start'))).toEqual([
     false,
+    true,
     true,
     true,
   ]);
@@ -108,7 +113,7 @@ it('retains DOM/focus order, collapses groups without orphan separators and disp
   expect(dom.every((b) => b.hidden && !b.classes.has('is-group-start'))).toBe(true);
   header.setVisible(true);
   resize(600);
-  expect(dom.filter((b) => !b.hidden)).toHaveLength(4);
+  expect(dom.filter((b) => !b.hidden)).toHaveLength(5);
   cleanup.forEach((dispose) => dispose());
   expect(disconnect).toHaveBeenCalledOnce();
   expect(dom.every((b) => b.onkeydown === null && b.remove.mock.calls.length === 1)).toBe(true);

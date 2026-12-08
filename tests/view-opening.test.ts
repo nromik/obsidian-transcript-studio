@@ -760,6 +760,72 @@ it('serializes requests in a leaf and abandons replacement if navigation occurs 
   expect(host.leaf.setViewState).not.toHaveBeenCalled();
 });
 
+it('keeps Chapters in the workspace group and Import/Export before Display settings in Studio', async () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
+  try {
+    await open();
+    const view = host.views.get('transcript-studio')?.({} as WorkspaceLeaf) as unknown as {
+      onOpen(): Promise<void>;
+      contentEl: unknown;
+      register: unknown;
+      addAction: unknown;
+      displayButton: unknown;
+    };
+    const buttons: {
+      icon: string;
+      label: string;
+      element: { classList: { toggle: ReturnType<typeof vi.fn> } };
+    }[] = [];
+    const headerComplete = new Error('Header captured');
+    Object.assign(view, {
+      register: vi.fn(),
+      contentEl: {
+        clientWidth: 600,
+        addClass: () => {
+          throw headerComplete;
+        },
+      },
+      addAction: (icon: string, label: string) => {
+        const element = {
+          setAttribute: vi.fn(),
+          addEventListener: vi.fn(),
+          classList: { add: vi.fn(), toggle: vi.fn() },
+        };
+        buttons.unshift({ icon, label, element });
+        return element;
+      },
+    });
+    await expect(view.onOpen()).rejects.toBe(headerComplete);
+    expect(buttons.map((button) => button.icon)).toEqual([
+      'list-tree',
+      'columns-2',
+      'file-text',
+      'upload',
+      'download',
+      'ellipsis',
+      'sliders-horizontal',
+    ]);
+    expect(buttons[3]?.label).toBe('Import');
+    expect(view.displayButton).toBe(buttons[6]?.element);
+    expect(
+      buttons.map(
+        (button) =>
+          button.element.classList.toggle.mock.calls.find(
+            ([name]) => name === 'is-group-start',
+          )?.[1],
+      ),
+    ).toEqual([false, true, false, true, false, false, true]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('offers a one-click pair, Chapters and Export in Markdown without duplicating header actions', async () => {
   vi.stubGlobal(
     'ResizeObserver',
@@ -779,6 +845,7 @@ it('offers a one-click pair, Chapters and Export in Markdown without duplicating
       hidden: boolean;
       setAttribute: ReturnType<typeof vi.fn>;
       remove: ReturnType<typeof vi.fn>;
+      classList: { toggle: ReturnType<typeof vi.fn> };
     };
   }[] = [];
   const view = Object.assign(new MarkdownView(host.leaf as unknown as WorkspaceLeaf), {
@@ -810,16 +877,27 @@ it('offers a one-click pair, Chapters and Export in Markdown without duplicating
     'Chapters',
     'Open Markdown and Transcript Studio',
     'Open in Transcript Studio',
+    'Import',
     'Export transcript',
     'More transcript actions',
   ]);
   for (const button of buttons)
     expect(button.element.setAttribute).toHaveBeenCalledWith('aria-label', button.label);
+  expect(
+    buttons.map(
+      (button) =>
+        button.element.classList.toggle.mock.calls.find(([name]) => name === 'is-group-start')?.[1],
+    ),
+  ).toEqual([false, true, false, true, false, false]);
   const chapters = vi.spyOn(plugin, 'openChapterDialog').mockImplementation(() => {});
   const exports = vi.spyOn(plugin, 'openExportDialog').mockImplementation(() => {});
+  const imports = vi.spyOn(plugin, 'openImportDialog').mockImplementation(() => {});
   buttons.find((button) => button.label === 'Chapters')?.click();
+  buttons.find((button) => button.label === 'Import')?.click();
   buttons.find((button) => button.label === 'Export transcript')?.click();
   expect(chapters).toHaveBeenCalledWith(file);
+  expect(chapters).toHaveBeenCalledOnce();
+  expect(imports).toHaveBeenCalledOnce();
   expect(exports).toHaveBeenCalledWith(file);
   buttons.find((button) => button.label === 'Open Markdown and Transcript Studio')?.click();
   await vi.waitFor(() =>

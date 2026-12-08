@@ -141,16 +141,10 @@ class TranscriptView extends ItemView {
           title: t('export.exportModal.chapters'),
           command: 'transcript-studio:transcript-chapters',
           group: 'navigation',
+          secondary: true,
           run: () => {
             if (this.file) this.plugin.openChapterDialog(this.file);
           },
-        },
-        {
-          icon: 'sliders-horizontal',
-          title: t('ui.displaySettings'),
-          group: 'navigation',
-          secondary: true,
-          run: () => this.openDisplaySettings(),
         },
         {
           icon: 'columns-2',
@@ -172,6 +166,15 @@ class TranscriptView extends ItemView {
           },
         },
         {
+          icon: 'upload',
+          title: t('import.title'),
+          group: 'document',
+          secondary: true,
+          run: () => {
+            if (this.file) this.plugin.openImportDialog();
+          },
+        },
+        {
           icon: 'download',
           title: t('command.export'),
           command: 'transcript-studio:export-transcript',
@@ -181,10 +184,16 @@ class TranscriptView extends ItemView {
             if (this.file) this.plugin.openExportDialog(this.file);
           },
         },
+        {
+          icon: 'sliders-horizontal',
+          title: t('ui.displaySettings'),
+          group: 'display',
+          run: () => this.openDisplaySettings(),
+        },
       ],
       (cleanup) => this.register(cleanup),
     );
-    this.displayButton = header.buttons[1] ?? null;
+    this.displayButton = header.buttons[5] ?? null;
     this.syncDisplayButton();
     this.contentEl.addClass('transcript-studio');
     this.toolbar = this.contentEl.createDiv({
@@ -1995,6 +2004,14 @@ export default class TranscriptStudioPlugin extends Plugin {
     this.register(() => modal.close());
     modal.open();
   }
+  openImportDialog(): void {
+    // TODO: Implement transcript import with explicit preview and guarded writes.
+    const modal = new MovableModal(this.app);
+    modal.setTitle(t('import.title'));
+    modal.contentEl.createEl('p', { text: t('import.inDevelopment') });
+    this.register(() => modal.close());
+    modal.open();
+  }
   openChapterDialog(file: TFile): void {
     if (activation(this.app.metadataCache.getFileCache(file)?.frontmatter) !== 'on') {
       new Notice(t('ui.chapterEditsBlockedUnsupportedFormatSeeDiagnostics'));
@@ -2106,6 +2123,7 @@ export default class TranscriptStudioPlugin extends Plugin {
             title: t('export.exportModal.chapters'),
             command: 'transcript-studio:transcript-chapters',
             group: 'navigation',
+            secondary: true,
             run: withFile((file) => this.openChapterDialog(file)),
           },
           {
@@ -2126,6 +2144,13 @@ export default class TranscriptStudioPlugin extends Plugin {
             run: withFile((file) => {
               void this.switchView(file, view.leaf, VIEW, false);
             }),
+          },
+          {
+            icon: 'upload',
+            title: t('import.title'),
+            group: 'document',
+            secondary: true,
+            run: () => this.openImportDialog(),
           },
           {
             icon: 'download',
