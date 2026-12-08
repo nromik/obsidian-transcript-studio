@@ -65,7 +65,8 @@ scaffolding and speculative abstractions.
 
 ## Agent workflow
 
-1. Read AGENTS.md, SDD, relevant format/architecture/style docs and current task only. Inspect existing code before planning.
+1. Read AGENTS.md, SDD, relevant format/architecture/style docs and current task only. Inspect existing code before planning. Select only relevant skills using
+   [Development skills](DEVELOPMENT-SKILLS.md); use Impeccable for UI/UX design and evaluation.
 2. If requirements unclear or material alternatives conflict, invoke installed Drillme/Grill-me skill if available; otherwise use the focused decision protocol
    described here. Open a focused decision session, one question at a time, inspect repository first. Do not ask already answered questions. Save material
    decisions to DECISIONS.md or BACKLOG.md, resume implementation only when resolved. Trivial decisions can use documented defaults; no endless interview.

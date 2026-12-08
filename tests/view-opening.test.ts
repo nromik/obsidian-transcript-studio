@@ -410,6 +410,9 @@ async function toolbarView() {
     mediaHost: unknown;
     viewport: unknown;
     follow: boolean;
+    followPausedByScroll: boolean;
+    followNotice: { hidden: boolean; offsetHeight?: number } | null;
+    setFollow(enabled: boolean): void;
     highlight: boolean;
     pinned: boolean;
     videoLocation: string;
@@ -424,6 +427,11 @@ async function toolbarView() {
     expectedScrollTop: number | null;
     onTranscriptScroll(): void;
     pauseFollow(): void;
+    beginManualScroll(): void;
+    updateScrollPastEnd(): void;
+    readingBounds(): { top: number; bottom: number } | null;
+    activeFollowZone(): 'outside' | 'hold' | 'center';
+    followBlocked(): boolean;
     syncToolbar(): void;
     updateActive(timeMs: number): void;
     revealActive(element: unknown): void;
@@ -448,27 +456,27 @@ it('keeps Follow, Highlight and Pin independent and exposes nine accessible cont
       'Play video',
       'Stop following video',
       'Stop highlighting active block',
-      'Show speakers',
-      'Edit current block (F2 on a focused block)',
       'Unpin video',
       'Open video in separate window',
+      'Show speakers',
       'Show timestamps',
       'Collapse all sections',
+      'Edit current block (F2 on a focused block)',
     ]);
-    expect(buttons[4]?.disabled).toBe(true);
+    expect(buttons[8]?.disabled).toBe(true);
     buttons[1]?.onclick?.();
     expect(view.follow).toBe(false);
     expect(view.highlight).toBe(true);
     buttons[2]?.onclick?.();
     expect(view.highlight).toBe(false);
-    buttons[5]?.onclick?.();
+    buttons[3]?.onclick?.();
     expect(view.pinned).toBe(false);
     expect(view.follow).toBe(false);
     view.videoLocation = 'window';
     view.syncToolbar();
-    expect(buttons[5]?.disabled).toBe(true);
-    expect(buttons[6]?.getAttribute('aria-label')).toBe('Restore embedded video');
-    expect(buttons[4]?.getAttribute('aria-pressed')).toBeNull();
+    expect(buttons[3]?.disabled).toBe(true);
+    expect(buttons[4]?.getAttribute('aria-label')).toBe('Restore embedded video');
+    expect(buttons[8]?.getAttribute('aria-pressed')).toBeNull();
   } finally {
     vi.unstubAllGlobals();
   }
@@ -500,13 +508,13 @@ it('tracks active playback with highlighting off, suspends scrolling during edit
     expect(element.toggleClass).toHaveBeenLastCalledWith('is-active', true);
     view.updateActive(3000);
     expect(view.active).toBeNull();
-    expect(buttons[4]?.disabled).toBe(true);
+    expect(buttons[8]?.disabled).toBe(true);
   } finally {
     vi.unstubAllGlobals();
   }
 });
 
-it('ignores programmatic scroll and disables Follow for manual scroll without changing Highlight', async () => {
+it('ignores programmatic scroll and suspends Follow for manual scroll without changing Highlight', async () => {
   const { view } = await toolbarView();
   try {
     view.viewport = { scrollTop: 200, offsetTop: 0 };
@@ -514,8 +522,11 @@ it('ignores programmatic scroll and disables Follow for manual scroll without ch
     view.onTranscriptScroll();
     expect(view.follow).toBe(true);
     view.viewport = { scrollTop: 300, offsetTop: 0 };
+    view.activeFollowZone = () => 'outside';
+    view.beginManualScroll();
     view.onTranscriptScroll();
-    expect(view.follow).toBe(false);
+    expect(view.follow).toBe(true);
+    expect(view.followPausedByScroll).toBe(true);
     expect(view.highlight).toBe(true);
     view.follow = true;
     view.editing = { editor: { updatePlayback: vi.fn() } };
@@ -548,11 +559,11 @@ it('edits the currently playing segment after playback advances beyond the click
     view.selected = first;
     view.beginEditing = vi.fn();
     view.updateActive(1200);
-    buttons[4]?.onclick?.();
+    buttons[8]?.onclick?.();
     expect(view.beginEditing).toHaveBeenCalledWith(next, 50);
     // An explicit new selection still takes priority until playback advances again.
     view.selected = first;
-    buttons[4]?.onclick?.();
+    buttons[8]?.onclick?.();
     expect(view.beginEditing).toHaveBeenLastCalledWith(first, 10);
   } finally {
     vi.unstubAllGlobals();
@@ -598,13 +609,18 @@ it('never measures or repositions the toolbar during scrolling or video layout c
     });
     view.contentEl = { getBoundingClientRect: measure };
     view.body = { getBoundingClientRect: measure };
-    view.viewport = { scrollTop: 200, getBoundingClientRect: measure };
+    view.viewport = {
+      scrollTop: 200,
+      clientHeight: 600,
+      style: { getPropertyValue: () => '', setProperty: vi.fn() },
+      getBoundingClientRect: measure,
+    };
     view.mediaHost = { hidden: false, toggleClass: vi.fn(), getBoundingClientRect: measure };
     view.onTranscriptScroll();
-    buttons[5]?.onclick?.();
+    buttons[3]?.onclick?.();
     view.mediaHost = { hidden: true, toggleClass: vi.fn(), getBoundingClientRect: measure };
     view.syncToolbar();
-    buttons[8]?.onclick?.();
+    buttons[7]?.onclick?.();
     expect(style).toEqual({ top: '', maxHeight: '' });
     expect(measure).not.toHaveBeenCalled();
   } finally {
@@ -617,12 +633,12 @@ it('toggles timestamp visibility from the side toolbar without changing playback
   try {
     const follow = view.follow;
     const media = view.media;
-    expect(buttons[7]?.getAttribute('aria-label')).toBe('Show timestamps');
-    buttons[7]?.onclick?.();
-    expect(buttons[7]?.getAttribute('aria-label')).toBe('Hide timestamps');
-    expect(buttons[7]?.getAttribute('aria-pressed')).toBe('true');
-    buttons[7]?.onclick?.();
-    expect(buttons[7]?.getAttribute('aria-label')).toBe('Show timestamps');
+    expect(buttons[6]?.getAttribute('aria-label')).toBe('Show timestamps');
+    buttons[6]?.onclick?.();
+    expect(buttons[6]?.getAttribute('aria-label')).toBe('Hide timestamps');
+    expect(buttons[6]?.getAttribute('aria-pressed')).toBe('true');
+    buttons[6]?.onclick?.();
+    expect(buttons[6]?.getAttribute('aria-label')).toBe('Show timestamps');
     expect(view.follow).toBe(follow);
     expect(view.media).toBe(media);
   } finally {
@@ -643,15 +659,15 @@ it('toggles all sections from the toolbar and clears individual fold choices', a
     folds.folded.add('individual-section');
     folds.initializedFolds = true;
     const follow = view.follow;
-    buttons[8]?.onclick?.();
+    buttons[7]?.onclick?.();
     expect(folds.overrides.collapsed).toBe(true);
     expect(folds.folded.size).toBe(0);
     expect(folds.initializedFolds).toBe(false);
-    expect(buttons[8]?.getAttribute('aria-label')).toBe('Expand all sections');
-    expect(buttons[8]?.getAttribute('aria-pressed')).toBe('true');
-    buttons[8]?.onclick?.();
+    expect(buttons[7]?.getAttribute('aria-label')).toBe('Expand all sections');
+    expect(buttons[7]?.getAttribute('aria-pressed')).toBe('true');
+    buttons[7]?.onclick?.();
     expect(folds.overrides.collapsed).toBe(false);
-    expect(buttons[8]?.getAttribute('aria-label')).toBe('Collapse all sections');
+    expect(buttons[7]?.getAttribute('aria-label')).toBe('Collapse all sections');
     expect(view.follow).toBe(follow);
   } finally {
     vi.unstubAllGlobals();
@@ -825,8 +841,8 @@ it('keeps quick display controls local and preserves them across global setting 
   try {
     const global = { ...plugin.displaySettings };
     const sibling = host.views.get('transcript-studio')?.(host.leaf as unknown as WorkspaceLeaf);
+    buttons[6]?.onclick?.();
     buttons[7]?.onclick?.();
-    buttons[8]?.onclick?.();
     expect(plugin.displaySettings).toEqual(global);
     expect(host.saveData).not.toHaveBeenCalled();
     expect(sibling?.getState()).toMatchObject({ overrideEnabled: false, displayOverrides: {} });
@@ -836,18 +852,18 @@ it('keeps quick display controls local and preserves them across global setting 
     });
     plugin.displaySettings = { ...global, showTimestamps: false, collapsed: false };
     (view as unknown as { applyDisplaySettings(): void }).applyDisplaySettings();
+    expect(buttons[6]?.getAttribute('aria-pressed')).toBe('true');
     expect(buttons[7]?.getAttribute('aria-pressed')).toBe('true');
-    expect(buttons[8]?.getAttribute('aria-pressed')).toBe('true');
     expect(buttons.map((button) => button.getAttribute('data-group-start'))).toEqual([
       'false',
       'false',
       'false',
       'true',
-      'true',
-      'true',
       'false',
       'true',
       'false',
+      'false',
+      'true',
     ]);
   } finally {
     vi.unstubAllGlobals();
@@ -882,13 +898,13 @@ it('toggles speakers before Edit without changing playback or global settings', 
     const global = { ...plugin.displaySettings };
     const media = view.media;
     const follow = view.follow;
-    expect(buttons[3]?.getAttribute('data-icon')).toBe('users');
-    expect(buttons[3]?.getAttribute('aria-pressed')).toBe('false');
-    buttons[3]?.onclick?.();
-    expect(buttons[3]?.getAttribute('aria-label')).toBe('Hide speakers');
-    expect(buttons[3]?.getAttribute('aria-pressed')).toBe('true');
-    buttons[3]?.onclick?.();
-    expect(buttons[3]?.getAttribute('aria-label')).toBe('Show speakers');
+    expect(buttons[5]?.getAttribute('data-icon')).toBe('users');
+    expect(buttons[5]?.getAttribute('aria-pressed')).toBe('false');
+    buttons[5]?.onclick?.();
+    expect(buttons[5]?.getAttribute('aria-label')).toBe('Hide speakers');
+    expect(buttons[5]?.getAttribute('aria-pressed')).toBe('true');
+    buttons[5]?.onclick?.();
+    expect(buttons[5]?.getAttribute('aria-label')).toBe('Show speakers');
     expect(plugin.displaySettings).toEqual(global);
     expect(view.media).toBe(media);
     expect(view.follow).toBe(follow);
@@ -1005,4 +1021,316 @@ it('does not offer a chapter draft for ambiguous chapter times', async () => {
   view.cancelEditing(file, view.source, 'chapter:1000', 'First', 'Canceled first title');
   view.beginChapterEditing(details, 1000, 'First');
   expect(host.editorArguments.at(-1)?.[6]).toMatchObject({ text: 'Canceled first title' });
+});
+
+it('offers resume only after manual interruption and resumes without changing playback or highlighting', async () => {
+  const { view, buttons, plugin } = await toolbarView();
+  try {
+    const media = { playing: true, togglePlayback: vi.fn() };
+    const active = {};
+    view.media = media;
+    view.mediaId = 'M7lc1UVf-VE';
+    view.active = active;
+    view.followNotice = { hidden: true };
+    view.revealActive = vi.fn();
+    view.pauseFollow();
+    expect(view.follow).toBe(true);
+    expect(view.followPausedByScroll).toBe(true);
+    expect(view.followNotice.hidden).toBe(false);
+    expect(buttons[1]?.getAttribute('aria-label')).toBe('Continue following');
+    const saves = vi.mocked(plugin.app.workspace.requestSaveLayout).mock.calls.length;
+    view.pauseFollow();
+    expect(vi.mocked(plugin.app.workspace.requestSaveLayout).mock.calls.length).toBe(saves);
+    buttons[1]?.onclick?.();
+    expect(view.follow).toBe(true);
+    expect(view.followPausedByScroll).toBe(false);
+    expect(view.followNotice.hidden).toBe(true);
+    expect(view.revealActive).toHaveBeenCalledWith(active);
+    expect(media.playing).toBe(true);
+    expect(media.togglePlayback).not.toHaveBeenCalled();
+    expect(view.highlight).toBe(true);
+    buttons[1]?.onclick?.();
+    view.pauseFollow();
+    expect(view.follow).toBe(false);
+    expect(view.followPausedByScroll).toBe(false);
+    expect(view.followNotice.hidden).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('hides the resume action without active playing media and during editing', async () => {
+  const { view } = await toolbarView();
+  try {
+    const media = { playing: true };
+    view.media = media;
+    view.mediaId = 'M7lc1UVf-VE';
+    view.active = {};
+    view.followNotice = { hidden: true };
+    view.pauseFollow();
+    expect(view.followNotice.hidden).toBe(false);
+    media.playing = false;
+    view.syncToolbar();
+    expect(view.followNotice.hidden).toBe(true);
+    media.playing = true;
+    view.editing = { editor: { updatePlayback: vi.fn() } };
+    view.syncToolbar();
+    expect(view.followNotice.hidden).toBe(true);
+    view.editing = null;
+    view.syncToolbar();
+    expect(view.followNotice.hidden).toBe(false);
+    view.active = null;
+    view.syncToolbar();
+    expect(view.followNotice.hidden).toBe(true);
+    view.active = {};
+    view.mediaId = null;
+    view.syncToolbar();
+    expect(view.followNotice.hidden).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('does not persist a manual-pause reason across restored view state', async () => {
+  const { view } = await toolbarView();
+  try {
+    view.media = { playing: true };
+    view.mediaId = 'M7lc1UVf-VE';
+    view.active = {};
+    view.followNotice = { hidden: true };
+    view.pauseFollow();
+    expect(view.followNotice.hidden).toBe(false);
+    await (view as unknown as { setState(state: unknown, result: object): Promise<void> }).setState(
+      { follow: false },
+      {},
+    );
+    expect(view.follow).toBe(false);
+    expect(view.followPausedByScroll).toBe(false);
+    expect(view.followNotice.hidden).toBe(true);
+    expect((view as unknown as { getState(): object }).getState()).not.toHaveProperty(
+      'followPausedByScroll',
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('does not pause again when hiding the resume notice clamps scroll at the bottom', async () => {
+  const { view, buttons } = await toolbarView();
+  try {
+    const viewport = { scrollTop: 300, clientHeight: 400, style: { setProperty: vi.fn() } };
+    view.viewport = viewport;
+    view.media = { playing: true };
+    view.mediaId = 'M7lc1UVf-VE';
+    view.active = {};
+    view.revealActive = vi.fn();
+    view.followNotice = {
+      get hidden() {
+        return false;
+      },
+      set hidden(value: boolean) {
+        if (value) viewport.scrollTop = 260;
+      },
+    };
+    view.pauseFollow();
+    buttons[1]?.onclick?.();
+    expect(view.expectedScrollTop).toBe(260);
+    view.onTranscriptScroll();
+    expect(view.follow).toBe(true);
+    expect(view.followPausedByScroll).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('anchors resume below pinned inline video and clamps it inside short viewports', async () => {
+  const { view } = await toolbarView();
+  try {
+    const style = { setProperty: vi.fn() };
+    const viewport = {
+      scrollTop: 300,
+      clientHeight: 400,
+      clientTop: 0,
+      style,
+      getBoundingClientRect: () => ({ top: 0 }),
+    };
+    const mediaHost = {
+      hidden: false,
+      offsetHeight: 200,
+      style: { setProperty: vi.fn() },
+      toggleClass: vi.fn(),
+      getBoundingClientRect: () => ({ bottom: 100 }),
+    };
+    view.viewport = viewport;
+    view.mediaHost = mediaHost;
+    view.media = { playing: true };
+    view.mediaId = 'M7lc1UVf-VE';
+    view.active = {};
+    view.followNotice = { hidden: true, offsetHeight: 30 };
+    view.pauseFollow();
+    expect(style.setProperty).toHaveBeenLastCalledWith('--ts-follow-offset', '200px');
+    mediaHost.offsetHeight = 250;
+    (view as unknown as { applyVideoHeight(): void }).applyVideoHeight();
+    expect(style.setProperty).toHaveBeenLastCalledWith('--ts-follow-offset', '250px');
+    viewport.clientHeight = 220;
+    view.syncToolbar();
+    expect(style.setProperty).toHaveBeenLastCalledWith('--ts-follow-offset', '174px');
+    viewport.clientHeight = 400;
+    view.pinned = false;
+    view.syncToolbar();
+    expect(style.setProperty).toHaveBeenLastCalledWith('--ts-follow-offset', '100px');
+    mediaHost.getBoundingClientRect = () => ({ bottom: -50 });
+    view.onTranscriptScroll();
+    expect(style.setProperty).toHaveBeenLastCalledWith('--ts-follow-offset', '0px');
+    view.pinned = true;
+    mediaHost.hidden = true;
+    view.syncToolbar();
+    expect(style.setProperty).toHaveBeenLastCalledWith('--ts-follow-offset', '0px');
+    mediaHost.hidden = false;
+    view.videoLocation = 'window';
+    view.syncToolbar();
+    expect(style.setProperty).toHaveBeenLastCalledWith('--ts-follow-offset', '0px');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('resumes only after a manual return settles, preserving position and the enabled preference', async () => {
+  vi.useFakeTimers();
+  const { view } = await toolbarView();
+  try {
+    let zone: 'outside' | 'hold' | 'center' = 'center';
+    view.active = {};
+    view.activeFollowZone = () => zone;
+    view.followBlocked = () => false;
+    view.revealActive = vi.fn();
+    view.beginManualScroll();
+    view.onTranscriptScroll();
+    expect(view.followPausedByScroll).toBe(false);
+    zone = 'outside';
+    view.onTranscriptScroll();
+    expect(view.followPausedByScroll).toBe(true);
+    expect((view as unknown as { getState(): { follow: boolean } }).getState().follow).toBe(true);
+    zone = 'hold';
+    view.onTranscriptScroll();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(view.followPausedByScroll).toBe(true);
+    zone = 'center';
+    view.beginManualScroll();
+    view.onTranscriptScroll();
+    await vi.advanceTimersByTimeAsync(399);
+    expect(view.followPausedByScroll).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(view.followPausedByScroll).toBe(false);
+    expect(view.revealActive).not.toHaveBeenCalled();
+    view.pauseFollow();
+    view.followBlocked = () => true;
+    view.beginManualScroll();
+    view.onTranscriptScroll();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(view.followPausedByScroll).toBe(true);
+    view.followBlocked = () => false;
+    view.beginManualScroll();
+    view.onTranscriptScroll();
+    view.active = {};
+    await vi.advanceTimersByTimeAsync(400);
+    expect(view.followPausedByScroll).toBe(true);
+    view.setFollow(false);
+    view.beginManualScroll();
+    view.onTranscriptScroll();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(view.follow).toBe(false);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('counts pinned video once and retries following the same active fragment after an interrupted tick', async () => {
+  const { view } = await toolbarView();
+  try {
+    view.viewport = {
+      getBoundingClientRect: () => ({ top: 0, bottom: 800 }),
+      style: { getPropertyValue: () => '30' },
+    };
+    view.mediaHost = { hidden: false, getBoundingClientRect: () => ({ bottom: 250 }) };
+    view.followNotice = Object.assign(
+      { hidden: true },
+      {
+        parentElement: { getBoundingClientRect: () => ({ bottom: 300 }) },
+      },
+    );
+    expect(view.readingBounds()).toEqual({ top: 280, bottom: 800 });
+    view.mediaHost = { hidden: true };
+    expect(view.readingBounds()).toEqual({ top: 30, bottom: 800 });
+    view.followNotice = Object.assign(
+      { hidden: false },
+      {
+        getBoundingClientRect: () => ({ bottom: 70 }),
+      },
+    );
+    expect(view.readingBounds()).toEqual({ top: 100, bottom: 800 });
+    const element = {};
+    view.active = element;
+    view.timedElements = [{ startMs: 0, endMs: 1000, element }];
+    view.revealActive = vi.fn();
+    view.updateActive(500);
+    expect(view.revealActive).toHaveBeenCalledWith(element);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('sizes scroll past end from the reading container independently of Follow without scrolling', async () => {
+  const { view } = await toolbarView();
+  try {
+    const properties = new Map<string, string>([['--ts-sticky-speaker-height', '40']]);
+    const setProperty = vi.fn((key: string, value: string) => properties.set(key, value));
+    const viewport = {
+      clientHeight: 800,
+      scrollTop: 125,
+      style: { getPropertyValue: (key: string) => properties.get(key) ?? '', setProperty },
+    };
+    view.viewport = viewport;
+    view.body = {};
+    view.mediaHost = { hidden: false, offsetHeight: 200 };
+    view.updateScrollPastEnd();
+    expect(properties.get('--ts-scroll-past-end')).toBe('280px');
+    view.follow = false;
+    view.updateScrollPastEnd();
+    expect(setProperty).toHaveBeenCalledTimes(1);
+    view.followPausedByScroll = true;
+    viewport.clientHeight = 600;
+    view.updateScrollPastEnd();
+    expect(properties.get('--ts-scroll-past-end')).toBe('180px');
+    view.mediaHost = { hidden: false, offsetHeight: 300 };
+    view.updateScrollPastEnd();
+    expect(properties.get('--ts-scroll-past-end')).toBe('130px');
+    view.mediaHost = { hidden: true };
+    view.updateScrollPastEnd();
+    expect(properties.get('--ts-scroll-past-end')).toBe('280px');
+    view.pinned = false;
+    view.mediaHost = { hidden: false, offsetHeight: 300 };
+    view.updateScrollPastEnd();
+    expect(properties.get('--ts-scroll-past-end')).toBe('280px');
+    expect(viewport.scrollTop).toBe(125);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('clears the active fragment at its end without following into the empty tail', async () => {
+  const { view } = await toolbarView();
+  try {
+    const element = { removeClass: vi.fn(), removeAttribute: vi.fn() };
+    view.active = element;
+    view.timedElements = [{ startMs: 0, endMs: 1000, element }];
+    view.revealActive = vi.fn();
+    view.updateActive(1000);
+    view.updateActive(1200);
+    expect(view.active).toBeNull();
+    expect(view.revealActive).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

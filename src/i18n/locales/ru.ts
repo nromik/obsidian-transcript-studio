@@ -344,6 +344,9 @@ export const ru = {
   'ui.showAndPlayVideo': 'Показать и воспроизвести видео',
   'ui.playVideo': 'Воспроизвести видео',
   'ui.stopFollowingVideo': 'Отключить следование за видео',
+  'ui.resumeFollowing': 'Продолжить следование',
+  'ui.followPausedByScrolling':
+    'Следование приостановлено после ручной прокрутки. Вернуться к текущему месту видео.',
   'ui.followVideo': 'Следовать за видео',
   'ui.stopHighlightingActiveBlock': 'Отключить подсветку активного блока',
   'ui.highlightActiveBlock': 'Подсвечивать активный блок',

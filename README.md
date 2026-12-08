@@ -121,8 +121,11 @@ Media is optional: reading, organizing and editing work without a recording. Pla
 ### Everyday controls
 
 With YouTube media, click a chapter timestamp to play from its start. The disclosure marker folds immediately; title clicks fold, and double-click/F2 renames.
-Display settings use **Only this tab** for local changes; with it off, changes affect views inheriting global settings. Side-toolbar display controls stay
-local.
+The side toolbar groups playback, video placement, display and editing actions. The transcript provides half a reading viewport of space after its last
+fragment, including with Follow disabled. Small manual scrolls keep Follow enabled. Scrolling away suspends it without changing the saved preference; returning
+the active fragment to the central reading area resumes it after scrolling settles. **Continue following** returns to the active fragment without seeking or
+changing playback. Explicitly turning Follow off does not show the prompt. Display settings use **Only this tab** for local changes; with it off, changes affect
+views inheriting global settings. Side-toolbar display controls stay local.
 
 Cancel keeps the last changed inline edit in the current tab's memory. Reopen the same fragment on unchanged source and choose **Restore** to recover it, then
 Save to write it. The suggestion's × only hides the offer. Escape retains its discard confirmation. Closing the tab or reloading clears recovery. Export reports

@@ -21,9 +21,11 @@ player page); explicitly consented reporting opens GitHub in the browser. No aut
   target against the exact same source offers explicit Restore / dismiss suggestion. Escape retains its dirty-text discard confirmation. Closing the view or
   plugin reload clears recovery; a later changed Cancel replaces it. Dismissing the suggestion only hides it until the next opening. Recovery never writes or
   persists source. Speaker rename targets an explicit marker or all matching markers, never ordinary headings.
-- YouTube text click seeks continuously from segment start even with hidden timestamps. Active highlighting and follow are independent; manual interaction
-  suspends following until resumed. One session owns inline or native-popout playback. Height/visibility are per-view; hidden video is disposed and restored
-  paused.
+- YouTube text click seeks continuously from segment start even with hidden timestamps. Active highlighting and follow are independent; manual scrolling outside
+  the reading retention zone suspends following without disabling it. A settled manual return to the central reading area resumes without repositioning. A
+  Continue following action floats below the visible video (or at the transcript top when no inline video is visible) after manual scrolling interrupts Follow
+  while media is playing and an active segment exists; explicit Follow-off does not show it. Resuming only scrolls, never seeks or starts media. One session
+  owns inline or native-popout playback. Height/visibility are per-view; hidden video is disposed and restored paused.
 - Explicit and automatic Studio opening switch the current native leaf. Explicit side actions create native splits. Native Markdown is saved before replacement;
   open inline drafts veto switching. Returning to Studio does not autoplay. Full workspace recovery and synchronization are incomplete.
 - MD/TXT/JSON, YouTube chapters and Media Extended exports share preview/output formatting and create-only destination guards. The dialog uses a saved snapshot;
@@ -40,6 +42,9 @@ not claimed implemented. No custom Git client, real-time collaboration, AI chat,
 
 The [format](../docs/TRANSCRIPT-FORMAT.md) defines source grammar. [Architecture](ARCHITECTURE.md) defines ownership and guarded writes;
 [decisions](DECISIONS.md) records rationale. Only [backlog](BACKLOG.md) defines remaining delivery scope. [Verification](VERIFICATION.md) records evidence.
+
+The transcript UI adds scroll-past-end space equal to half the viewport height remaining below pinned video and the sticky speaker. It is independent of Follow,
+updates with layout, and does not create transcript fragments or modify source. Playback never targets the empty tail.
 
 ## Display and timestamp contract
 

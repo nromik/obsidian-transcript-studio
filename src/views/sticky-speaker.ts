@@ -37,6 +37,7 @@ export function mountStickySpeaker(
   runs: readonly SpeakerRun[],
   options: ViewOptions,
   mediaOffset: () => number,
+  onLayoutChanged?: () => void,
 ): void {
   if (!options.speakers || options.stickySpeakerHeader === false) return;
   const win = body.ownerDocument.defaultView;
@@ -69,6 +70,7 @@ export function mountStickySpeaker(
     header.hidden = !run;
     if (!run) {
       viewport.style.removeProperty('--ts-sticky-speaker-height');
+      onLayoutChanged?.();
       return;
     }
     if (name !== run.name) {
@@ -79,6 +81,7 @@ export function mountStickySpeaker(
     const nextTop = index + 1 < visible.length ? bounds(index + 1).top : Infinity;
     header.style.transform = `translateY(${stickySpeakerOffset(nextTop, top, header.offsetHeight)}px)`;
     viewport.style.setProperty('--ts-sticky-speaker-height', `${header.offsetHeight}px`);
+    onLayoutChanged?.();
   };
   const schedule = (): void => {
     if (frame === null) frame = win.requestAnimationFrame(update);

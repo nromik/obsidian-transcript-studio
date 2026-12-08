@@ -8,7 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Changes collected for the first `0.1.0` release. No release date has been assigned.
 
+### Fixed
+
+- Corrected Follow positioning below pinned video, retried interrupted playback scrolls without adding scroll space around the document.
+
 ### Added
+
+- Scroll past the last transcript fragment by half the reading viewport, with space adapting to the container, pinned video and sticky speaker independently of
+  Follow.
+
+- Follow now tolerates small scrolls, suspends outside the reading retention zone and resumes after a settled manual return to the active fragment. Temporary
+  suspension preserves the enabled preference; the existing Continue following action stays outside document flow.
 
 - Configured HTTPS player bridge for iOS YouTube playback, with a manually deployed GitHub Pages page and retained transcript controls. Deployment and native
   iPhone acceptance remain required. Error 153 now has a distinct diagnostic code.
@@ -34,6 +44,9 @@ Changes collected for the first `0.1.0` release. No release date has been assign
 - Installation checks, local vault-link tooling, automated tests and CI/release tooling.
 
 ### Changed
+
+- Group side-toolbar actions by playback, video placement, display and editing. After manual scrolling interrupts Follow, offer Continue following while
+  playback is active; explicitly disabling Follow does not show the action.
 
 - Chapter timestamps with YouTube media are explicit playback buttons; disclosure clicks fold immediately while title double-click/F2 editing remains.
 - Display settings clarify the current-tab scope and keep its toggle aligned with the label above the explanation.

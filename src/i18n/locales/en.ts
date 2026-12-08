@@ -335,6 +335,9 @@ export const en = {
   'ui.showAndPlayVideo': 'Show and play video',
   'ui.playVideo': 'Play video',
   'ui.stopFollowingVideo': 'Stop following video',
+  'ui.resumeFollowing': 'Continue following',
+  'ui.followPausedByScrolling':
+    'Following paused after manual scrolling. Continue following the current video position.',
   'ui.followVideo': 'Follow video',
   'ui.stopHighlightingActiveBlock': 'Stop highlighting active block',
   'ui.highlightActiveBlock': 'Highlight active block',

@@ -6,19 +6,32 @@ are in `development/ROADMAP.md` and `development/BACKLOG.md`. Do not read unrela
 - One source Markdown file; views and exports are derived. Never rewrite original data implicitly.
 - Work on one task at a time; check prerequisites and existing implementation. No speculative scaffold or extra dependency. Native Obsidian API first, pure
   TypeScript core.
-- Use Drillme/Grill-me for unresolved material decisions, Ponytail for minimal complete code, Simplify for review. Use installed skills when available;
-  otherwise apply the manual protocol in `development/CONTRIBUTING.md`. Never claim unavailable tools ran.
+- Select and load only relevant skills using [Development skills](development/DEVELOPMENT-SKILLS.md). Use its manual fallback when a skill is unavailable; never
+  claim unavailable tools ran.
 - Preserve unknown Markdown, timestamps, user edits and backward compatibility with existing transcript files whenever possible; guard file writes. Core stays
   offline; explicit YouTube playback and consented report browser handoff are the documented exceptions. No private APIs, raw untrusted HTML, unsafe eval or
   secrets.
 - Add focused tests, run `npm run check` and report actual results. Manual Obsidian smoke is separate. Never mark task done with untested mandatory criteria. No
   auto-push/release.
 - Keep AGENTS concise; put durable decisions in development/DECISIONS.md and specific acceptance in development/BACKLOG.md.
-- Every new window or dialog must support moving and resizing. Reuse existing modal-layout mechanisms; keep controls reachable and content scrollable on small
-  screens. Verify this before completion.
 
 English is the canonical source language. Never hardcode user-facing strings: use the typed `t()` function and include English keys for every feature. Missing
 translations must fall back to English. Internal identifiers and storage formats remain language-independent. Avoid unnecessary i18n dependencies.
+
+## UI/UX Quality Gate
+
+For every user-facing change:
+
+1. Before implementation, review existing patterns and apply relevant UX/UI skills. Prefer native Obsidian components and existing styling over unnecessary new
+   components or controls.
+2. Review hierarchy, consistency, accessibility, discoverability and interaction states.
+3. New windows/dialogs must support moving and resizing through existing modal-layout mechanisms, with reachable controls and scrolling on small screens.
+4. Verify the rendered UI in a real application or appropriate test environment. Capture and inspect screenshots of affected states; check light/dark themes,
+   narrow layouts and mobile behavior where applicable, including window/dialog movement, resizing and scrolling.
+5. Critically review the result, fix identified issues and repeat verification.
+
+Lint, type checks, unit tests and builds do not establish visual correctness. Mark UI work fully verified only after inspecting the rendered interface;
+explicitly report unavailable runtime/visual checks and never claim untested states passed.
 
 ## Documentation maintenance
 

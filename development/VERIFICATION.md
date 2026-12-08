@@ -301,3 +301,105 @@ were cleaned up. These are component previews, not complete transcript-view or p
 
 `npm run check` passed for the dismiss simplification: 426 tests / 41 files, lint, formatting, TypeScript and build. Detector returned `[]`. Scoped review found
 no source issue and strengthened the dismiss test to assert removal of the offer and restoration of textarea focus; all 12 inline-editor tests passed again.
+
+## Side toolbar F07/F09 — 2026-12-08
+
+The existing nine actions are grouped as playback (Play/Pause, Follow, Highlight), video placement (Pin, popout), display (speakers, timestamps, folding), then
+Edit. Existing separators, native controls and internal toolbar scrolling are retained. Manual interruption of enabled Follow sets a transient reason and shows
+one Continue following action above the shared viewport only with playing media and an active segment, outside inline editing. Explicit toolbar-off clears the
+reason and does not show the prompt. Resume hides the prompt before measuring/revealing the active element, records the resulting scroll position (including a
+bottom clamp), and returns focus to the viewport. It never seeks, changes playback or toggles highlight. The reason is not serialized and resets on
+state/file/media changes and view close. Repeat manual events do not repeat layout saves or append controls.
+
+`npm run check` passed — 430 tests in 41 files, lint, formatting, TypeScript and production build. Tests cover group order/separators, existing control routing,
+manual vs explicit off, repeated pause events, visibility with paused/missing media and drafts, restored state, no playback mutation, and bottom-scroll clamp
+not immediately interrupting resumed Follow. Scoped Simplify review found the clamp case; it was corrected and covered by regression. Detector returned `[]` for
+main.ts; git diff --check passed.
+
+Native render check: Obsidian 1.15.1, demo vault, production TranscriptView and a newly created synthetic fixture `__ts_f07_f09_qa_20261208.md` (retained). No
+inline draft was open before testing. VideoSession was replaced in the test view with a minimal playing-state adapter; no YouTube iframe was mounted or playback
+started. A DOM wheel event plus scroll movement exercised the actual registered interruption handler; native button.click exercised Resume and explicit Follow.
+Observed Resume: follow true, prompt hidden, playing unchanged, viewport focused. Observed explicit off + subsequent wheel: follow false, no paused reason,
+prompt hidden. The fixture's stored contents were compared with the original generated string and remained identical.
+
+Captured and inspected `/tmp/ts-follow-loaded.png`, `/tmp/ts-follow-paused-dark.png`, `/tmp/ts-follow-narrow-light.png` and `/tmp/ts-follow-short-light.png`.
+Wide/dark and 320px/light controls did not overlap the transcript or overflow horizontally. The actual short 320×200 content area retained a 117px transcript
+viewport and a scrollable toolbar (184px client / 321px scroll height); the bottom Edit action was reachable by scrolling. The Russian resume label was set only
+in the test view to check its width; production EN/RU keys are tested separately. Native testing preceded the final scroll-expectation guard; that last
+nonvisual change is covered by the bottom-clamp unit regression.
+
+A CDP physical-wheel request did not complete and its client was stopped; DOM input checks do not establish physical mouse/touch/keyboard acceptance. Live
+YouTube, actual mobile devices and screen-reader checks remain pending. No window/dialog was added. Test view/theme/viewport changes were cleared and the
+original installed plugin files restored/reloaded. Existing user transcripts were not edited. The audit remains a local untracked document as requested.
+
+### F09 placement correction — below video overlay
+
+User feedback rejected the separate row above video. Resume now floats over the transcript at the visible video's lower edge, with an 8px gap. A zero-height
+sticky host is placed before media in flow, so it does not move text and can clamp inside the viewport even with oversized video. It passes pointer events
+through except on the button and sits above sticky speaker labels. Unpinned scrolling tracks the visible video edge, falling back to the viewport top once video
+scrolls out. A registered ResizeObserver observes media/viewport/button sizing; explicit video-height changes also recalculate immediately.
+
+Scoped review caught an initial after-media sticky-host ordering that could defeat the viewport clamp; the final host precedes media. Tests cover pinned,
+partially visible and scrolled-away unpinned, hidden and popout video, short viewport clamping and direct height updates. Existing Follow/media state rules
+stay.
+
+Native demo-vault TranscriptView screenshots inspected: `/tmp/ts-follow-overlay-wide-dark.png` (700px dark), `/tmp/ts-follow-below-video-narrow.png` (320px
+light), `/tmp/ts-follow-oversized-final.png` (900px video area in a 356px viewport). Test video was a synthetic element with a playing-state adapter; no YouTube
+loaded. Measured normal placement: video bottom 319.58px, button top 327.58px. Partial unpinned: video bottom 272px, button top 280px; scrolled-away fallback:
+viewport 122px, button 130px. Oversized case: button bottom 470px within viewport bottom 478px. The observer's asynchronous delivery was inconclusive in the
+background CLI session; explicit recalculation after a 166px video resize produced a 166px offset and 8px gap. Source fixture remained byte-identical. Temporary
+native view/theme/viewport changes and installed build were restored. Physical input, actual YouTube and mobile acceptance remain pending.
+
+Final overlay gate: `npm run check` passed — 431 tests in 41 files, lint, formatting, TypeScript and production build. Detector returned `[]`; git diff --check
+passed.
+
+## Follow hysteresis and automatic resumption — 2026-12-08
+
+- `npm run check`: passed lint, formatting, 446 tests across 42 files, typecheck and production build.
+- Added reading-zone boundary and long-fragment tests, plus manual-scroll transition coverage for quiet-time resumption, preserved enabled state, blocked
+  interaction, changed active fragment and explicit disabling. Existing resume-action and programmatic-scroll tests pass.
+- Impeccable detector returned no findings. Manual source review checked reuse, lifecycle cleanup, keyboard/pointer/touch input, retained localization and
+  absence of new settings or windows. The existing action reserves space while hidden; reading-zone geometry excludes video, sticky speaker and action strip.
+- Native Obsidian Desktop/Mobile, rendered screenshots, light/dark themes, narrow layouts, scrollbar and touch inertia calibration remain unverified: no
+  connected runtime/browser tool was available. The task is not marked fully accepted; 10/20/80/90 percent thresholds and 400 ms quiet time need host trials.
+
+### Follow playback positioning correction
+
+Source review after reported bottom-edge sticking found duplicate pinned-video height accounting and a skipped follow attempt that was never retried for the
+same active fragment. Reading bounds now share one geometry calculation. Playback moves a fragment reaching the lower 20% to the upper third, with trailing
+space allowing the final fragment to reach that position. Oversized fragments remain stable while spanning the reading area. An automatically resumed fragment
+keeps its position until the active fragment changes.
+
+`npm run check` passed: 452 tests in 42 files, lint, format, typecheck and production build. Regression tests cover the scroll target, long fragments, combined
+video/action/speaker occlusion and retrying the same active fragment. Manual simplification and UX source review performed; no new controls/settings. Native
+visual acceptance remains pending. The running Obsidian has no configured CDP listener; system screenshot capture failed with “could not create image from
+display”. No rendered Desktop/Mobile or theme/layout verification is claimed.
+
+### Follow spacing correction
+
+Removed the permanent action strip above the video and the artificial tail-space mechanism. The existing zero-height sticky action overlay does not contribute
+to document height; a hidden action is excluded from reading bounds. Near the document end, native scroll limits apply rather than adding blank space. The
+earlier reserved-strip and tail-space descriptions above are superseded by this correction. Rendered Obsidian Desktop/Mobile checks remain pending.
+
+### Transcript trailing block spacing
+
+Removed host bottom padding from the Studio content pane and trailing margins from the last chapter/chunk/rendered block. Interior paragraph spacing remains
+unchanged. Native visual verification is still pending; this CSS adjustment does not establish the cause or size of the user-observed gap at runtime.
+
+### Transcript leading spacing
+
+Removed the Studio pane's host top padding and the transcript title's top margin. The title rule uses `first-of-type` because the zero-height sticky speaker
+host may precede it. Interior heading and paragraph spacing is unchanged. Native visual checks remain pending.
+
+### Scroll past end — 50% of the reading container
+
+The earlier removal of artificial tail space is superseded by the explicit scroll-past-end feature request. A noninteractive CSS pseudo-element supplies half
+the container reading height, excluding pinned inline video and the sticky speaker. No source Markdown, settings, controls or timed fragments are added. Resize,
+display changes and sticky speaker layout update the CSS variable without assigning scroll position; unchanged dimensions do not rewrite it. Focused tests cover
+container/video resizing, hidden/unpinned video, Follow disabled/suspended, preserved scrollTop and playback reaching the last segment end. The source review
+checked separation from timing/projection, reuse of lifecycle cleanup and no extra dependencies. Native Desktop/Mobile and rendered light/dark/narrow
+screenshots remain unverified: no connected debug runtime or screenshot capture is available in this session. The 50% value is not visually calibrated; native
+scroll-range clamping still applies when resizing reduces the available range.
+
+Validation for scroll past end: `npm run check` passed lint, formatting, 454 tests in 42 files, typecheck and production build. Impeccable detector returned no
+findings.

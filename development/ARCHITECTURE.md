@@ -35,7 +35,10 @@ planning (ADR 0007).
 YouTube playback (ADR 0010) retains per-segment timing in paragraph projection. TranscriptView owns a lifecycle-managed VideoSession outside the rerendered
 transcript body; profile changes reuse the player, while note/video changes dispose it. The official IFrame API loads only after a text playback action. Pure
 media timing and URL validation live in `src/media/timing.ts`; player polling updates active DOM classes without rerendering Markdown. Manual transcript
-interaction pauses follow scrolling; Follow video resumes. Host compatibility verification is pending in TS-010.
+scrolling gates automatic movement until 400 ms of quiet. The enabled Follow preference and session-only suspension are independent: active-fragment geometry
+outside 10–90% suspends, and a completed manual return to 20–80% resumes without scrolling. Long fragments spanning the reading center remain readable.
+Selection and editable controls block automation; playback changes alone cannot resume suspension. Continue following explicitly reveals the active fragment.
+Host compatibility verification is pending in TS-010.
 
 VideoSession owns one YoutubePlayer, mounted inline or in a native VideoView created with public Workspace.openPopoutLeaf. Per-view placement lives in workspace
 state. Switching placement captures playback/audio state, disposes the old player, and starts a replacement in the chosen document. Generation checks reject
@@ -54,8 +57,12 @@ the slot. Save, matching Escape discard or view closure clears recovery; it is n
 
 TranscriptView owns floating icon controls in a narrow side gutter. A shared scroll viewport holds the embedded media and rendered body; CSS sticky implements
 Pin without moving the iframe. Follow/Highlight/Pin persist with per-view workspace state, independent of source. Inline editing gates scrolling without
-changing Follow. CSS centers the toolbar in the stable contentEl independently of the scroll viewport, with bounded height and internal scrolling. VideoSession
-reports automatic embedded restoration on popout closure or failed opening, preserving playback state and the view's Pin choice.
+changing Follow. CSS centers the toolbar in the stable contentEl independently of the scroll viewport, with bounded height and internal scrolling. A view-local
+transient reason distinguishes manual-scroll interruption from explicit Follow-off. A native resume action floats in a zero-height sticky host before the media
+host, positioned at the visible video edge and clamped inside the viewport. A lifecycle-managed ResizeObserver tracks media/viewport/button sizes; scroll
+updates the edge for unpinned video. Hiding the action precedes revealing the active segment; the final scroll position suppresses layout-generated scroll.
+Playback, highlighting and persisted state formats are unchanged. VideoSession reports automatic embedded restoration on popout closure or failed opening,
+preserving playback state and the view's Pin choice.
 
 The final Play/Pause action uses VideoSession and the official player playVideo/pauseVideo methods, with playback-state callbacks updating the toolbar. It adds
 no polling timer or separate playback state in TranscriptView. Playback segment transitions clear stale edit selection without changing an open editor.
@@ -197,3 +204,7 @@ The iOS YouTube adapter uses a [hosted HTTPS page](YOUTUBE-PLAYER.md) and privat
 YouTube a web Referer. The host adapter validates remote snapshots and the page validates playback commands. Desktop/Android keep the direct API path. The page
 is a separate static build, with no Obsidian runtime dependency or transcript data. Pages publication and initial playback were reported successful by the user;
 lifecycle and platform regression verification remain pending.
+
+Scroll past end is a UI-only `::after` block on the transcript body. Its CSS variable is half the scroll viewport's client height after subtracting pinned
+inline media and sticky speaker height. Existing resize/layout events and sticky speaker layout callbacks update it with an unchanged-value guard; they never
+assign scrollTop. It is independent of Follow and is absent from projection, timing, editing and source persistence.

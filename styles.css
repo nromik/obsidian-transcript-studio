@@ -271,8 +271,12 @@
 }
 /* A side gutter keeps the floating controls clear of text and YouTube controls. */
 .transcript-studio.view-content {
+  display: flex;
+  flex-direction: column;
   position: relative;
   padding-right: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 .transcript-studio .transcript-studio-viewport {
   flex: 1;
@@ -285,6 +289,23 @@
   min-width: 0;
   user-select: text;
   -webkit-user-select: text;
+}
+.transcript-studio .transcript-studio-body::after {
+  content: '';
+  display: block;
+  height: var(--ts-scroll-past-end, 0px);
+  overflow-anchor: none;
+  pointer-events: none;
+}
+.transcript-studio .transcript-studio-body > h2:first-of-type {
+  margin-top: 0;
+}
+/* Keep paragraph spacing between fragments, without a trailing gap after the transcript. */
+.transcript-studio .transcript-studio-body > :last-child,
+.transcript-studio .transcript-studio-body > details:last-child > .transcript-studio-chunk:last-child,
+.transcript-studio .transcript-studio-body > details:last-child > .transcript-studio-chunk:last-child > :last-child,
+.transcript-studio .transcript-studio-body > details:last-child > .transcript-studio-chunk:last-child > .transcript-studio-segment:last-child > :last-child {
+  margin-bottom: 0;
 }
 .transcript-studio .transcript-studio-media.is-pinned {
   position: sticky;
@@ -885,4 +906,27 @@
 }
 .transcript-studio .transcript-studio-draft-dismiss:hover {
   background: var(--background-modifier-hover);
+}
+
+
+.transcript-studio .transcript-studio-follow-overlay {
+  position: sticky;
+  top: var(--ts-follow-offset, 0px);
+  height: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.transcript-studio .transcript-studio-resume-follow {
+  flex: 0 1 auto;
+  max-width: calc(100% - 16px);
+  height: fit-content;
+  white-space: normal;
+  margin: 8px;
+  pointer-events: auto;
+  box-shadow: var(--shadow-s);
+}
+.transcript-studio .transcript-studio-resume-follow[hidden] {
+  display: none;
 }

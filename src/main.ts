@@ -1,3 +1,4 @@
+import { followScrollDelta, followZone, type FollowZone } from './media/follow';
 import { ReportModal, diagnosticLogs } from './support/report-modal';
 import { FEEDBACK_REPOSITORY } from './support/config';
 import { Diagnostics } from './diagnostics/diagnostics';
@@ -102,6 +103,11 @@ class TranscriptView extends ItemView {
   private mediaId: string | null = null;
   private mediaPath = '';
   private follow = true;
+  private followPausedByScroll = false;
+  private manualScrolling = false;
+  private pointerScrolling = false;
+  private followResumeTimer: ReturnType<typeof setTimeout> | null = null;
+  private followNotice: HTMLButtonElement | null = null;
 
   private active: HTMLElement | null = null;
   private timedElements: { startMs: number; endMs: number; element: HTMLElement }[] = [];
@@ -186,19 +192,62 @@ class TranscriptView extends ItemView {
       attr: { role: 'toolbar', 'aria-label': t('ui.transcriptPlayback') },
     });
     this.syncToolbar();
+    this.followNotice = this.contentEl.createEl('button', {
+      cls: 'transcript-studio-resume-follow',
+      text: t('ui.resumeFollowing'),
+      attr: { type: 'button' },
+    });
+    this.followNotice.hidden = true;
+    setTooltip(this.followNotice, t('ui.followPausedByScrolling'));
+    this.registerDomEvent(this.followNotice, 'click', () => {
+      this.setFollow(true);
+      this.syncToolbar();
+      this.app.workspace.requestSaveLayout();
+      this.viewport?.focus({ preventScroll: true });
+    });
     this.viewport = this.contentEl.createDiv({ cls: 'transcript-studio-viewport' });
+    this.viewport.tabIndex = -1;
+    const followOverlay = this.viewport.createDiv({ cls: 'transcript-studio-follow-overlay' });
+    followOverlay.append(this.followNotice);
     this.mediaHost = this.viewport.createDiv({ cls: 'transcript-studio-media' });
     this.mediaHost.hidden = true;
     this.applyVideoHeight();
+    const followResize = new ResizeObserver(() => {
+      this.positionFollowNotice();
+      this.updateScrollPastEnd();
+    });
+    followResize.observe(this.mediaHost);
+    followResize.observe(this.viewport);
+    followResize.observe(this.followNotice);
+    this.register(() => followResize.disconnect());
+    this.register(() => {
+      if (this.followResumeTimer !== null) clearTimeout(this.followResumeTimer);
+    });
+    this.registerDomEvent(this.viewport, 'pointerdown', () => {
+      this.pointerScrolling = true;
+      this.beginManualScroll();
+    });
+    this.registerDomEvent(this.contentEl.ownerDocument, 'pointerup', () => {
+      this.pointerScrolling = false;
+      if (this.manualScrolling) this.beginManualScroll();
+    });
+    this.registerDomEvent(this.contentEl.ownerDocument, 'pointercancel', () => {
+      this.pointerScrolling = false;
+      if (this.manualScrolling) this.beginManualScroll();
+    });
     this.body = this.viewport.createDiv({ cls: 'transcript-studio-body' });
-    this.registerDomEvent(this.viewport, 'wheel', () => this.pauseFollow(), { passive: true });
-    this.registerDomEvent(this.viewport, 'touchmove', () => this.pauseFollow(), { passive: true });
+    this.registerDomEvent(this.viewport, 'wheel', () => this.beginManualScroll(), {
+      passive: true,
+    });
+    this.registerDomEvent(this.viewport, 'touchmove', () => this.beginManualScroll(), {
+      passive: true,
+    });
     this.registerDomEvent(this.viewport, 'scroll', () => this.onTranscriptScroll(), {
       passive: true,
     });
     this.registerDomEvent(this.viewport, 'keydown', (event) => {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key))
-        this.pauseFollow();
+        this.beginManualScroll();
     });
   }
   override async onClose(): Promise<void> {
@@ -212,6 +261,8 @@ class TranscriptView extends ItemView {
     this.file = null;
     this.body = null;
     this.toolbar = null;
+    this.followNotice = null;
+    this.followPausedByScroll = false;
     this.viewport = null;
     this.segmentSources.clear();
     this.selected = null;
@@ -240,6 +291,7 @@ class TranscriptView extends ItemView {
   }
   override async setState(state: unknown, result: ViewStateResult): Promise<void> {
     await super.setState(state, result);
+    this.followPausedByScroll = false;
     if (state && typeof state === 'object') {
       if (
         'videoHeight' in state &&
@@ -291,12 +343,14 @@ class TranscriptView extends ItemView {
       this.lastTimeMs = state.playbackTimeMs;
     this.applyVideoHeight();
     if (this.videoHidden) this.media?.hide();
+    this.syncToolbar();
   }
   async show(file: TFile): Promise<void> {
     if (this.editing && this.editing.file !== file) {
       new Notice(t('edit.finishBeforeSwitchingNotes'));
       return;
     }
+    if (this.file !== file) this.followPausedByScroll = false;
     this.file = file;
     const revision = ++this.reads;
     const text = await this.app.vault.cachedRead(file);
@@ -1357,8 +1411,15 @@ class TranscriptView extends ItemView {
       }
     }
     if ((this.options.stickySpeakerHeader ?? true) && this.viewport)
-      mountStickySpeaker(component, body, this.viewport, speakerRuns, this.options, () =>
-        this.pinned && this.mediaHost && !this.mediaHost.hidden ? this.mediaHost.offsetHeight : 0,
+      mountStickySpeaker(
+        component,
+        body,
+        this.viewport,
+        speakerRuns,
+        this.options,
+        () =>
+          this.pinned && this.mediaHost && !this.mediaHost.hidden ? this.mediaHost.offsetHeight : 0,
+        () => this.updateScrollPastEnd(),
       );
     this.initializedFolds = true;
     if (this.viewport) this.viewport.scrollTop = scrollTop;
@@ -1433,6 +1494,7 @@ class TranscriptView extends ItemView {
   }
 
   private resetMedia(): void {
+    this.followPausedByScroll = false;
     if (this.media) this.removeChild(this.media);
     this.media = null;
     this.mediaId = null;
@@ -1446,6 +1508,8 @@ class TranscriptView extends ItemView {
 
   private applyVideoHeight(): void {
     this.mediaHost?.style.setProperty('--ts-video-height', `${this.videoHeight}px`);
+    this.positionFollowNotice();
+    this.updateScrollPastEnd();
   }
 
   private async setVideoHidden(hidden: boolean): Promise<void> {
@@ -1497,10 +1561,14 @@ class TranscriptView extends ItemView {
   private updateActive(timeMs: number): void {
     this.lastTimeMs = timeMs;
     const element = activeSegment(this.timedElements, timeMs)?.element ?? null;
-    if (element === this.active) return;
+    if (element === this.active) {
+      if (element && this.follow && !this.editing) this.revealActive(element);
+      return;
+    }
     this.active?.removeClass('is-active');
     this.active?.removeAttribute('aria-current');
     this.active = element;
+    this.resumedActive = null;
     // A prior playback click must not keep the edit target on an old segment.
     this.selected = null;
     this.syncToolbar();
@@ -1512,9 +1580,18 @@ class TranscriptView extends ItemView {
 
   private syncToolbar(): void {
     this.editing?.editor.updatePlayback(this.media?.playing ?? false);
+    const playing = this.media?.playing ?? false;
+    if (this.followNotice)
+      this.followNotice.hidden = !(
+        this.followPausedByScroll &&
+        this.follow &&
+        playing &&
+        this.mediaId &&
+        this.active &&
+        !this.editing
+      );
     const toolbar = this.toolbar;
     if (!toolbar) return;
-    const playing = this.media?.playing ?? false;
     const specs = [
       {
         group: 'playback',
@@ -1533,11 +1610,15 @@ class TranscriptView extends ItemView {
       {
         group: 'playback',
         icon: 'locate-fixed',
-        label: this.follow ? t('ui.stopFollowingVideo') : t('ui.followVideo'),
+        label:
+          this.follow && !this.followPausedByScroll
+            ? t('ui.stopFollowingVideo')
+            : this.followPausedByScroll
+              ? t('ui.resumeFollowing')
+              : t('ui.followVideo'),
         pressed: this.follow,
         run: () => {
-          this.follow = !this.follow;
-          if (this.follow && this.active && !this.editing) this.revealActive(this.active);
+          this.setFollow(this.followPausedByScroll || !this.follow);
         },
       },
       {
@@ -1548,25 +1629,6 @@ class TranscriptView extends ItemView {
         run: () => {
           this.highlight = !this.highlight;
           this.active?.toggleClass('is-active', this.highlight);
-        },
-      },
-      {
-        group: 'display',
-        icon: 'users',
-        label: this.options.speakers ? t('ui.hideSpeakers') : t('ui.showSpeakers'),
-        pressed: this.options.speakers,
-        run: () => this.setQuickDisplay({ speakers: !this.options.speakers }),
-      },
-      {
-        group: 'editing',
-        icon: 'pencil',
-        label: t('ui.editCurrentBlock'),
-        hint: t('ui.fOnAFocusedBlock'),
-        disabled: !(this.selected || this.active),
-        run: () => {
-          const element = this.selected ?? this.active;
-          const start = element ? this.segmentSources.get(element) : undefined;
-          if (element && start !== undefined) this.beginEditing(element, start);
         },
       },
       {
@@ -1597,6 +1659,13 @@ class TranscriptView extends ItemView {
       },
       {
         group: 'display',
+        icon: 'users',
+        label: this.options.speakers ? t('ui.hideSpeakers') : t('ui.showSpeakers'),
+        pressed: this.options.speakers,
+        run: () => this.setQuickDisplay({ speakers: !this.options.speakers }),
+      },
+      {
+        group: 'display',
         icon: 'timer',
         label: timestampsVisible(this.options) ? t('ui.hideTimestamps') : t('ui.showTimestamps'),
         pressed: timestampsVisible(this.options),
@@ -1608,6 +1677,18 @@ class TranscriptView extends ItemView {
         label: this.options.collapsed ? t('ui.expandAllSections') : t('ui.collapseAllSections'),
         pressed: this.options.collapsed,
         run: () => this.setQuickDisplay({ collapsed: !this.options.collapsed }),
+      },
+      {
+        group: 'editing',
+        icon: 'pencil',
+        label: t('ui.editCurrentBlock'),
+        hint: t('ui.fOnAFocusedBlock'),
+        disabled: !(this.selected || this.active),
+        run: () => {
+          const element = this.selected ?? this.active;
+          const start = element ? this.segmentSources.get(element) : undefined;
+          if (element && start !== undefined) this.beginEditing(element, start);
+        },
       },
     ];
     specs.forEach((action, index) => {
@@ -1637,6 +1718,8 @@ class TranscriptView extends ItemView {
       };
     });
     this.mediaHost?.toggleClass('is-pinned', this.pinned);
+    this.positionFollowNotice();
+    this.updateScrollPastEnd();
   }
 
   private setQuickDisplay(patch: Partial<DisplaySettings>): void {
@@ -1645,36 +1728,162 @@ class TranscriptView extends ItemView {
     this.applyDisplaySettings();
   }
 
-  private pauseFollow(): void {
-    if (this.editing) return;
-    this.follow = false;
-    this.expectedScrollTop = null;
-    this.syncToolbar();
-    this.app.workspace.requestSaveLayout();
+  private updateScrollPastEnd(): void {
+    const viewport = this.viewport;
+    if (!viewport || !this.body) return;
+    const videoHeight =
+      this.pinned && this.videoLocation === 'inline' && this.mediaHost && !this.mediaHost.hidden
+        ? this.mediaHost.offsetHeight
+        : 0;
+    const speakerHeight =
+      Number.parseFloat(viewport.style.getPropertyValue('--ts-sticky-speaker-height')) || 0;
+    const space = `${Math.max(0, viewport.clientHeight - videoHeight - speakerHeight) / 2}px`;
+    if (viewport.style.getPropertyValue('--ts-scroll-past-end') !== space)
+      viewport.style.setProperty('--ts-scroll-past-end', space);
   }
 
+  private positionFollowNotice(): void {
+    const viewport = this.viewport;
+    const notice = this.followNotice;
+    if (!viewport || !notice || notice.hidden) return;
+    const video = this.mediaHost;
+    let videoEdge = 0;
+    if (this.videoLocation === 'inline' && video && !video.hidden)
+      videoEdge = this.pinned
+        ? video.offsetHeight
+        : video.getBoundingClientRect().bottom -
+          viewport.getBoundingClientRect().top -
+          viewport.clientTop;
+    const limit = Math.max(0, viewport.clientHeight - notice.offsetHeight - 16);
+    viewport.style.setProperty(
+      '--ts-follow-offset',
+      `${Math.max(0, Math.min(videoEdge, limit))}px`,
+    );
+  }
+
+  private setFollow(enabled: boolean): void {
+    this.manualScrolling = false;
+    if (this.followResumeTimer !== null) clearTimeout(this.followResumeTimer);
+    this.followResumeTimer = null;
+    this.resumedActive = null;
+    this.follow = enabled;
+    this.followPausedByScroll = false;
+    this.expectedScrollTop = null;
+    if (this.followNotice) this.followNotice.hidden = true;
+    if (enabled && this.active && !this.editing) this.revealActive(this.active);
+    if (enabled && this.viewport) this.expectedScrollTop = this.viewport.scrollTop;
+  }
+
+  private pauseFollow(): void {
+    if (this.editing || !this.follow) return;
+    this.followPausedByScroll = true;
+    this.expectedScrollTop = null;
+    this.syncToolbar();
+  }
+
+  private followBlocked(): boolean {
+    const document = this.contentEl?.ownerDocument;
+    const selection = document?.getSelection();
+    return (
+      !!this.editing ||
+      !!(
+        selection &&
+        !selection.isCollapsed &&
+        selection.anchorNode &&
+        this.contentEl.contains(selection.anchorNode)
+      ) ||
+      !!this.viewport?.querySelector('textarea, input, [contenteditable="true"]')
+    );
+  }
+
+  private readingBounds(): { top: number; bottom: number } | null {
+    const viewport = this.viewport;
+    if (!viewport) return null;
+    const bounds = viewport.getBoundingClientRect();
+    const video = this.mediaHost;
+    const videoBottom =
+      this.videoLocation === 'inline' && video && !video.hidden
+        ? video.getBoundingClientRect().bottom
+        : bounds.top;
+    const stripBottom =
+      this.followNotice && !this.followNotice.hidden
+        ? this.followNotice.getBoundingClientRect().bottom
+        : bounds.top;
+    const speakerHeight =
+      Number.parseFloat(viewport.style.getPropertyValue('--ts-sticky-speaker-height')) || 0;
+    return {
+      top: Math.max(bounds.top, videoBottom, stripBottom) + speakerHeight,
+      bottom: bounds.bottom,
+    };
+  }
+
+  private activeFollowZone(): FollowZone {
+    const bounds = this.readingBounds();
+    if (!bounds || !this.active) return 'hold';
+    const rect = this.active.getBoundingClientRect();
+    return followZone(rect.top, rect.bottom, bounds.top, bounds.bottom);
+  }
+
+  private beginManualScroll(): void {
+    this.manualScrolling = true;
+    this.expectedScrollTop = null;
+    if (this.followResumeTimer !== null) clearTimeout(this.followResumeTimer);
+    this.followResumeTimer = setTimeout(() => {
+      this.followResumeTimer = null;
+      if (this.pointerScrolling) return;
+      this.manualScrolling = false;
+      // Only a completed manual scroll may restore follow; playback ticks never do.
+      if (
+        this.follow &&
+        this.followPausedByScroll &&
+        !this.followBlocked() &&
+        this.manualReturnToCenter === this.active &&
+        this.activeFollowZone() === 'center'
+      ) {
+        this.followPausedByScroll = false;
+        this.resumedActive = this.active;
+        this.syncToolbar();
+      }
+      this.manualReturnToCenter = null;
+    }, 400);
+  }
+
+  private manualReturnToCenter: HTMLElement | null = null;
+  private resumedActive: HTMLElement | null = null;
+
   private onTranscriptScroll(): void {
+    this.positionFollowNotice();
+    this.updateScrollPastEnd();
     if (
       this.expectedScrollTop !== null &&
       Math.abs((this.viewport?.scrollTop ?? 0) - this.expectedScrollTop) < 2
     )
       return;
-    this.pauseFollow();
+    if (!this.manualScrolling && !this.pointerScrolling) return;
+    this.beginManualScroll();
+    const zone = this.activeFollowZone();
+    this.manualReturnToCenter = zone === 'center' ? this.active : null;
+    if (zone === 'outside') this.pauseFollow();
   }
 
   private revealActive(element: HTMLElement): void {
+    if (
+      this.manualScrolling ||
+      this.followPausedByScroll ||
+      this.resumedActive === element ||
+      this.followBlocked()
+    )
+      return;
     const details = element.closest('details');
     if (details) details.open = true;
     const body = this.viewport;
     if (!body) return;
     const rect = element.getBoundingClientRect();
-    const viewport = body.getBoundingClientRect();
-    const top =
-      viewport.top +
-      (this.pinned && this.mediaHost && !this.mediaHost.hidden ? this.mediaHost.offsetHeight : 0) +
-      (Number.parseFloat(body.style.getPropertyValue('--ts-sticky-speaker-height')) || 0);
-    if (rect.top < top + 16 || rect.bottom > viewport.bottom - 16) {
-      body.scrollTop += rect.top - top - (viewport.bottom - top) / 3;
+    const bounds = this.readingBounds();
+    if (!bounds) return;
+    const delta = followScrollDelta(rect.top, rect.bottom, bounds.top, bounds.bottom);
+    if (delta !== 0) {
+      body.scrollTop += delta;
       this.expectedScrollTop = body.scrollTop;
     }
   }
