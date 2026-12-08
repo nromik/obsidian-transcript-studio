@@ -28,6 +28,11 @@ earlier local validation used Node 25.8.1/npm 11.11.0. These are historical resu
 
 2026-12-03: user confirmed Check installation (host version unspecified) and completion of TS-002/003. This does not establish every listed host criterion.
 
+### Video status spacing
+
+Empty inline video status paragraphs no longer reserve space above the player. Loading, playback hints and errors keep their text with no top margin and the
+standard small gap below. Playback and status transitions are unchanged. Rendered light/dark and Desktop/Mobile verification remains pending.
+
 ### Header toolbar reorganization
 
 The Studio header groups Chapters navigation, paired view / Markdown, Import / Export and Display settings with the same 8 px additional spacing between groups.
