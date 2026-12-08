@@ -1,0 +1,20 @@
+development/VERIFICATION.md
+  s_f10cd72b8d467e::t_bfe48ffb53ddac 31-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "81d6396c69b52b008fd0bd42d47e9f4af518b73e",
+  "prompts": {},
+  "sessions": {
+    "s_f10cd72b8d467e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25773-b998-7b12-9629-99c2996d8bbf",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": null,
+      "billing_source": "subscription"
+    }
+  }
+}
