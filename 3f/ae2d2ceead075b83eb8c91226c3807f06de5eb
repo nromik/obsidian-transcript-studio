@@ -1,0 +1,59 @@
+development/VERIFICATION.md
+  s_f10cd72b8d467e::t_007b2c63e23efc 39-40
+  s_f10cd72b8d467e::t_f16b5e1c09bbeb 31-32,37-38,41-44
+  s_f10cd72b8d467e::t_5db319c973d3bb 33-36
+src/views/header-actions.ts
+  s_f10cd72b8d467e::t_f05766fcdea274 9,36,40-43,74,90
+tests/header-actions.test.ts
+  s_f10cd72b8d467e::t_491cef6d0b4845 71,80,88,104,110,116
+src/i18n/locales/ru.ts
+  s_f10cd72b8d467e::t_007b2c63e23efc 4-5
+src/main.ts
+  s_f10cd72b8d467e::t_26b0ba91d83dee 144,168-169,196,2126,2148-2149,2151-2152
+  s_f10cd72b8d467e::t_43525f9c7359a5 175-176,187-192,2154
+  s_f10cd72b8d467e::t_007b2c63e23efc 170-174,2007-2014,2150,2153
+development/UX-UI-REVIEW.ru.md
+  s_c175e217459842::t_bd927c067cc43b 23-47,73-75,77-79,89-91,101-103,105-106,108-110,124-126,128-130,132-133,146-147,149-150,160-161,171-173,175-176,186-187,197-198,200-201,211-213,215-216,226-228,237-238,248-249,251-252,254-255,257-258,260-261,271-272,282-283
+  s_c175e217459842::t_d2a94830992f32 392-398
+  s_c175e217459842::t_9e83760ce3c29e 1-22,48-72,76,80-88,92-100,104,107,111-123,127,131,134-145,148,151-159,162-170,174,177-185,188-196,199,202-210,214,217-225,229-236,239-247,250,253,256,259,262-270,273-281,284-391
+styles.css
+  s_f10cd72b8d467e::t_bfe48ffb53ddac 205-210
+tests/view-opening.test.ts
+  s_f10cd72b8d467e::t_007b2c63e23efc 814,880,894,896,899-900
+  s_f10cd72b8d467e::t_37e79b27983fa1 763-779,785-813,815,824-828
+  s_f10cd72b8d467e::t_5db319c973d3bb 780-784,816-823,848,886-891
+src/i18n/locales/en.ts
+  s_f10cd72b8d467e::t_007b2c63e23efc 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "3fae2d2ceead075b83eb8c91226c3807f06de5eb",
+  "prompts": {},
+  "sessions": {
+    "s_c175e217459842": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a251ee-8b7c-7983-a21a-0f7dc89b1d5b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "billing_source": "subscription"
+    },
+    "s_f10cd72b8d467e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25773-b998-7b12-9629-99c2996d8bbf",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": null,
+      "token_usage": {
+        "input_tokens": 7033,
+        "output_tokens": 893,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 495744
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
