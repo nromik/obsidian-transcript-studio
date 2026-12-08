@@ -798,3 +798,91 @@
   flex-wrap: wrap;
   min-width: 0;
 }
+
+.transcript-studio summary .transcript-studio-chapter-play {
+  display: inline;
+  height: auto;
+  padding: 2px 4px;
+  font: inherit;
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.transcript-studio summary .transcript-studio-chapter-play:hover {
+  background: var(--background-modifier-hover);
+  text-decoration: underline;
+}
+.transcript-studio summary .transcript-studio-chapter-play:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+
+.transcript-studio-display-settings .setting-item.ts-display-scope-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+.transcript-studio-display-settings .ts-display-scope-toggle .setting-item-info {
+  display: contents;
+}
+.transcript-studio-display-settings .ts-display-scope-toggle .setting-item-name {
+  grid-column: 1;
+  grid-row: 1;
+}
+.transcript-studio-display-settings .ts-display-scope-toggle .setting-item-control {
+  grid-column: 2;
+  grid-row: 1;
+}
+.transcript-studio-display-settings .ts-display-scope-toggle .setting-item-description {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.transcript-studio .transcript-studio-export-path-error {
+  color: var(--text-error);
+  overflow-wrap: anywhere;
+}
+
+.transcript-studio .transcript-studio-draft-recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-4-2) var(--size-4-4);
+  margin-bottom: var(--size-4-3);
+  min-width: 0;
+}
+.transcript-studio .transcript-studio-draft-recovery > p {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+.transcript-studio .transcript-studio-draft-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--size-4-2);
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+.transcript-studio .transcript-studio-draft-actions button {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--input-height);
+  white-space: normal;
+}
+.transcript-studio .transcript-studio-draft-actions .transcript-studio-draft-dismiss {
+  flex: 0 0 auto;
+  padding: 4px;
+  width: 30px;
+  min-height: 30px;
+  box-shadow: none;
+  background: transparent;
+}
+.transcript-studio .transcript-studio-draft-dismiss:hover {
+  background: var(--background-modifier-hover);
+}

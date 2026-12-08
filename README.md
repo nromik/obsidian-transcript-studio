@@ -118,6 +118,16 @@ Note: Manual installations require manual updates. To update the plugin, replace
 
 Media is optional: reading, organizing and editing work without a recording. Playback currently supports YouTube; local-file playback is not offered.
 
+### Everyday controls
+
+With YouTube media, click a chapter timestamp to play from its start. The disclosure marker folds immediately; title clicks fold, and double-click/F2 renames.
+Display settings use **Only this tab** for local changes; with it off, changes affect views inheriting global settings. Side-toolbar display controls stay
+local.
+
+Cancel keeps the last changed inline edit in the current tab's memory. Reopen the same fragment on unchanged source and choose **Restore** to recover it, then
+Save to write it. The suggestion's × only hides the offer. Escape retains its discard confirmation. Closing the tab or reloading clears recovery. Export reports
+clipboard success/failure, creation progress and destination errors without overwriting existing files or changing the source.
+
 ## Transcript format
 
 Transcript Studio uses Markdown as its underlying document format:

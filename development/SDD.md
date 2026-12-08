@@ -17,15 +17,19 @@ player page); explicitly consented reporting opens GitHub in the browser. No aut
 - Reading, Transcript, Outline and Chapters profiles control grouping, timestamps, speakers and folding. Custom profiles persist locally. Global defaults and
   per-view overrides remain separate; quick controls change only the current view. Source content never changes through display options.
 - Inline editing changes only segment text, with explicit Save/Cancel, F2, Cmd/Ctrl+Enter and Escape. Double-click/tap editing preserves single-click playback,
-  links and selection. Blur does not save. Stale saves retain the draft. Speaker rename targets an explicit marker or all matching markers, never ordinary
-  headings.
+  links and selection. Blur does not save. Stale saves retain the draft. Cancel retains the last changed inline edit in view-local memory; reopening the same
+  target against the exact same source offers explicit Restore / dismiss suggestion. Escape retains its dirty-text discard confirmation. Closing the view or
+  plugin reload clears recovery; a later changed Cancel replaces it. Dismissing the suggestion only hides it until the next opening. Recovery never writes or
+  persists source. Speaker rename targets an explicit marker or all matching markers, never ordinary headings.
 - YouTube text click seeks continuously from segment start even with hidden timestamps. Active highlighting and follow are independent; manual interaction
   suspends following until resumed. One session owns inline or native-popout playback. Height/visibility are per-view; hidden video is disposed and restored
   paused.
 - Explicit and automatic Studio opening switch the current native leaf. Explicit side actions create native splits. Native Markdown is saved before replacement;
   open inline drafts veto switching. Returning to Studio does not autoplay. Full workspace recovery and synchronization are incomplete.
 - MD/TXT/JSON, YouTube chapters and Media Extended exports share preview/output formatting and create-only destination guards. The dialog uses a saved snapshot;
-  TXT still retains Markdown syntax. Invalid YouTube output carries diagnostics and is not claimed publication-ready. Export never writes source.
+  TXT still retains Markdown syntax. Invalid YouTube output carries diagnostics and is not claimed publication-ready. Export never writes source. Copy reports
+  success/failure separately from format diagnostics. Create shows a disabled Creating state; destination fields are locked during creation, and path/write
+  errors appear next to them with the preview and input values retained.
 - Local diagnostics retain bounded sanitized events. Reports support offline copy/new-note export and separately consented GitHub browser handoff.
 - English and Russian ship offline with a global language preference and English fallback. Mounted labels and commands have refresh limitations.
 
@@ -60,9 +64,11 @@ Layout, Timestamps, Speakers and Playback; complex controls stack at narrow widt
 
 ## Chapter and speaker interaction
 
-Chapter click, including timestamp, toggles folding after double-click discrimination; Enter/Space also folds. Double-click/tap or F2 edits only the title
-through existing guarded editing, preserving timestamp spelling, closing heading markers and line endings. Missing/duplicate/stale chapters block writes; legacy
-YAML headings route to Chapters. Heading clicks do not seek media.
+Chapter disclosure-marker clicks toggle folding immediately; title clicks toggle after double-click discrimination. Enter/Space on the summary also folds. With
+valid YouTube media, the visible chapter timestamp is a separate button that starts playback at the chapter start without folding. Without media it stays a
+plain label. Double-click/tap on the title or F2 on the summary edits only the title through existing guarded editing, preserving timestamp spelling, closing
+heading markers and line endings. Missing/duplicate/stale chapters block writes; legacy YAML headings route to Chapters. Only the explicit timestamp playback
+button seeks media; title and disclosure clicks do not.
 
 Explicit standalone speaker markers alone assign identity across chapter boundaries. Studio renders Minimal/Icon/Label/Avatar/Divider styles with global and
 per-view appearance settings. Names and bold names default on; Show speaker name hides the complete presentation, retaining values. The speaker preview starts
@@ -80,5 +86,13 @@ Follow reserves header height. Native editor decoration, document-scoped appeara
 
 TS-018 targets a fixed transient block selection: playing media finishes the block; paused media remains paused. Replay/temporary Loop use reliable segment ends
 and the existing session/timer; unknown ends disable fragment controls. Closing clears loop/bounds; originally paused sessions return to their initial position,
-originally playing sessions continue at the completed boundary after replay. Save errors retain text, Escape protects dirty text, and the textarea grows/shrinks
-with content and panel width. Implementation exists, but the full transition/race/host acceptance remains open.
+originally playing sessions continue at the completed boundary after replay. Save errors retain text, Escape confirms discarding dirty text, Cancel offers
+session-local last-edit recovery, and the textarea grows/shrinks with content and panel width. Implementation exists, but the full transition/race/host
+acceptance remains open.
+
+## Display scope selector
+
+Display settings start with a native Only this tab toggle and a short immediate-application explanation in the same scroll area as the settings. There is no
+separate scope panel or nested scope scrollbar. The toggle remains mounted when settings rerender. Global changes affect views inheriting the changed fields;
+retained local overrides are preserved. Switching scope retains inactive overrides and does not copy them into global settings. The side toolbar continues to
+change only the current view.

@@ -44,3 +44,12 @@ relevant main changes and supports manual dispatch; full iOS support still requi
 
 On 2026-12-07 the user chose to remove experimental native Embed and its standalone PoC. Keep the hosted bridge as the iOS playback path, avoiding two
 implementations and a user-facing experimental mode. Obsolete saved mode values are ignored; transcript files are unaffected.
+
+## Accidental inline Cancel recovery (2026-12-08)
+
+F18 user decision: Escape keeps the existing yes/no discard confirmation for dirty text. Cancel closes without a popup and retains only the last changed inline
+edit in the current view's memory. Reopening the exact file/source/target offers Restore and a dismiss icon; dismissing only hides the offer until next opening,
+preserving recovery; no automatic restoration or source write. This applies to segment text, chapter titles and speaker markers through the shared inline
+editor. A later changed Cancel replaces the slot; successful Save, explicit discard, view closure or reload clears it. Source changes prevent offering an old
+draft against shifted or unrelated anchors. No drafts enter plugin settings, workspace serialization, Markdown or disk. This extends ADR 0011 for accidental
+cancellation only; forced-close and restart recovery remain unresolved.

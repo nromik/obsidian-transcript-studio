@@ -48,7 +48,9 @@ scrolling. `src/views/segment-actions.ts` separates delayed single-click playbac
 
 `src/source-write.ts` now centralizes chapter/text source writes and open-buffer checks. Text edits use a minimal native editor transaction plus public save
 when a clean Markdown editor is open, otherwise guarded Vault.process. The plugin checks captured revision/path/session and keeps one guarded text undo record.
-No draft, duplicate transcript or review metadata is persisted.
+No draft, duplicate transcript or review metadata is persisted. Each TranscriptView keeps one canceled inline edit in memory, keyed by file identity, exact
+source snapshot and edit target. Cancel replaces the slot only for changed text; reopening offers explicit restoration. Dismiss hides the offer without clearing
+the slot. Save, matching Escape discard or view closure clears recovery; it is never serialized to workspace/plugin data.
 
 TranscriptView owns floating icon controls in a narrow side gutter. A shared scroll viewport holds the embedded media and rendered body; CSS sticky implements
 Pin without moving the iframe. Follow/Highlight/Pin persist with per-view workspace state, independent of source. Inline editing gates scrolling without

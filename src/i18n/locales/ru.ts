@@ -199,6 +199,12 @@ export const ru = {
     'Экспорт использует сохранённый снимок на момент открытия диалога. Источник не изменяется. TXT сохраняет синтаксис Markdown в тексте.',
   'export.exportModal.exportPreview': 'Предпросмотр экспорта',
   'export.exportModal.copy': 'Копировать',
+  'export.exportModal.copied': 'Скопировано.',
+  'export.exportModal.copyFailed':
+    'Не удалось скопировать. Повторите попытку или создайте файл экспорта.',
+  'export.exportModal.creating': 'Создание…',
+  'export.exportModal.createFailed':
+    'Не удалось создать экспорт. Проверьте папку, имя файла и права записи, затем повторите попытку.',
   'export.exportModal.createExportFile': 'Создать файл экспорта',
   'export.exportModal.destinationAlreadyExistsChooseAnotherFilename':
     'Файл уже существует. Выберите другое имя.',
@@ -210,6 +216,10 @@ export const ru = {
   'ui.transcriptStudio': 'Transcript Studio',
   'ui.displaySettingsLocalOverrideActive': 'Настройки отображения — действуют локальные настройки',
   'ui.confirm': 'Подтвердить',
+  'ui.scopeThisTab': 'Только для этой вкладки',
+  'ui.scopeThisTabDescription': 'Изменения сразу применяются только к этой вкладке.',
+  'ui.scopeGlobalDescription':
+    'Изменения общих настроек сразу влияют на использующие их вкладки. Локальные переопределения сохраняются.',
   'ui.overrideForThisView': 'Переопределить для этого вида',
   'ui.settingsApplyToThisViewOnly': 'Настройки применяются только к этому виду.',
   'ui.usingGlobalSettings': 'Используются глобальные настройки.',
@@ -325,6 +335,7 @@ export const ru = {
   'ui.contents': 'Содержание',
   'ui.clickToCollapseOrExpandDoubleClick':
     'Щелчок — свернуть или развернуть; двойной щелчок — переименовать (F2)',
+  'ui.playChapter': 'Воспроизвести главу «{title}» с {time}',
   'ui.renameSpeaker': 'Переименовать говорящего',
   'ui.changeSpeakerColor': 'Изменить цвет говорящего',
   'ui.clickToPlayDoubleClickToEdit': 'Щелчок — воспроизвести; двойной щелчок — редактировать (F2)',
@@ -392,6 +403,11 @@ export const ru = {
   'proofreading.inlineEditor.discardUnsavedChanges': 'Отменить несохранённые изменения?',
   'proofreading.inlineEditor.pauseFragment': 'Приостановить фрагмент',
   'proofreading.inlineEditor.playFragment': 'Воспроизвести фрагмент',
+  'proofreading.inlineEditor.canceledTextAvailable': 'Есть отменённая правка.',
+  'proofreading.inlineEditor.restoreCanceledText': 'Восстановить',
+  'proofreading.inlineEditor.dismissRecovery': 'Скрыть подсказку о черновике',
+  'proofreading.inlineEditor.cancelRecoveryHint':
+    'Последнюю отменённую правку можно восстановить в этой вкладке, пока исходник не изменён. Закрытие вкладки или перезагрузка удаляет её.',
   'proofreading.inlineEditor.saving': 'Сохранение…',
   'proofreading.segmentEdit.segmentChangedReopenTheEditor':
     'Сегмент изменился. Откройте редактор заново.',

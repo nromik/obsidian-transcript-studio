@@ -2,10 +2,12 @@ import type { Diagnostics } from '../diagnostics/diagnostics';
 import { t } from '../i18n';
 import { enableModalMovement, enableExportSplit } from '../views/modal-layout';
 import { Modal, Notice, parseYaml, Setting } from 'obsidian';
-import type { App, TFile } from 'obsidian';
+import type { App, TFile, ButtonComponent, TextComponent } from 'obsidian';
 import { parseTranscript } from '../transcript/parser';
 import { DEFAULT_EXPORT, exportPath, exportTranscript } from './engine';
 import type { ExportFormat, ExportOptions, ExportResult } from './engine';
+
+let nextPathStatusId = 0;
 
 export class ExportModal extends Modal {
   private options: ExportOptions = { ...DEFAULT_EXPORT };
@@ -16,6 +18,9 @@ export class ExportModal extends Modal {
   private name: string;
   private closed = false;
   private saving = false;
+  private createButton: ButtonComponent | null = null;
+  private pathStatus: HTMLElement | null = null;
+  private pathControls: TextComponent[] = [];
   private disposeMovement: (() => void) | null = null;
   private disposeSplit: (() => void) | null = null;
   constructor(
@@ -98,16 +103,29 @@ export class ExportModal extends Modal {
           update();
         }),
       );
-    new Setting(root).setName(t('export.exportModal.exportDirectory')).addText((control) =>
+    new Setting(root).setName(t('export.exportModal.exportDirectory')).addText((control) => {
+      this.pathControls.push(control);
       control.setValue(this.directory).onChange((value) => {
         this.directory = value;
-      }),
-    );
-    new Setting(root).setName(t('export.exportModal.filenameWithoutExtension')).addText((control) =>
-      control.setValue(this.name).onChange((value) => {
-        this.name = value;
-      }),
-    );
+        this.showPathError('');
+      });
+    });
+    new Setting(root)
+      .setName(t('export.exportModal.filenameWithoutExtension'))
+      .addText((control) => {
+        this.pathControls.push(control);
+        control.setValue(this.name).onChange((value) => {
+          this.name = value;
+          this.showPathError('');
+        });
+      });
+    const pathStatusId = `ts-export-path-status-${++nextPathStatusId}`;
+    this.pathStatus = root.createEl('p', {
+      cls: 'transcript-studio-export-path-error',
+      attr: { role: 'status', id: pathStatusId },
+    });
+    for (const control of this.pathControls)
+      control.inputEl.setAttribute('aria-describedby', pathStatusId);
     root.createEl('p', {
       text: t('export.exportModal.exportsUseTheSavedSnapshotLoadedWhen'),
     });
@@ -116,7 +134,10 @@ export class ExportModal extends Modal {
       cls: 'transcript-studio-export-preview',
       attr: { 'aria-label': t('export.exportModal.exportPreview'), rows: '14', readonly: '' },
     });
+    const copyStatus = output.createEl('p', { attr: { role: 'status' } });
     const update = (): void => {
+      copyStatus.setText('');
+      this.showPathError('');
       try {
         this.result = exportTranscript(this.source, this.options, this.metadata);
         preview.value = this.result.text;
@@ -129,40 +150,83 @@ export class ExportModal extends Modal {
       }
     };
     new Setting(output)
-      .addButton((button) =>
-        button.setButtonText(t('export.exportModal.copy')).onClick(() => {
-          if (this.result)
-            void navigator.clipboard
-              .writeText(this.result.text)
-              .catch((error: unknown) => this.diagnostics?.report(error, 'view'));
-        }),
-      )
-      .addButton((button) =>
-        button.setButtonText(t('export.exportModal.createExportFile')).onClick(() => {
-          void this.save().catch((error: unknown) => this.diagnostics?.report(error, 'view'));
-        }),
-      );
+      .addButton((button) => {
+        let copying = false;
+        button.setButtonText(t('export.exportModal.copy')).onClick(async () => {
+          const text = this.result?.text;
+          if (text === undefined || this.closed || copying) return;
+          copying = true;
+          button.setDisabled(true);
+          copyStatus.setText('');
+          try {
+            await navigator.clipboard.writeText(text);
+            if (!this.closed && this.result?.text === text)
+              copyStatus.setText(t('export.exportModal.copied'));
+          } catch (error) {
+            if (!this.closed) copyStatus.setText(t('export.exportModal.copyFailed'));
+            this.diagnostics?.report(error, 'view');
+          } finally {
+            copying = false;
+            if (!this.closed) button.setDisabled(false);
+          }
+        });
+      })
+      .addButton((button) => {
+        this.createButton = button;
+        button.setButtonText(t('export.exportModal.createExportFile')).onClick(() => this.save());
+      });
     update();
+  }
+  private showPathError(message: string): void {
+    this.pathStatus?.setText(message);
+    for (const control of this.pathControls)
+      control.inputEl.setAttribute('aria-invalid', String(message !== ''));
+  }
+  private setSaving(saving: boolean): void {
+    this.saving = saving;
+    if (this.closed) return;
+    this.createButton
+      ?.setDisabled(saving)
+      .setButtonText(
+        t(saving ? 'export.exportModal.creating' : 'export.exportModal.createExportFile'),
+      );
+    for (const control of this.pathControls) control.setDisabled(saving);
   }
   private async save(): Promise<void> {
     if (!this.result || this.closed || this.saving) return;
-    this.saving = true;
     const result = this.result;
+    const directory = this.directory;
+    let path: string;
     try {
-      const path = exportPath(this.directory, this.name, result.extension);
-      if (path === this.file.path || this.app.vault.getAbstractFileByPath(path))
-        throw new Error(t('export.exportModal.destinationAlreadyExistsChooseAnotherFilename'));
-      const parts = this.directory.split('/');
+      path = exportPath(directory, this.name, result.extension);
+    } catch (error) {
+      this.showPathError(
+        error instanceof Error ? error.message : t('export.exportModal.createFailed'),
+      );
+      return;
+    }
+    this.showPathError('');
+    this.setSaving(true);
+    try {
+      if (path === this.file.path || this.app.vault.getAbstractFileByPath(path)) {
+        this.showPathError(t('export.exportModal.destinationAlreadyExistsChooseAnotherFilename'));
+        return;
+      }
+      const parts = directory.split('/');
       for (let i = 1; i <= parts.length; i++) {
+        if (this.closed) return;
         const folder = parts.slice(0, i).join('/');
         if (!this.app.vault.getAbstractFileByPath(folder))
           await this.app.vault.createFolder(folder);
       }
       if (this.closed) return;
       await this.app.vault.create(path, result.text);
-      new Notice(t('export.exportModal.exportCreated', { path: path }));
+      if (!this.closed) new Notice(t('export.exportModal.exportCreated', { path }));
+    } catch (error) {
+      if (!this.closed) this.showPathError(t('export.exportModal.createFailed'));
+      this.diagnostics?.report(error, 'view');
     } finally {
-      this.saving = false;
+      this.setSaving(false);
     }
   }
   override onClose(): void {
@@ -172,5 +236,8 @@ export class ExportModal extends Modal {
     this.disposeMovement?.();
     this.disposeMovement = null;
     this.contentEl.empty();
+    this.createButton = null;
+    this.pathStatus = null;
+    this.pathControls = [];
   }
 }

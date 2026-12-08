@@ -181,3 +181,123 @@ production build. `npm run build:player` and `git diff --check` passed. Four tes
 implementation; Bridge routing, error/retry and lifecycle tests remain. Manual Simplify review removed the native experiment, settings/context plumbing and
 redundant bridge state/timer code while retaining protocol validation, legacy compatibility and recovery. No new windows, dialogs or dependencies. No native
 Simplify tool was used. Physical iPhone and Desktop/Android host smoke and deployment were not run.
+
+## Chapter actions F01/F02 — 2026-12-07
+
+Chapter timestamps with valid YouTube media now have a separate, localized playback button; its click does not fold the chapter or open rename.
+Disclosure-marker clicks fold immediately. Title clicks keep delayed folding and double-click/tap rename; summary Enter/Space and F2 remain available. No
+source-writing behavior or window/dialog was added. Existing chapter-title write guards remain unchanged.
+
+Focused event tests cover immediate disclosure, exclusion of embedded controls and disclosure double-click from rename, keyboard folding/F2, alongside existing
+delayed-title/double-tap/selection/disposal coverage. `impeccable detect --json src/main.ts` returned `[]` (not visual acceptance).
+
+Native smoke attempted in the demo vault after confirming no inline draft. Temporary main.js/styles.css replacement was backed up. The CLI plugin reload hung;
+it was stopped and original installed files restored. No note content was edited. Current-build screenshots, real playback, light/dark rendering, 320 px
+layouts, touch and screen-reader semantics remain **pending**. This slice is not fully visually verified.
+
+Final automated gate: `npm run check` passed (exit 0): ESLint, formatting, 411 tests in 40 files, TypeScript and production build.
+
+## Display scope F13 — 2026-12-07
+
+The display dialog replaces the override toggle with an explicit native dropdown (Only this tab / Global settings). Its scope explanation describes immediate
+application and global inheritance. The scope control stays mounted outside the scrolling/rerendered settings body. Retained overrides and existing saveSetting
+boundaries are unchanged; quick side actions remain per-view. No new window/dialog or source write is introduced.
+
+`npm run check` passed with 411 tests in 40 files, lint, formatting, TypeScript and production build, including the final scope flex-shrink adjustment. The
+focused existing display override tests cover inheritance and retained inactive values; no new storage behavior was added. Native demo-vault CLI reload
+succeeded, but calling openDisplaySettings did not expose a mounted modal in DOM or screenshots. Captured workspace screenshots were inspected and do not
+establish this dialog's visual correctness. Light/dark, narrow/short, keyboard interaction, dropdown focus retention, move/resize and scrolling acceptance
+remain pending. Test files installed for the attempt were backed up and restored; no transcript content was edited.
+
+### F13 feedback correction — native toggle
+
+The separate scope panel/dropdown was rejected in user feedback. Replaced with a native Only this tab toggle as the first setting in the shared scroll area,
+without a scope frame or nested scrollbar. Its description names local/global consequences. The toggle stays mounted while the settings body rerenders. No
+storage semantics, dialog movement or resizing behavior changed. The separate scope-panel CSS and dropdown were removed.
+
+`npm run check` passed: 411 tests / 40 files, ESLint, Prettier, TypeScript and build. No new branching/storage behavior was introduced; existing override
+inheritance and retention tests remain unchanged. Review found no additional abstraction needed for the native-control replacement. The demo-vault build
+reloaded, but the attempted dialog opening (including deferred invocation) again produced no visible modal. Inspected screenshot `/tmp/ts-f13-toggle.png` shows
+only the workspace; it is not dialog evidence. Visual/theme/narrow/movement/resizing/keyboard acceptance remains pending. Temporary installed build files were
+restored; no transcript content was changed.
+
+### F13 toggle alignment correction
+
+The scope setting uses a scoped two-column grid: label and native toggle share the first row; the explanation spans the second row. Description length cannot
+push the toggle onto another row. No behavior changed. Native rendered light/dark/narrow verification remains pending; no screenshot acceptance is claimed.
+
+### F13 repeated scope-switch regression
+
+Fixed accumulated timestamp cards and footer actions after repeated scope changes. Both were still appended to the outer content element while only the new
+settings body was cleared. All rerendered sections and footer now belong to that cleared body; the scope control remains mounted once.
+`tests/display-settings-dialog.test.ts` exercises the real dialog render with host-control stubs and six alternating scope changes, asserting five cards, one
+footer and one scope control after each change. The regression was reproduced by temporarily restoring the old parent targets: the new test failed (card count 6
+instead of 5); the fix restores a passing test. This test does not establish native rendering or interaction accessibility.
+
+Final regression gate: `npm run check` passed — 412 tests in 41 files, lint, formatting, TypeScript and production build. Scoped simplification review found no
+additional changes needed. Native visual acceptance remains separate and pending.
+
+## F18 accidental Cancel recovery — 2026-12-08
+
+Cancel closes the inline editor and retains the last changed canceled edit in view-local memory. Reopening the same file, exact source snapshot and target shows
+an explicit Restore text / Delete draft offer. Original text remains the initial editor value; Restore only fills the textarea and never saves. Escape retains
+the existing dirty-text confirmation; confirming discard clears matching recovery, not an unrelated fragment's recovery. Successful Save and view closure clear
+the slot. No data enters plugin settings, workspace state or source Markdown. Segment, chapter and speaker inline editors share this flow; ambiguous chapter
+starts do not offer recovery. A subsequent changed Cancel replaces the one recovery slot; this is not crash or restart recovery.
+
+Focused tests cover Cancel text handoff, Escape confirmation refusal/acceptance, explicit restoration and deletion, no implicit write, pending-save guards,
+retry after failure, exact file/revision/kind matching, unrelated Escape, repeated untouched Cancel, view closure and duplicate chapter times. `npm run check`
+passed — 420 tests in 41 files, ESLint, Prettier, TypeScript and production build. Scoped Simplify review found and corrected unrelated-Escape clearing and
+ambiguous-chapter recovery; no structural refactor was needed. `impeccable detect --json src/proofreading/inline-editor.ts` returned `[]`, which is not
+rendered-UI acceptance.
+
+No new dialog/window is introduced. Recovery uses native buttons and the existing wrapping inline action row; Escape uses the existing native confirmation.
+Playwright/js_repl remains unavailable in this session, and previous demo-vault CLI attempts did not expose mounted editing UI. Current-build light/dark,
+narrow/touch, focus and native screen-reader checks remain pending. No native visual acceptance is claimed for the recovery offer.
+
+## Export feedback F23–F25 — 2026-12-08
+
+Copy now reports Copied only after clipboard success and provides a retry/create-file message on failure, independently of format diagnostics. Copy requests are
+serialized and late completions after close do not update the old dialog. Create shows Creating and disables repeat submission plus destination fields. The
+clicked directory and output are captured before async folder/file creation. Validation/conflict/write errors appear below destination inputs, connected through
+aria-describedby and aria-invalid, without replacing fields or preview. Editing destination inputs clears the error. Existing create-only and source-path guards
+remain; arbitrary filesystem exception text is not displayed. Closing stops further folder/file steps that have not begun.
+
+`npm run check` passed — 426 tests in 41 files, ESLint, Prettier, TypeScript and production build. Eight export-layout tests cover copied/failure, concurrent
+copy/create, pending-state controls, conflict correction, invalid paths, write failure and retry, preserved preview/input, ARIA association and late completion.
+The scoped Simplify review found no further changes needed. `impeccable detect --json src/export/export-modal.ts` returned `[]` (not rendered acceptance).
+
+No new window/dialog or split/movement/resize implementation is introduced. Existing divider pointer/keyboard disposal tests still pass. Native light/dark,
+narrow dialog, movement/resizing/scroll reachability, focus and screen-reader acceptance remain pending. Playwright/js_repl is unavailable in this session;
+previous CLI dialog mounting limitations remain unresolved. No current native screenshot or visual pass is claimed.
+
+### Recovery offer layout correction — 2026-12-08
+
+Recovery copy and its actions now share a wrapping flex row: text left, actions right, with a 12px gap above the textarea. Recovery actions have a dedicated
+class instead of inheriting the editor footer's top margin. Long labels wrap; narrow widths move actions below the explanation without covering the input. No
+recovery/save/cancel logic changed.
+
+Rendered evidence: an isolated preview of the current InlineSegmentEditor was bundled with esbuild and injected into the disposable demo vault's DOM using
+Obsidian CLI/CDP. Component lifecycle/icon/translation adapters were test doubles; visible EN/RU labels matched the production dictionaries. Current repository
+CSS and native Obsidian styles were used. Captured and inspected 700px EN dark/light and 320px RU dark/light layouts. The 320px layout had no horizontal
+overflow and a measured 12px gap between recovery actions and textarea. Screenshots: `/tmp/ts-recovery-wide-front.png`, `/tmp/ts-recovery-wide-light.png`,
+`/tmp/ts-recovery-narrow-forced.png`, `/tmp/ts-recovery-narrow-light-final.png`. Early CLI snapshots were stale; forcing a CDP viewport redraw produced current
+frames. This is isolated component rendering evidence, not full transcript-view or physical mobile acceptance. Temporary preview DOM/styles, viewport override
+and theme class were restored after the check; no transcript or settings file was edited.
+
+Final gate for this layout correction: `npm run check` passed (426 tests / 41 files, lint, formatting, TypeScript and build). Detector returned `[]` for the
+inline editor. A CDP Enter-activation attempt left the preview unchanged, so keyboard integration is not marked passed; existing unit recovery tests pass.
+
+### Recovery dismiss simplification — 2026-12-08
+
+Removed Delete draft and its data-clearing callback. Recovery now offers one Restore action plus a native x icon with localized accessible name/tooltip. Dismiss
+removes only the current suggestion and returns focus to the textarea. The retained canceled edit is unchanged and can be offered on next opening. The copy is
+shortened in EN/RU. Pending-save and closed-editor guards apply to both recovery controls.
+
+Updated the focused test to dismiss, reopen with the retained recovery and explicitly restore, asserting no write. Inspected isolated current-component previews
+using the existing CLI/CDP harness at 700px EN/dark and 320px RU/light: `/tmp/ts-recovery-dismiss-wide.png` and `/tmp/ts-recovery-dismiss-narrow.png`. The icon
+was cloned from the host's native lucide-x SVG by the test adapter. Text/actions stay above the textarea; no overlap was visible. Preview/theme/viewport changes
+were cleaned up. These are component previews, not complete transcript-view or physical mobile acceptance.
+
+`npm run check` passed for the dismiss simplification: 426 tests / 41 files, lint, formatting, TypeScript and build. Detector returned `[]`. Scoped review found
+no source issue and strengthened the dismiss test to assert removal of the offer and restoration of textarea focus; all 12 inline-editor tests passed again.

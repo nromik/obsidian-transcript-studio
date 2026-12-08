@@ -15,6 +15,7 @@ class Element {
   readOnly = false;
   focus = vi.fn();
   remove = vi.fn();
+  before(): void {}
   onclick: (() => void) | null = null;
   onkeydown:
     | ((event: {
@@ -204,4 +205,120 @@ it('renders expanded Unicode labels while preserving the source draft', async ()
   } finally {
     translation.mockRestore();
   }
+});
+
+it('Cancel returns the unsaved text without saving or asking for confirmation', () => {
+  const save = vi.fn(async () => {});
+  const host = setup(save);
+  host.input.value = 'Accidental cancel';
+  host.cancelButton.onclick?.();
+  expect(host.cancel).toHaveBeenCalledExactlyOnceWith('Accidental cancel');
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('Escape still asks before discarding dirty text and never returns a recovery draft', () => {
+  const host = setup(vi.fn(async () => {}));
+  const confirm = vi.fn(() => false);
+  Object.assign(host.input, { ownerDocument: { defaultView: { confirm } } });
+  host.input.value = 'Unsaved';
+  const escape = () =>
+    host.input.onkeydown?.({ key: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() });
+  escape();
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(host.cancel).not.toHaveBeenCalled();
+  confirm.mockReturnValue(true);
+  escape();
+  expect(host.cancel).toHaveBeenCalledExactlyOnceWith();
+});
+
+it('offers canceled text explicitly and saves it only after restore and Save', async () => {
+  const root = new Element();
+  const save = vi.fn(async () => {});
+  const editor = new InlineSegmentEditor(
+    root as unknown as HTMLElement,
+    'Original',
+    save,
+    vi.fn(),
+    undefined,
+    undefined,
+    { text: 'Recovered correction' },
+  );
+  const input = root.find((item) => item.tag === 'textarea');
+  expect(input.value).toBe('Original');
+  root.find((item) => item.text === 'Restore').onclick?.();
+  expect(input.value).toBe('Recovered correction');
+  expect(save).not.toHaveBeenCalled();
+  root.find((item) => item.text === 'Save').onclick?.();
+  await vi.waitFor(() => expect(save).toHaveBeenCalledExactlyOnceWith('Recovered correction'));
+  editor.onunload();
+});
+
+it('dismisses only the offer without changing the original text or writing source', () => {
+  const root = new Element();
+  const save = vi.fn(async () => {});
+  const recovery = { text: 'Canceled text' };
+  const editor = new InlineSegmentEditor(
+    root as unknown as HTMLElement,
+    'Original',
+    save,
+    vi.fn(),
+    undefined,
+    undefined,
+    recovery,
+  );
+  const input = root.find((item) => item.tag === 'textarea');
+  const offer = root.find((item) =>
+    item.children.some((child) => child.text === 'Canceled edit available.'),
+  );
+  input.focus.mockClear();
+  root.find((item) => item.attr['aria-label'] === 'Hide draft suggestion').onclick?.();
+  expect(offer.remove).toHaveBeenCalledOnce();
+  expect(input.focus).toHaveBeenCalledOnce();
+  expect(root.find((item) => item.tag === 'textarea').value).toBe('Original');
+  expect(save).not.toHaveBeenCalled();
+  editor.onunload();
+  const reopened = new Element();
+  const second = new InlineSegmentEditor(
+    reopened as unknown as HTMLElement,
+    'Original',
+    save,
+    vi.fn(),
+    undefined,
+    undefined,
+    recovery,
+  );
+  reopened.find((item) => item.text === 'Restore').onclick?.();
+  expect(reopened.find((item) => item.tag === 'textarea').value).toBe('Canceled text');
+  expect(save).not.toHaveBeenCalled();
+  second.onunload();
+});
+
+it('blocks recovery actions while a save is pending and restores them after failure', async () => {
+  const root = new Element();
+  let fail: ((error: Error) => void) | undefined;
+  const editor = new InlineSegmentEditor(
+    root as unknown as HTMLElement,
+    'Original',
+    () =>
+      new Promise<void>((_resolve, reject) => {
+        fail = reject;
+      }),
+    vi.fn(),
+    undefined,
+    undefined,
+    { text: 'Canceled text' },
+  );
+  const restore = root.find((item) => item.text === 'Restore');
+  const remove = root.find((item) => item.attr['aria-label'] === 'Hide draft suggestion');
+  root.find((item) => item.text === 'Save').onclick?.();
+  expect(restore.disabled).toBe(true);
+  expect(remove.disabled).toBe(true);
+  restore.onclick?.();
+  remove.onclick?.();
+  expect(root.find((item) => item.tag === 'textarea').value).toBe('Original');
+  fail?.(new Error('Save failed'));
+  await vi.waitFor(() => expect(restore.disabled).toBe(false));
+  restore.onclick?.();
+  expect(root.find((item) => item.tag === 'textarea').value).toBe('Canceled text');
+  editor.onunload();
 });

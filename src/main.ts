@@ -20,6 +20,7 @@ import { renderTimestamp, prependSegmentTimestamp } from './views/timestamp-rend
 import {
   apiVersion,
   Component,
+  ToggleComponent,
   setIcon,
   setTooltip,
   ItemView,
@@ -106,6 +107,7 @@ class TranscriptView extends ItemView {
   private timedElements: { startMs: number; endMs: number; element: HTMLElement }[] = [];
   private editing: { file: TFile; element: HTMLElement; editor: InlineSegmentEditor } | null = null;
   private folded = new Set<string>();
+  private canceledEdit: { file: TFile; source: string; key: string; text: string } | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -201,6 +203,7 @@ class TranscriptView extends ItemView {
   }
   override async onClose(): Promise<void> {
     this.finishEditing(false);
+    this.canceledEdit = null;
     this.resetMedia();
     this.revision++;
     this.reads++;
@@ -342,6 +345,16 @@ class TranscriptView extends ItemView {
     modal.titleEl.prepend(titleIcon);
     let focusMarker = false;
     modal.contentEl.addClass('transcript-studio-display-settings');
+    const scopeSetting = new Setting(modal.contentEl).setName(t('ui.scopeThisTab'));
+    scopeSetting.settingEl.addClass('ts-display-scope-toggle');
+    const scopeToggle = new ToggleComponent(scopeSetting.controlEl)
+      .setValue(this.overrideEnabled)
+      .onChange((value) => {
+        this.overrideEnabled = value;
+        update();
+      });
+    scopeToggle.toggleEl.setAttribute('aria-label', t('ui.scopeThisTab'));
+    const settingsBody = modal.contentEl.createDiv();
     const saveSetting = <K extends keyof DisplaySettings>(
       key: K,
       value: DisplaySettings[K],
@@ -371,8 +384,12 @@ class TranscriptView extends ItemView {
     };
     const render = (): void => {
       const scrollTop = modal.contentEl.scrollTop;
-      modal.contentEl.empty();
-      let section: HTMLElement = modal.contentEl.createDiv({ cls: 'ts-display-scope' });
+      settingsBody.empty();
+      scopeToggle.setValue(this.overrideEnabled);
+      scopeSetting.setDesc(
+        this.overrideEnabled ? t('ui.scopeThisTabDescription') : t('ui.scopeGlobalDescription'),
+      );
+      let section: HTMLElement = settingsBody;
       const heading = (parent: HTMLElement, title: string, icon: string): HTMLElement => {
         const el = parent.createEl('h3', { cls: 'ts-display-heading' });
         const glyph = el.createSpan();
@@ -382,23 +399,12 @@ class TranscriptView extends ItemView {
         return el;
       };
       const card = (title: string, icon: string): void => {
-        section = modal.contentEl.createEl('section', {
+        section = settingsBody.createEl('section', {
           cls: 'ts-display-card',
           attr: { 'aria-label': title },
         });
         heading(section, title, icon);
       };
-      new Setting(section).setName(t('ui.overrideForThisView')).addToggle((toggle) =>
-        toggle.setValue(this.overrideEnabled).onChange((value) => {
-          this.overrideEnabled = value;
-          update();
-        }),
-      );
-      section.createEl('p', {
-        text: this.overrideEnabled
-          ? t('ui.settingsApplyToThisViewOnly')
-          : t('ui.usingGlobalSettings'),
-      });
       const settings = this.effectiveDisplaySettings();
       const row = <K extends keyof DisplaySettings>(
         key: K,
@@ -540,7 +546,7 @@ class TranscriptView extends ItemView {
       });
       row('joinSentences', t('ui.joinSentences'));
       row('collapsed', t('ui.collapseAllSections'));
-      section = modal.contentEl.createEl('section', {
+      section = settingsBody.createEl('section', {
         cls: 'ts-display-card',
         attr: { 'aria-label': t('ui.timestamps') },
       });
@@ -818,7 +824,7 @@ class TranscriptView extends ItemView {
         this.overrides = {};
         this.overrideEnabled = false;
       };
-      const footer = new Setting(modal.contentEl);
+      const footer = new Setting(settingsBody);
       footer.settingEl.addClass('ts-display-footer');
       if (this.overrideEnabled) {
         footer.addButton((button) =>
@@ -880,6 +886,30 @@ class TranscriptView extends ItemView {
     });
   }
 
+  private canceledEditRecovery(
+    file: TFile,
+    source: string,
+    key: string,
+  ): { text: string } | undefined {
+    const canceled = this.canceledEdit;
+    if (!canceled || canceled.file !== file || canceled.source !== source || canceled.key !== key)
+      return undefined;
+    return { text: canceled.text };
+  }
+
+  private cancelEditing(
+    file: TFile,
+    source: string,
+    key: string,
+    original: string,
+    text?: string,
+  ): void {
+    if (text === undefined) {
+      if (this.canceledEditRecovery(file, source, key)) this.canceledEdit = null;
+    } else if (text !== original) this.canceledEdit = { file, source, key, text };
+    this.finishEditing();
+  }
+
   private beginSpeakerEditing(element: HTMLElement, sourceStart: number, name: string): void {
     if (this.editing) {
       this.editing.editor.focus();
@@ -889,12 +919,14 @@ class TranscriptView extends ItemView {
     if (!file) return;
     const source = this.source;
     const path = file.path;
+    const key = `speaker:${sourceStart}`;
     const save = async (value: string, all: boolean): Promise<void> => {
       await this.plugin.saveTextEdit(
         file,
         renameSpeaker(source, sourceStart, value, all),
         () => this.editing?.editor === editor && this.file === file && file.path === path,
       );
+      this.canceledEdit = null;
       this.finishEditing();
     };
     const editor = this.addChild(
@@ -902,9 +934,10 @@ class TranscriptView extends ItemView {
         element,
         name,
         (value) => save(value, false),
-        () => this.finishEditing(),
+        (text) => this.cancelEditing(file, source, key, name, text),
         undefined,
         (value) => save(value, true),
+        this.canceledEditRecovery(file, source, key),
       ),
     );
     element.querySelector('textarea')?.setAttribute('aria-label', t('ui.speakerName'));
@@ -986,10 +1019,14 @@ class TranscriptView extends ItemView {
     if (!file) return;
     const source = this.source;
     const path = file.path;
-    if (!parseTranscript(source).chapters.some((chapter) => chapter.startMs === startMs)) {
+    const chapters = parseTranscript(source).chapters.filter(
+      (chapter) => chapter.startMs === startMs,
+    );
+    if (chapters.length === 0) {
       this.plugin.openChapterDialog(file);
       return;
     }
+    const key = `chapter:${startMs}`;
     details.open = true;
     const host = details.createDiv({ cls: 'transcript-studio-chapter-editor' });
     details.querySelector('summary')?.after(host);
@@ -1014,9 +1051,13 @@ class TranscriptView extends ItemView {
             { nativeUndo: true },
           );
           this.source = output;
+          this.canceledEdit = null;
           this.finishEditing();
         },
-        () => this.finishEditing(),
+        (text) => this.cancelEditing(file, source, key, title, text),
+        undefined,
+        undefined,
+        chapters.length === 1 ? this.canceledEditRecovery(file, source, key) : undefined,
       ),
     );
     host.querySelector('textarea')?.setAttribute('aria-label', t('ui.chapterTitle'));
@@ -1141,16 +1182,36 @@ class TranscriptView extends ItemView {
             )
           : '';
       if (timestamp && section.startMs !== undefined) {
-        renderTimestamp(summary, section.startMs, section.startMs, this.options, true);
+        const startMs = section.startMs;
+        const time = id
+          ? summary.createEl('button', {
+              cls: 'transcript-studio-chapter-play',
+              attr: {
+                type: 'button',
+                'aria-label': t('ui.playChapter', { title: section.title, time: timestamp }),
+              },
+            })
+          : summary;
+        renderTimestamp(time, startMs, startMs, this.options, true);
+        if (id) {
+          setTooltip(time, t('ui.playChapter', { title: section.title, time: timestamp }));
+          component.registerDomEvent(time, 'click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (revision === this.revision && !this.editing) this.play(startMs);
+          });
+        }
         summary.appendText(' ');
       }
       summary.createEl('span', { text: section.title, cls: 'transcript-studio-chapter-title' });
       summary.tabIndex = 0;
       summary.title = t('ui.clickToCollapseOrExpandDoubleClick');
-      // Prevent native immediate toggling so a double click only opens the editor.
+      // Delay title clicks for rename; the native disclosure marker toggles immediately.
       component.registerDomEvent(summary, 'click', (event) => event.preventDefault());
       component.register(
         bindSegmentActions(summary, {
+          immediateClick: (event) => event.target === summary,
+          canEdit: (event) => event.type === 'keydown' || event.target !== summary,
           play: () => {
             if (revision === this.revision) details.open = !details.open;
           },
@@ -1322,6 +1383,7 @@ class TranscriptView extends ItemView {
     if (!file) return;
     try {
       const draft = segmentDraft(this.source, sourceStart);
+      const key = `segment:${sourceStart}`;
       const timing = this.timedElements.find((item) => item.element === element);
       if (timing) this.media?.beginFragment(timing.startMs, timing.endMs);
       const path = file.path;
@@ -1337,9 +1399,10 @@ class TranscriptView extends ItemView {
               editSegment(draft, text),
               () => this.editing?.editor === editor && this.file === file && file.path === path,
             );
+            this.canceledEdit = null;
             this.finishEditing();
           },
-          () => this.finishEditing(),
+          (text) => this.cancelEditing(file, draft.source, key, draft.text, text),
           this.media && timing
             ? {
                 replay: () => this.media?.replayFragment(),
@@ -1347,6 +1410,8 @@ class TranscriptView extends ItemView {
                 loop: () => this.media?.loopFragment() ?? false,
               }
             : undefined,
+          undefined,
+          this.canceledEditRecovery(file, draft.source, key),
         ),
       );
       this.editing = { file, element, editor };

@@ -1,5 +1,7 @@
 interface SegmentActions {
   play?: () => void;
+  immediateClick?: (event: MouseEvent) => boolean;
+  canEdit?: (event: Event) => boolean;
   edit(): void;
   editing(): boolean;
 }
@@ -25,7 +27,7 @@ export function bindSegmentActions(element: HTMLElement, actions: SegmentActions
   };
   const edit = (event: Event): void => {
     cancelPlay();
-    if (isControl(event) || actions.editing()) return;
+    if (isControl(event) || actions.editing() || actions.canEdit?.(event) === false) return;
     event.preventDefault();
     actions.edit();
   };
@@ -40,6 +42,10 @@ export function bindSegmentActions(element: HTMLElement, actions: SegmentActions
     )
       return;
     cancelPlay();
+    if (actions.immediateClick?.(event)) {
+      actions.play?.();
+      return;
+    }
     if (actions.play && win)
       timer = win.setTimeout(() => {
         timer = null;

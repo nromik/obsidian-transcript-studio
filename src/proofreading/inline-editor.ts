@@ -10,6 +10,7 @@ export class InlineSegmentEditor extends Component {
   private readonly original: string;
   private playButton: HTMLButtonElement | null = null;
   private readonly saveAllButton: HTMLButtonElement | null;
+  private recoveryButtons: HTMLButtonElement[] = [];
   private saving = false;
   private closed = false;
 
@@ -17,9 +18,10 @@ export class InlineSegmentEditor extends Component {
     container: HTMLElement,
     text: string,
     private readonly onSave: (text: string) => Promise<void>,
-    private readonly onCancel: () => void,
+    private readonly onCancel: (canceledText?: string) => void,
     playback?: { replay: () => void; toggle: () => void; loop: () => boolean },
     private readonly onSaveAll?: (text: string) => Promise<void>,
+    recovery?: { text: string },
   ) {
     super();
     this.original = text;
@@ -28,6 +30,34 @@ export class InlineSegmentEditor extends Component {
       attr: { 'aria-label': t('proofreading.inlineEditor.editSegmentText'), rows: '1' },
     });
     this.input.value = text;
+    if (recovery) {
+      const offer = this.host.createDiv({ cls: 'transcript-studio-draft-recovery' });
+      this.input.before(offer);
+      offer.createEl('p', { text: t('proofreading.inlineEditor.canceledTextAvailable') });
+      const actions = offer.createDiv({ cls: 'transcript-studio-draft-actions' });
+      const restore = actions.createEl('button', {
+        text: t('proofreading.inlineEditor.restoreCanceledText'),
+      });
+      restore.onclick = () => {
+        if (this.saving || this.closed) return;
+        this.input.value = recovery.text;
+        offer.remove();
+        resize();
+        this.focus();
+      };
+      const dismiss = actions.createEl('button', {
+        cls: 'clickable-icon transcript-studio-draft-dismiss',
+        attr: { type: 'button', 'aria-label': t('proofreading.inlineEditor.dismissRecovery') },
+      });
+      setIcon(dismiss, 'x');
+      setTooltip(dismiss, t('proofreading.inlineEditor.dismissRecovery'));
+      dismiss.onclick = () => {
+        if (this.saving || this.closed) return;
+        offer.remove();
+        this.focus();
+      };
+      this.recoveryButtons = [restore, dismiss];
+    }
     const actions = this.host.createDiv({ cls: 'transcript-studio-edit-actions' });
     if (playback) {
       for (const [icon, label, action] of [
@@ -62,7 +92,10 @@ export class InlineSegmentEditor extends Component {
     const cancel = (): void => {
       if (!this.saving && !this.closed) this.onCancel();
     };
-    this.cancelButton.onclick = cancel;
+    this.cancelButton.onclick = () => {
+      if (!this.saving && !this.closed) this.onCancel(this.input.value);
+    };
+    setTooltip(this.cancelButton, t('proofreading.inlineEditor.cancelRecoveryHint'));
     this.input.onkeydown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -116,6 +149,7 @@ export class InlineSegmentEditor extends Component {
   private async save(all = false): Promise<void> {
     if (this.saving || this.closed) return;
     this.saving = true;
+    for (const button of this.recoveryButtons) button.disabled = true;
     this.saveButton.disabled = true;
     if (this.saveAllButton) this.saveAllButton.disabled = true;
     this.cancelButton.disabled = true;
@@ -128,6 +162,7 @@ export class InlineSegmentEditor extends Component {
     } finally {
       this.saving = false;
       if (!this.closed) {
+        for (const button of this.recoveryButtons) button.disabled = false;
         this.saveButton.disabled = false;
         if (this.saveAllButton) this.saveAllButton.disabled = false;
         this.cancelButton.disabled = false;

@@ -33,6 +33,19 @@ Changes collected for the first `0.1.0` release. No release date has been assign
 - Local diagnostic logs and support reports with preview, copy/export, optional sanitized diagnostics and a user-confirmed GitHub browser handoff.
 - Installation checks, local vault-link tooling, automated tests and CI/release tooling.
 
+### Changed
+
+- Chapter timestamps with YouTube media are explicit playback buttons; disclosure clicks fold immediately while title double-click/F2 editing remains.
+- Display settings clarify the current-tab scope and keep its toggle aligned with the label above the explanation.
+- Inline Cancel retains the last changed edit in the current view's memory and offers explicit restoration on the same unchanged source. A dismiss icon hides
+  the suggestion without deleting the draft. Escape retains its discard confirmation; closing the view clears recovery.
+- Export confirms clipboard results, shows a disabled Creating state, and reports destination errors beside the fields while retaining inputs and preview.
+
+### Fixed
+
+- Repeated display-scope changes no longer append duplicate timestamp cards and footer actions.
+- Recovery actions wrap above the inline textarea without overlapping it on narrow layouts.
+
 ### Known limitations
 
 - Export is incomplete: TXT retains Markdown syntax; annotation inclusion/type controls and host-boundary acceptance remain pending.

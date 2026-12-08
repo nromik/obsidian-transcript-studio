@@ -192,6 +192,11 @@ export const en = {
     'Exports use the saved snapshot loaded when this dialog opened. The source is never changed. TXT retains Markdown syntax in content.',
   'export.exportModal.exportPreview': 'Export preview',
   'export.exportModal.copy': 'Copy',
+  'export.exportModal.copied': 'Copied.',
+  'export.exportModal.copyFailed': 'Could not copy. Try again or create an export file.',
+  'export.exportModal.creating': 'Creating…',
+  'export.exportModal.createFailed':
+    'Could not create the export. Check the folder and filename, ensure you can write there, and try again.',
   'export.exportModal.createExportFile': 'Create export file',
   'export.exportModal.destinationAlreadyExistsChooseAnotherFilename':
     'Destination already exists. Choose another filename.',
@@ -203,6 +208,10 @@ export const en = {
   'ui.transcriptStudio': 'Transcript Studio',
   'ui.displaySettingsLocalOverrideActive': 'Display settings — local override active',
   'ui.confirm': 'Confirm',
+  'ui.scopeThisTab': 'Only this tab',
+  'ui.scopeThisTabDescription': 'Changes apply immediately to this tab only.',
+  'ui.scopeGlobalDescription':
+    'Changes apply immediately to views using global settings. Local overrides are preserved.',
   'ui.overrideForThisView': 'Override for this view',
   'ui.settingsApplyToThisViewOnly': 'Settings apply to this view only.',
   'ui.usingGlobalSettings': 'Using global settings.',
@@ -316,6 +325,7 @@ export const en = {
   'ui.contents': 'Contents',
   'ui.clickToCollapseOrExpandDoubleClick':
     'Click to collapse or expand; double-click to rename (F2)',
+  'ui.playChapter': 'Play chapter “{title}” from {time}',
   'ui.renameSpeaker': 'Rename speaker',
   'ui.changeSpeakerColor': 'Change speaker color',
 
@@ -381,6 +391,11 @@ export const en = {
   'proofreading.inlineEditor.discardUnsavedChanges': 'Discard unsaved changes?',
   'proofreading.inlineEditor.pauseFragment': 'Pause fragment',
   'proofreading.inlineEditor.playFragment': 'Play fragment',
+  'proofreading.inlineEditor.canceledTextAvailable': 'Canceled edit available.',
+  'proofreading.inlineEditor.restoreCanceledText': 'Restore',
+  'proofreading.inlineEditor.dismissRecovery': 'Hide draft suggestion',
+  'proofreading.inlineEditor.cancelRecoveryHint':
+    'The last canceled edit can be restored in this tab while the source stays unchanged. Closing the tab or reloading clears it.',
   'proofreading.inlineEditor.saving': 'Saving…',
   'proofreading.segmentEdit.segmentChangedReopenTheEditor': 'Segment changed. Reopen the editor.',
   'proofreading.segmentEdit.segmentTextCannotBeEmpty': 'Segment text cannot be empty.',

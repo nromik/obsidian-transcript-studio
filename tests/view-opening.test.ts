@@ -4,6 +4,7 @@ import type { ChapterDialogSettings } from '../src/chapters/dialog-settings';
 
 const host = vi.hoisted(() => ({
   exportOpen: vi.fn(),
+  editorArguments: [] as unknown[][],
   desktop: true,
   layoutReady: null as (() => void) | null,
   views: new Map<string, (leaf: WorkspaceLeaf) => View>(),
@@ -23,6 +24,14 @@ const host = vi.hoisted(() => ({
     setViewState: vi.fn().mockResolvedValue(undefined),
     loadIfDeferred: vi.fn().mockResolvedValue(undefined),
     detach: vi.fn(),
+  },
+}));
+vi.mock('../src/proofreading/inline-editor', () => ({
+  InlineSegmentEditor: class {
+    constructor(...args: unknown[]) {
+      host.editorArguments.push(args);
+    }
+    updatePlayback(): void {}
   },
 }));
 vi.mock('../src/export/export-modal', () => ({
@@ -96,6 +105,7 @@ beforeEach(() => {
   host.leaf.view = {};
   host.leaf.setViewState.mockResolvedValue(undefined);
   host.commands.length = 0;
+  host.editorArguments.length = 0;
   host.views.clear();
   host.layoutReady = null;
   host.desktop = true;
@@ -914,4 +924,85 @@ it('persists and resets individual colors while refreshing labels without rerend
     expect.stringContaining('var('),
   );
   await expect(plugin.setSpeakerColor('Alice', 'invalid')).rejects.toThrow();
+});
+
+it('recovers the last canceled edit only for the same file, revision and edit target', async () => {
+  await open();
+  const view = host.views.get('transcript-studio')?.(
+    host.leaf as unknown as WorkspaceLeaf,
+  ) as unknown as {
+    contentEl: { empty(): void };
+    onClose(): Promise<void>;
+    cancelEditing(file: TFile, source: string, key: string, original: string, text?: string): void;
+    canceledEditRecovery(file: TFile, source: string, key: string): { text: string } | undefined;
+  };
+  const file = Object.assign(new TFile(), { path: 'transcript.md' });
+  view.cancelEditing(file, 'source revision', 'segment:0', 'Original', 'Accidental cancel');
+  expect(view.canceledEditRecovery(file, 'source revision', 'segment:0')?.text).toBe(
+    'Accidental cancel',
+  );
+  expect(view.canceledEditRecovery(file, 'changed source', 'segment:0')).toBeUndefined();
+  expect(view.canceledEditRecovery(file, 'source revision', 'chapter:0')).toBeUndefined();
+  expect(view.canceledEditRecovery(new TFile(), 'source revision', 'segment:0')).toBeUndefined();
+  view.cancelEditing(file, 'source revision', 'segment:0', 'Original', 'Original');
+  const recovery = view.canceledEditRecovery(file, 'source revision', 'segment:0');
+  expect(recovery?.text).toBe('Accidental cancel');
+  view.cancelEditing(file, 'source revision', 'segment:0', 'Original');
+  expect(view.canceledEditRecovery(file, 'source revision', 'segment:0')).toBeUndefined();
+  expect(host.saveData).not.toHaveBeenCalled();
+  view.cancelEditing(file, 'source revision', 'segment:0', 'Original', 'Another correction');
+  view.contentEl = { empty: vi.fn() };
+  await view.onClose();
+  expect(view.canceledEditRecovery(file, 'source revision', 'segment:0')).toBeUndefined();
+});
+
+it('keeps one canceled edit and treats Escape as an explicit discard', async () => {
+  await open();
+  const view = host.views.get('transcript-studio')?.(
+    host.leaf as unknown as WorkspaceLeaf,
+  ) as unknown as {
+    cancelEditing(file: TFile, source: string, key: string, original: string, text?: string): void;
+    canceledEditRecovery(file: TFile, source: string, key: string): { text: string } | undefined;
+  };
+  const file = new TFile();
+  view.cancelEditing(file, 'source', 'segment:0', 'Original', 'First');
+  view.cancelEditing(file, 'source', 'speaker:15', 'Alice', 'Bob');
+  expect(view.canceledEditRecovery(file, 'source', 'segment:0')).toBeUndefined();
+  expect(view.canceledEditRecovery(file, 'source', 'speaker:15')?.text).toBe('Bob');
+  view.cancelEditing(file, 'source', 'segment:0', 'Original');
+  expect(view.canceledEditRecovery(file, 'source', 'speaker:15')?.text).toBe('Bob');
+  view.cancelEditing(file, 'source', 'speaker:15', 'Alice');
+  expect(view.canceledEditRecovery(file, 'source', 'speaker:15')).toBeUndefined();
+});
+
+it('does not offer a chapter draft for ambiguous chapter times', async () => {
+  await open();
+  const view = host.views.get('transcript-studio')?.(
+    host.leaf as unknown as WorkspaceLeaf,
+  ) as unknown as {
+    file: TFile;
+    source: string;
+    editing: unknown;
+    addChild(editor: unknown): unknown;
+    cancelEditing(file: TFile, source: string, key: string, original: string, text?: string): void;
+    beginChapterEditing(details: HTMLDetailsElement, startMs: number, title: string): void;
+  };
+  const file = new TFile();
+  view.file = file;
+  view.addChild = (editor) => editor;
+  const element = { querySelector: () => null };
+  const details = {
+    open: false,
+    createDiv: () => element,
+    querySelector: () => null,
+  } as unknown as HTMLDetailsElement;
+  view.source = '## 00:01 First\n## 00:01 Second\n';
+  view.cancelEditing(file, view.source, 'chapter:1000', 'First', 'Canceled first title');
+  view.beginChapterEditing(details, 1000, 'Second');
+  expect(host.editorArguments.at(-1)?.[6]).toBeUndefined();
+  view.editing = null;
+  view.source = '## 00:01 First\n';
+  view.cancelEditing(file, view.source, 'chapter:1000', 'First', 'Canceled first title');
+  view.beginChapterEditing(details, 1000, 'First');
+  expect(host.editorArguments.at(-1)?.[6]).toMatchObject({ text: 'Canceled first title' });
 });

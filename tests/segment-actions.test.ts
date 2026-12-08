@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { bindSegmentActions } from '../src/views/segment-actions';
 afterEach(() => vi.useRealTimers());
-function setup(video = true) {
+function setup(video = true, immediate = false) {
   vi.useFakeTimers();
   let editing = false;
   let selection = '';
@@ -19,6 +19,8 @@ function setup(video = true) {
   });
   const dispose = bindSegmentActions(element as unknown as HTMLElement, {
     ...(video ? { play } : {}),
+    immediateClick: (event) => immediate && event.target === element,
+    canEdit: (event) => !immediate || event.type === 'keydown' || event.target !== element,
     edit,
     editing: () => editing,
   });
@@ -111,4 +113,31 @@ it('removes listeners and pending playback when the view rerenders or closes', a
   expect(host.play).not.toHaveBeenCalled();
   expect(host.edit).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('toggles chapter disclosure immediately while ignoring embedded playback controls', async () => {
+  const host = setup(true, true);
+  host.send('click', { detail: 1 });
+  expect(host.play).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(500);
+  expect(host.play).toHaveBeenCalledOnce();
+  host.send('dblclick');
+  expect(host.edit).not.toHaveBeenCalled();
+  host.control();
+  host.send('click', { detail: 1 });
+  host.send('dblclick');
+  await vi.advanceTimersByTimeAsync(500);
+  expect(host.play).toHaveBeenCalledOnce();
+  expect(host.edit).not.toHaveBeenCalled();
+  host.dispose();
+});
+
+it('retains summary keyboard folding and F2 rename with immediate disclosure', () => {
+  const host = setup(true, true);
+  host.send('keydown', { key: 'Enter' });
+  host.send('keydown', { key: ' ' });
+  expect(host.play).toHaveBeenCalledTimes(2);
+  host.send('keydown', { key: 'F2' });
+  expect(host.edit).toHaveBeenCalledOnce();
+  host.dispose();
 });
