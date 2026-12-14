@@ -1,0 +1,49 @@
+tests/display-settings-dialog.test.ts
+  s_5d4c1e2273c6c3::t_d85342a9809fc3 226
+  s_5d4c1e2273c6c3::t_d8bc9925c04301 122,192-197
+  s_5d4c1e2273c6c3::t_ce026c439390e0 1,51,79,86-91,97,146-148,151-154,156-157,160-161,168-173,183-190,218-222,235-256
+src/main.ts
+  s_5d4c1e2273c6c3::t_83f30005870d5f 656
+  s_5d4c1e2273c6c3::t_d85342a9809fc3 715-722
+  s_5d4c1e2273c6c3::t_9b725333a9e25b 570,573,702-711
+  s_5d4c1e2273c6c3::t_76e33fc355545d 116,279,351,427-447,450,452-454,457,701,712-714,723-728
+src/i18n/locales/ru.ts
+  s_5d4c1e2273c6c3::t_d85342a9809fc3 4-10
+development/VERIFICATION.md
+  s_5d4c1e2273c6c3::t_38d7832f09eb12 31-32,35-38,41-43
+  s_5d4c1e2273c6c3::t_0f2fd0b7d3f757 33-34,39-40
+src/i18n/locales/en.ts
+  s_5d4c1e2273c6c3::t_d85342a9809fc3 2
+  s_5d4c1e2273c6c3::t_3bfcff294fb9a3 3-8
+development/SDD.md
+  s_5d4c1e2273c6c3::t_9661e67fbe82ed 115-118
+src/views/display-settings.ts
+  s_5d4c1e2273c6c3::t_96cb855ef29fe9 12-13,22-23,57-63
+styles.css
+  s_5d4c1e2273c6c3::t_c414a8274b632b 1937-1943
+tests/display-settings.test.ts
+  s_5d4c1e2273c6c3::t_dc04acf44bca3c 73-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "b7eb123b21b8718f088b24d9f28fb973526f87aa",
+  "prompts": {},
+  "sessions": {
+    "s_5d4c1e2273c6c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27637-3763-7082-8be0-9a066d67ff60",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 100954,
+        "output_tokens": 14853,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 3391232
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
