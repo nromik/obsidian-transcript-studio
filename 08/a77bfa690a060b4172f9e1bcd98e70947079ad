@@ -1,0 +1,59 @@
+development/help/obsidian-local-dev-server.md
+  s_8321843179dd2b::t_0418a302c51988 64
+  s_8321843179dd2b::t_ed82808ded1ca4 61-63
+  s_8321843179dd2b::t_736f73ef374f3b 65-67
+  s_8321843179dd2b::t_e210108493da63 1-60,68-97
+docs/ANNOTATIONS.md
+  s_8321843179dd2b::t_579487e1483864 34-36
+  s_8321843179dd2b::t_76d774f4b1a9e9 37
+  s_8321843179dd2b::t_f6f38f85ea73ab 38-42
+tests/annotation-editor.test.ts
+  s_8321843179dd2b::t_658f3be4c2a7a9 364-402
+tests/view-opening.test.ts
+  s_8321843179dd2b::t_da77bb360986c1 1426-1447
+docs/TRANSCRIPT-FORMAT.md
+  s_8321843179dd2b::t_579487e1483864 170-171
+  s_8321843179dd2b::t_f6f38f85ea73ab 172-177
+development/VERIFICATION.md
+  s_8321843179dd2b::t_76d774f4b1a9e9 852-858,862-864,868-870
+  s_8321843179dd2b::t_f6f38f85ea73ab 859-861,865-867
+src/main.ts
+  s_8321843179dd2b::t_a5a0e88932e5ba 2193
+development/SDD.md
+  s_8321843179dd2b::t_76d774f4b1a9e9 39
+  s_8321843179dd2b::t_f6f38f85ea73ab 40-47
+  s_8321843179dd2b::t_579487e1483864 38
+src/annotations/edit.ts
+  s_8321843179dd2b::t_a5a0e88932e5ba 178
+tests/annotation-edit.test.ts
+  s_8321843179dd2b::t_ec18f20bb9d411 11,67-68,70-75,88-93,97-102
+  s_8321843179dd2b::t_da77bb360986c1 76-87,94-96,103-110
+src/annotations/editor.ts
+  s_8321843179dd2b::t_a5a0e88932e5ba 230,240
+development/ARCHITECTURE.md
+  s_8321843179dd2b::t_76d774f4b1a9e9 215-216
+  s_8321843179dd2b::t_f6f38f85ea73ab 217-225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "08a77bfa690a060b4172f9e1bcd98e70947079ad",
+  "prompts": {},
+  "sessions": {
+    "s_8321843179dd2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2753f-9e11-7821-88a8-f69744ab02da",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 373739,
+        "output_tokens": 18547,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 5360256
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
