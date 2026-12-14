@@ -1,18 +1,19 @@
 import type { Annotation } from './reader';
 
+function groupKey(note: Annotation): string {
+  const kind = note.kind === 'html' ? 'obsidian' : note.kind;
+  if (note.kind === 'footnote' || (!note.anchor && !note.comment))
+    return `${kind}:${note.source.start}`;
+  if (note.anchor?.scope === 'segment') return `${kind}:segment:${note.anchor.startMs}`;
+  const target = note.anchorTarget;
+  if (target) return `${kind}:text:${target.start}:${target.end}`;
+  return `${kind}:orphan:${note.source.start}`;
+}
+
 export function annotationGroups(notes: readonly Annotation[]): readonly (readonly Annotation[])[] {
   const groups = new Map<string, Annotation[]>();
   for (const note of notes) {
-    const kind = note.kind === 'html' ? 'obsidian' : note.kind;
-    const target = note.anchorTarget;
-    const key =
-      note.kind === 'footnote' || (!note.anchor && !note.comment)
-        ? `${kind}:${note.source.start}`
-        : note.anchor?.scope === 'segment'
-          ? `${kind}:segment:${note.anchor.startMs}`
-          : target
-            ? `${kind}:text:${target.start}:${target.end}`
-            : `${kind}:orphan:${note.source.start}`;
+    const key = groupKey(note);
     const group = groups.get(key);
     if (group) group.push(note);
     else groups.set(key, [note]);

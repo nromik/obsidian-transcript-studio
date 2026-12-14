@@ -39,10 +39,9 @@ export function rebaseCommentRanges(before: string, after: string): string {
       newEnd--;
     }
     const relative = offset - previousEnd;
-    return (
-      currentEnd +
-      (relative <= from ? relative : relative >= oldEnd ? relative + newEnd - oldEnd : from)
-    );
+    if (relative <= from) return currentEnd + relative;
+    if (relative >= oldEnd) return currentEnd + (relative + newEnd - oldEnd);
+    return currentEnd + from;
   };
   const patches: { start: number; end: number; replacement: string }[] = [];
   const excluded = all.flatMap((note) =>

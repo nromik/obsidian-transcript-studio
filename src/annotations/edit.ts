@@ -8,19 +8,20 @@ import type { CalloutStyle } from './callout';
 import { segmentEndOffset } from './placement';
 import { t } from '../i18n';
 import type { TextChange } from '../proofreading/segment-edit';
-import type { SourceSpan } from '../transcript/parser';
+import type { SourceSpan, TranscriptDocument } from '../transcript/parser';
 import { parseTranscript } from '../transcript/parser';
 import type { Annotation, AnnotationKind } from './reader';
 import { readAnnotations } from './reader';
 
-function validSource(source: string): void {
-  if (parseTranscript(source).diagnostics.some((item) => item.code === 'conflict'))
+function parseEditableDocument(source: string): TranscriptDocument {
+  const document = parseTranscript(source);
+  if (document.diagnostics.some((item) => item.code === 'conflict'))
     throw new Error(t('annotations.conflict'));
+  return document;
 }
 
 function checked(source: string, note: Annotation): Annotation {
-  validSource(source);
-  const notes = readAnnotations(parseTranscript(source));
+  const notes = readAnnotations(parseEditableDocument(source));
   if (note.anchor?.id && notes.filter((item) => item.anchor?.id === note.anchor?.id).length !== 1)
     throw new Error(t('annotations.stale'));
   const current = notes.find(
@@ -38,6 +39,24 @@ function content(text: string): void {
   if (!text.trim()) throw new Error(t('annotations.empty'));
 }
 
+function escapeInlineFootnote(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/\[/g, '\\[').replace(/\]/g, '\\]');
+}
+
+function sameSegmentStartsAndSpeakers(
+  before: TranscriptDocument,
+  after: TranscriptDocument,
+): boolean {
+  return (
+    before.segments.length === after.segments.length &&
+    after.segments.every(
+      (segment, index) =>
+        segment.startMs === before.segments[index]?.startMs &&
+        segment.speaker === before.segments[index]?.speaker,
+    )
+  );
+}
+
 function serialize(kind: AnnotationKind, text: string): string {
   content(text);
   if (kind === 'obsidian') {
@@ -49,7 +68,7 @@ function serialize(kind: AnnotationKind, text: string): string {
     return `<!--${text}-->`;
   }
   if (kind === 'footnote') {
-    return `^[${text.replace(/\\/g, '\\\\').replace(/\[/g, '\\[').replace(/\]/g, '\\]')}]`;
+    return `^[${escapeInlineFootnote(text)}]`;
   }
   throw new Error(t('annotations.invalidTarget'));
 }
@@ -90,18 +109,15 @@ export function editAnnotation(
     )
       throw new Error(t('annotations.delimiter'));
   } else if (!current.reference) serialize(current.kind, normalized);
-  let nativeBody = normalized;
-  if (current.comment)
-    nativeBody = current.comment.literal
-      ? encodeCommentText(normalized)
-      : current.comment.bodyOffset > 0 && /^\s/.test(normalized)
-        ? `-- ${encodeCommentText(normalized)}`
-        : writeComment(normalized).slice(2, -2);
-  const replacement = current.reference
-    ? normalized.replace(/\r?\n/g, `${newline}    `)
-    : current.kind === 'footnote'
-      ? normalized.replace(/\\/g, '\\\\').replace(/\[/g, '\\[').replace(/\]/g, '\\]')
-      : nativeBody;
+  let replacement = normalized;
+  if (current.comment) {
+    if (current.comment.literal) replacement = encodeCommentText(normalized);
+    else if (current.comment.bodyOffset > 0 && /^\s/.test(normalized))
+      replacement = `-- ${encodeCommentText(normalized)}`;
+    else replacement = writeComment(normalized).slice(2, -2);
+  }
+  if (current.reference) replacement = normalized.replace(/\r?\n/g, `${newline}    `);
+  else if (current.kind === 'footnote') replacement = escapeInlineFootnote(normalized);
   let after =
     current.kind === 'callout'
       ? isolatedBlock(
@@ -142,8 +158,7 @@ export function createAnnotation(
   target?: SourceSpan,
   metadata?: CommentMetadata,
 ): TextChange {
-  validSource(source);
-  const document = parseTranscript(source);
+  const document = parseEditableDocument(source);
   const segment = document.segments.find((item) => item.source.start === segmentStart);
   if (
     !segment ||
@@ -151,15 +166,17 @@ export function createAnnotation(
     (/[\uD800-\uDBFF]/.test(source[offset - 1] ?? '') &&
       /[\uDC00-\uDFFF]/.test(source[offset] ?? '')) ||
     offset < segment.body.start ||
-    offset > segment.body.end ||
-    readAnnotations(document).some((note) => offset > note.source.start && offset < note.source.end)
+    offset > segment.body.end
   )
+    throw new Error(t('annotations.invalidTarget'));
+  const notes = readAnnotations(document);
+  if (notes.some((note) => offset > note.source.start && offset < note.source.end))
     throw new Error(t('annotations.invalidTarget'));
   const newline = source.includes('\r\n') ? '\r\n' : '\n';
   const normalized = text.replace(/\r\n?/g, '\n').replace(/\n/g, newline);
   content(normalized);
   if (kind !== 'obsidian' && kind !== 'footnote') throw new Error(t('annotations.invalidTarget'));
-  const excluded = readAnnotations(document).flatMap((note) =>
+  const excluded = notes.flatMap((note) =>
     note.definition ? [note.source, note.definition] : [note.source],
   );
   if (
@@ -194,12 +211,7 @@ export function createAnnotation(
         note.source.start === offset &&
         note.source.end === offset + annotation.length,
     ) ||
-    parsed.segments.length !== document.segments.length ||
-    parsed.segments.some(
-      (item, index) =>
-        item.startMs !== document.segments[index]?.startMs ||
-        item.speaker !== document.segments[index]?.speaker,
-    )
+    !sameSegmentStartsAndSpeakers(document, parsed)
   )
     throw new Error(t('annotations.invalidTarget'));
   return { before: source, after };
@@ -212,9 +224,8 @@ export function createCalloutAnnotation(
   text: string,
   style: CalloutStyle,
 ): TextChange {
-  validSource(source);
+  const document = parseEditableDocument(source);
   content(text);
-  const document = parseTranscript(source);
   const segment = document.segments.find((item) => item.source.start === segmentStart);
   if (!segment) throw new Error(t('annotations.invalidTarget'));
   if (position !== 'start' && position !== 'end') throw new Error(t('annotations.invalidTarget'));
@@ -224,12 +235,7 @@ export function createCalloutAnnotation(
   const after = isolatedBlock(source.slice(0, offset), block, source.slice(offset), newline);
   const parsed = parseTranscript(after);
   if (
-    parsed.segments.length !== document.segments.length ||
-    parsed.segments.some(
-      (item, index) =>
-        item.startMs !== document.segments[index]?.startMs ||
-        item.speaker !== document.segments[index]?.speaker,
-    ) ||
+    !sameSegmentStartsAndSpeakers(document, parsed) ||
     !readAnnotations(parsed).some(
       (note) =>
         note.kind === 'callout' &&

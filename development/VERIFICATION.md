@@ -832,3 +832,20 @@ Callout Before/After now reuse the same `arrow-left-to-line` / `arrow-right-to-l
 positions and save behavior are unchanged. Inspected the actual Create Callout in isolated Obsidian Desktop 1.15.1 (light theme); DOM confirms both horizontal
 Lucide icons. Screenshot: ignored `_exports/annotation-callout-arrows-2026-12-14/callout-arrows.png`. `npm run check` passed (64 files, 631 tests, lint, format,
 typecheck and build). Native Mobile and additional themes were not re-tested for this icon-only change.
+
+### Annotation core simplification (2026-12-14)
+
+Applied the `code-simplifier` skill to the annotation work introduced by `b51b857`. Refined three core modules: reuse one parsed/validated document and
+annotation list per write, share inline-footnote escaping and segment start/speaker checks, and express comment encoding, group-key precedence and range-offset
+mapping without nested ternaries. Conflict, stale-target, envelope, source-boundary and post-write validation remain in place. Added grouping regressions for
+segment anchors, independent footnotes, native point comments and unmanaged HTML comments.
+
+A differential comparison against bundles built before the refactor matched all 16,733 results and exact error names/messages: creation (9,480), Callout
+creation (5,760), editing (1,080), deletion (60), grouping (129), and range rebasing (224). Cases included LF/CRLF, metadata/literal comments, legacy anchors,
+Unicode, escaped/shared footnotes, invalid headers, stale targets and source conflicts. This finite comparison supports behavior preservation; it is not an
+exhaustive proof. Logs and the comparison script are in the ignored `_exports/annotation-simplifier-2026-12-14/` directory; generated comparison bundles were
+temporary.
+
+`npm run check` passed: 64 test files, 633 tests, ESLint, Prettier, TypeScript and production build. Source review was manual using the installed skill; no
+review sub-agents were used. No UI, CSS, translations or persistence formats changed, and no new native Desktop/Mobile visual acceptance is claimed for this
+core-only refactor. Existing unrelated instruction changes and draft documents were left outside the commit.

@@ -28,3 +28,43 @@ it('keeps orphaned or unrelated text anchors separate', () => {
     ]),
   ).toHaveLength(3);
 });
+
+it('groups segment comments before text targets while keeping footnotes independent', () => {
+  if (!note.anchor) throw new Error('missing fixture anchor');
+  const first: Annotation = { ...note, anchor: { ...note.anchor, scope: 'segment' } };
+  const second: Annotation = {
+    ...first,
+    kind: 'html',
+    source: { start: 40, end: 50 },
+    anchorTarget: null,
+  };
+  const footnote: Annotation = { ...first, kind: 'footnote', source: { start: 60, end: 70 } };
+  const otherFootnote: Annotation = { ...footnote, source: { start: 80, end: 90 } };
+  expect(annotationGroups([first, footnote, second, otherFootnote])).toEqual([
+    [first, second],
+    [footnote],
+    [otherFootnote],
+  ]);
+});
+
+it('groups native point comments without merging unrelated unmanaged comments', () => {
+  const point: Annotation = {
+    kind: 'obsidian',
+    text: 'first',
+    source: { start: 10, end: 20 },
+    body: { start: 12, end: 18 },
+    segmentStart: 0,
+    comment: { bodyOffset: 0 },
+    anchorTarget: { start: 8, end: 8 },
+  };
+  const adjacent: Annotation = { ...point, text: 'second', source: { start: 20, end: 30 } };
+  const unmanaged: Annotation = {
+    kind: 'html',
+    text: 'legacy',
+    source: { start: 30, end: 40 },
+    body: { start: 34, end: 37 },
+    segmentStart: 0,
+    anchorTarget: { start: 8, end: 8 },
+  };
+  expect(annotationGroups([point, unmanaged, adjacent])).toEqual([[point, adjacent], [unmanaged]]);
+});
