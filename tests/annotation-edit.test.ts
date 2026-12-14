@@ -8,7 +8,7 @@ function first(source: string) {
   if (!note) throw new Error('missing fixture annotation');
   return note;
 }
-it.each(['obsidian', 'footnote'] as const)(
+it.each(['obsidian', 'html', 'footnote'] as const)(
   'creates and removes %s without changing surrounding source',
   (kind) => {
     const source = '[00:00] 😀 same same.\r\n[00:10] Next.';
@@ -64,7 +64,47 @@ it('preserves the quote envelope when editing a callout and rejects unquoted inj
   expect(() => editAnnotation(source, first(source), '> [!note]\n[00:20] injected')).toThrow();
 });
 
-it('does not create legacy HTML or JSON callout envelopes', () => {
-  for (const kind of ['html', 'callout'] as const)
-    expect(() => createAnnotation('[00:00] speech', 0, 14, kind, 'review')).toThrow();
+it('requires the block writer for callout creation', () => {
+  expect(() => createAnnotation('[00:00] speech', 0, 14, 'callout', 'review')).toThrow();
 });
+
+it.each(['\n', '\r\n'])('round-trips plain HTML comments with %j line endings', (newline) => {
+  const source = `[00:00] 😀 same same.${newline}[00:10] Next.`;
+  const start = source.lastIndexOf('same');
+  const end = start + 4;
+  const text = 'Review **this**\n\n[00:30] literal timestamp\nC:\\notes @Roman';
+  const change = createAnnotation(
+    source,
+    0,
+    end,
+    'html',
+    text,
+    { start, end },
+    {
+      displayName: 'Author',
+      createdAt: '2026-12-14',
+    },
+  );
+  const normalized = text.replace(/\n/g, newline);
+  expect(change.after).toBe(source.slice(0, end) + `<!--${normalized}-->` + source.slice(end));
+  const note = first(change.after);
+  expect(note.text).toBe(normalized);
+  expect(note.anchor).toBeUndefined();
+  expect(note.comment).toBeUndefined();
+  expect(parseTranscript(change.after).segments.map((segment) => segment.startMs)).toEqual([
+    0, 10000,
+  ]);
+  expect(editAnnotation(change.after, note, 'Updated').after).toBe(
+    source.slice(0, end) + '<!--Updated-->' + source.slice(end),
+  );
+  expect(deleteAnnotation(change.after, note).after).toBe(source);
+});
+
+it.each(['bad-->tail', '<!--nested', 'two--dashes'])(
+  'rejects invalid HTML comment text %j',
+  (text) => {
+    expect(() => createAnnotation('[00:00] speech', 0, 14, 'html', text)).toThrow(
+      'The annotation contains a closing delimiter or an invalid Markdown envelope.',
+    );
+  },
+);

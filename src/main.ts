@@ -2190,9 +2190,7 @@ class TranscriptView extends ItemView {
         [...this.segmentSources].find(([, start]) => start === segment?.source.start)?.[0] ??
         null,
       text: note ? editableAnnotationText(note) : '',
-      kind:
-        note?.kind ??
-        (this.plugin.annotationFormat === 'html' ? 'obsidian' : this.plugin.annotationFormat),
+      kind: note?.kind ?? this.plugin.annotationFormat,
       editing: !!note,
       path,
       context: {

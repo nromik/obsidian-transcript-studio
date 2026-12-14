@@ -31,12 +31,15 @@ The default author name is local, self-asserted text. New multiline comments enc
 inline comment on one physical Markdown line. The preview and editor decode that storage spelling; existing physically multiline comments remain readable.
 Editing a comment preserves its existing creation date.
 
-Creation offers native comments, inline footnotes and plain Markdown callouts without JSON metadata. Callouts are limited to Start/End of segment because their
-Markdown is block-level; blank lines separate adjacent blocks without duplicating existing separators. Deletion preserves surrounding whitespace and speech
-paragraphs; comments and footnotes retain every available point/range position. The compact editor shows one line of transcript context, time and speaker,
-followed by format and placement icons. Changing format or position updates a temporary marker/highlight in the transcript without writing Markdown or
-scrolling. Callout type and optional title share one row; the type menu includes native icons/colors and preserves existing custom types. Existing HTML comments
-and managed callouts remain editable with their original envelope and metadata; there is no automatic migration.
+Creation offers native comments, HTML comments, inline footnotes and plain Markdown callouts without JSON metadata. HTML comments use `<!--Comment-->` and
+retain literal text and physical line breaks with the document's line endings. They store no author/date or `ts:N` range metadata; selected-text placement
+inserts the comment immediately after the selection as a physical point. Text containing `--` is rejected. The last saved format is reused on the next creation.
+Callouts are limited to Start/End of segment because their Markdown is block-level; blank lines separate adjacent blocks without duplicating existing
+separators. Deletion preserves surrounding whitespace and speech paragraphs; comments and footnotes retain every available point/range position. The compact
+editor shows one line of transcript context, time and speaker, followed by format and placement icons. Changing format or position updates a temporary
+marker/highlight in the transcript without writing Markdown or scrolling. Callout type and optional title share one row; the type menu includes native
+icons/colors and preserves existing custom types. Existing HTML comments and managed callouts remain editable with their original envelope and metadata; there
+is no automatic migration.
 
 Two icon controls sit vertically at the right edge of the content field. The eye replaces the editor with Markdown preview; the pencil returns to editing. The
 chevron opens live preview below directly, without a menu. While the lower preview is open, only the upward chevron is shown; collapsing it restores both

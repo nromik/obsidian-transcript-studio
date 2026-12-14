@@ -175,7 +175,7 @@ export function createAnnotation(
   const newline = source.includes('\r\n') ? '\r\n' : '\n';
   const normalized = text.replace(/\r\n?/g, '\n').replace(/\n/g, newline);
   content(normalized);
-  if (kind !== 'obsidian' && kind !== 'footnote') throw new Error(t('annotations.invalidTarget'));
+  if (kind === 'callout') throw new Error(t('annotations.invalidTarget'));
   const excluded = notes.flatMap((note) =>
     note.definition ? [note.source, note.definition] : [note.source],
   );

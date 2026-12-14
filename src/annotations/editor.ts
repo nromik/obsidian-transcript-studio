@@ -227,7 +227,7 @@ export class AnnotationEditor extends MovableModal {
         ['footnote', 'superscript', t('annotations.footnotes')],
       ] as const;
       for (const [kind, icon, label] of types) {
-        const disabled = this.options.editing || kind === 'html';
+        const disabled = this.options.editing;
         iconButton(
           formatHost,
           icon,
@@ -237,7 +237,7 @@ export class AnnotationEditor extends MovableModal {
           this.kind === kind,
           disabled && kind !== this.kind,
           () => {
-            if (this.options.editing || kind === 'html') return;
+            if (this.options.editing) return;
             this.kind = kind;
             calloutFields.hidden = kind !== 'callout';
             renderTypes();

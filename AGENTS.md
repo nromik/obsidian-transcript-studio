@@ -20,18 +20,25 @@ translations must fall back to English. Internal identifiers and storage formats
 
 ## UI/UX Quality Gate
 
+Use the `visual-ui-review` skill for all changes affecting user-facing interfaces, including layout, styling, dialogs, popovers, toolbars, icons, responsive
+behavior and interaction states. Keep verification proportional to the scope of the change.
+
 For every user-facing change:
 
 1. Before implementation, review existing patterns and apply relevant UX/UI skills. Prefer native Obsidian components and existing styling over unnecessary new
    components or controls.
 2. Review hierarchy, consistency, accessibility, discoverability and interaction states.
 3. New windows/dialogs must support moving and resizing through existing modal-layout mechanisms, with reachable controls and scrolling on small screens.
-4. Verify the rendered UI in a real application or appropriate test environment. Capture and inspect screenshots of affected states; check light/dark themes,
-   narrow layouts and mobile behavior where applicable, including window/dialog movement, resizing and scrolling.
-5. Critically review the result, fix identified issues and repeat verification.
+4. Render the actual modified component in a real application or appropriate test environment. Capture and inspect screenshots of affected states; check
+   light/dark themes, narrow layouts and mobile behavior where applicable, including window/dialog movement, resizing and scrolling.
+5. Compare the result against the requirements and reference design when provided. Fix identified visual defects and repeat verification.
+6. Report visual verification separately from automated checks.
 
-Lint, type checks, unit tests and builds do not establish visual correctness. Mark UI work fully verified only after inspecting the rendered interface;
-explicitly report unavailable runtime/visual checks and never claim untested states passed.
+For visual recovery against a reference mockup, follow the mandatory
+[reference-driven visual recovery workflow](development/CONTRIBUTING.md#reference-driven-visual-recovery), including the Annotation Editor requirements.
+
+Lint, type checks, unit tests and builds do not constitute visual acceptance. Mark UI work fully verified only after inspecting the rendered interface;
+explicitly report unavailable runtime/visual checks. Never claim visual verification without actual evidence or claim untested states passed.
 
 ## Documentation maintenance
 

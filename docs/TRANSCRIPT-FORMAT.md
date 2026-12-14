@@ -167,12 +167,14 @@ milliseconds; existing creation-date spelling is preserved.
 Existing HTML comments, callouts, footnotes and `<!-- ts-annotation-anchor: {...} -->` envelopes remain readable and editable. Legacy JSON anchors retain their
 validated UTF-16 offsets, exact quote/context resolution, duplicate UUID protection, unknown fields and original author/creation date. Existing `displayQuote`,
 `scope: "segment"` and owned `trailingLineBreak` behavior remain supported. Legacy edits may retain/update their existing editedAt; they do not migrate storage.
-No bulk rewrite runs. New creation offers native comments, footnotes and plain Markdown callouts. Callouts may be inserted only before or after a segment, with
-a blank line separating the block from adjacent text or callouts. Existing separators are reused; new callouts contain no JSON anchor metadata. Physical block
-position supplies their context (the preceding segment, or the following segment before the first one). Existing legacy anchors still resolve as before. Editing
-keeps boundaries stable. Deletion removes only the recognized block and preserves surrounding whitespace and paragraphs; without separator ownership metadata it
-cannot restore the exact pre-insertion whitespace. Callouts participate in annotation display/filter modes, including Hidden. New HTML envelopes are not
-created.
+No bulk rewrite runs. New creation offers native comments, plain HTML comments, footnotes and plain Markdown callouts. HTML comments use `<!--...-->` without
+JSON or native comment metadata; their bodies retain literal backslashes and physical line breaks in the document's newline style. They use physical point
+placement, including insertion immediately after selected text, without storing a selected range. Bodies containing `--` are rejected. Callouts may be inserted
+only before or after a segment, with a blank line separating the block from adjacent text or callouts. Existing separators are reused; new callouts contain no
+JSON anchor metadata. Physical block position supplies their context (the preceding segment, or the following segment before the first one). Existing legacy
+anchors still resolve as before. Editing keeps boundaries stable. Deletion removes only the recognized block and preserves surrounding whitespace and
+paragraphs; without separator ownership metadata it cannot restore the exact pre-insertion whitespace. Callouts participate in annotation display/filter modes,
+including Hidden.
 
 Source preservation and revision guards are defined in [Architecture](../development/ARCHITECTURE.md); verification limits are tracked in
 [Verification](../development/VERIFICATION.md).

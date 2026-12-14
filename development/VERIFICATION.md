@@ -849,3 +849,22 @@ temporary.
 `npm run check` passed: 64 test files, 633 tests, ESLint, Prettier, TypeScript and production build. Source review was manual using the installed skill; no
 review sub-agents were used. No UI, CSS, translations or persistence formats changed, and no new native Desktop/Mobile visual acceptance is claimed for this
 core-only refactor. Existing unrelated instruction changes and draft documents were left outside the commit.
+
+### Plain HTML comment creation (2026-12-14)
+
+The existing Annotation Editor now enables HTML comments during creation and reuses the existing HTML serializer, delimiter validation and guarded source-write
+boundary. The last saved HTML format is reused. Bodies retain literal text and document-style physical line breaks; no native header or JSON metadata is added.
+Selected-text placement inserts after the selection without storing a range. Conversion of existing annotations remains disabled.
+
+`npm run check` passed: 64 test files, 641 tests, ESLint, Prettier, TypeScript and production build. Focused regressions cover exact insertion/deletion,
+LF/CRLF, literal backslashes and timestamps, absent metadata, HTML delimiter rejection, format-switch draft retention, placement and persisted format. A
+combined Simplify reviewer found no changes needed. Impeccable's mechanical detector returned no findings.
+
+Rendered the current production bundle in an isolated Obsidian Desktop 1.12.4 process on macOS with a disposable fixture vault and loopback-only CDP on
+127.0.0.1:9223. No js_repl tool was available, so direct CDP tooling was used. Inspected screenshots of HTML creation in light/dark at 1024 x 800, Markdown
+preview, invalid-delimiter feedback, reopened HTML editing, and a 390 x 400 Desktop viewport with the left sidebar collapsed, before/after editor scrolling. The
+selected format is visible, content remains readable and footer actions stay reachable. Native input exercised format changes, text entry, save, reopen, edit
+and confirmed deletion; deletion restored the fixture source byte-for-byte. Empty text and `--` disabled Save. A new editor retained HTML as its format.
+Dragging moved the dialog by 50 x 20 px; native resizing changed width from 500 to 520 px. Screenshot evidence and local helper are in ignored
+`_exports/html-comment-creation-2026-12-14/`. These scoped Desktop checks passed; native Mobile, its keyboard and third-party themes remain unverified. TS-005
+remains open for its wider acceptance scope.

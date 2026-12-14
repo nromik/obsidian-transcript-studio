@@ -361,6 +361,45 @@ it('retains the open draft after a failed save and allows retry', async () => {
   expect(save).toHaveBeenCalledTimes(2);
 });
 
+it('creates HTML comments at the selected placement and validates delimiters after format changes', async () => {
+  const { input, save, choice, placementChanged } = setup(
+    vi.fn().mockResolvedValue(undefined),
+    '',
+    true,
+  );
+  const button = host.controls.find((control) => control.label === 'Add annotation');
+  const html = choice('HTML comments');
+  expect(html).toBeDefined();
+  expect(html?.disabled).toBe(false);
+  html?.onclick?.({ shiftKey: false });
+  expect(button?.buttonEl.disabled).toBe(true);
+  choice('Selected text')?.onclick?.({ shiftKey: false });
+  expect(placementChanged).toHaveBeenLastCalledWith(
+    'html',
+    expect.objectContaining({ position: 'selection' }),
+  );
+  input.value = 'invalid--comment';
+  input.oninput?.();
+  expect(button?.buttonEl.disabled).toBe(true);
+  choice('Obsidian comments')?.onclick?.({ shiftKey: false });
+  expect(input.value).toBe('invalid--comment');
+  expect(button?.buttonEl.disabled).toBe(false);
+  choice('HTML comments')?.onclick?.({ shiftKey: false });
+  expect(button?.buttonEl.disabled).toBe(true);
+  input.value = 'Review **this**\nNext line';
+  input.oninput?.();
+  expect(button?.buttonEl.disabled).toBe(false);
+  button?.click?.();
+  await vi.waitFor(() =>
+    expect(save).toHaveBeenCalledWith(
+      input.value,
+      'html',
+      { type: 'note', title: '', fold: '' },
+      { position: 'selection', offset: 15, target: { start: 12, end: 15, text: 'two' } },
+    ),
+  );
+});
+
 it('filters unsafe callout positions, updates placement and saves it', async () => {
   const { input, save, placementChanged, choice } = setup(
     vi.fn().mockResolvedValue(undefined),

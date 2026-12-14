@@ -35,15 +35,16 @@ player page); explicitly consented reporting opens GitHub in the browser. No aut
 - Local diagnostics retain bounded sanitized events. Reports support offline copy/new-note export and separately consented GitHub browser handoff.
 - English and Russian ship offline with a global language preference and English fallback. Mounted labels and commands have refresh limitations.
 
-Native annotation creation uses `%%...%%`, optional author/ISO date prefixes and visible-character `ts:N` ranges. Click/caret, segment boundaries and selected
-text supply physical insertion positions. Native highlights and standard footnotes are supported; old HTML/JSON-managed annotations remain readable/editable
-without migration. New multiline native bodies use escaped line breaks on one physical source line; the UI decodes them, while existing physically multiline
-comments remain readable. Speech edits rebase native ranges. Expanded inline comments share a visual segment rule while retaining individual actions and
-marker/range relationships. An independent Compact layout preference updates shared annotation density immediately without source writes or remounting content.
-The annotation browser, filters and compact preview exist; callouts use one native disclosure with shared Hidden/Icons/Compact/Expanded modes and a compact
-action menu; native acceptance is recorded separately. The creation dialog shows clean segment context and a live source-placement preview. Position changes
-update a temporary transcript marker/range without writing or scrolling. New callouts use plain Markdown with blank-line boundaries and physical positioning,
-restricted to segment Start/End; comments and footnotes retain available cursor/range positions.
+Native annotation creation uses `%%...%%`, optional author/ISO date prefixes and visible-character `ts:N` ranges. Plain HTML comment creation uses `<!--...-->`
+at the selected physical point, without author/date or range metadata; selected text places it immediately after the selection. Click/caret, segment boundaries
+and selected text supply physical insertion positions. Native highlights and standard footnotes are supported; old HTML/JSON-managed annotations remain
+readable/editable without migration. New multiline native bodies use escaped line breaks on one physical source line; the UI decodes them, while existing
+physically multiline comments remain readable. Speech edits rebase native ranges. Expanded inline comments share a visual segment rule while retaining
+individual actions and marker/range relationships. An independent Compact layout preference updates shared annotation density immediately without source writes
+or remounting content. The annotation browser, filters and compact preview exist; callouts use one native disclosure with shared Hidden/Icons/Compact/Expanded
+modes and a compact action menu; native acceptance is recorded separately. The creation dialog shows clean segment context and a live source-placement preview.
+Position changes update a temporary transcript marker/range without writing or scrolling. New callouts use plain Markdown with blank-line boundaries and
+physical positioning, restricted to segment Start/End; comments and footnotes retain available cursor/range positions.
 
 ## Boundaries and contracts
 

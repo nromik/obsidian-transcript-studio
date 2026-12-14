@@ -84,6 +84,34 @@ Skill names vary across agents. This repository does not ship `.agents/skills/` 
 apply the protocols above manually and report that accurately. Do not install packages or execute remote scripts without authorization. Skills never override
 repository data-preservation rules.
 
+## Reference-driven visual recovery
+
+When correcting the Annotation Editor or another interface against a supplied reference mockup, do not begin with another CSS change. First inspect the current
+implementation and compare the actual rendered component with the reference. The reference defines the required visual layout; existing implementation is not
+evidence that the layout is correct.
+
+Use this cycle:
+
+1. Inspect the current implementation, existing components and project test environment.
+2. Render the actual component in the existing environment.
+3. Capture and inspect a screenshot.
+4. Compare the screenshot with the reference mockup.
+5. Identify visual differences and their causes, including DOM structure, the CSS cascade, inherited Obsidian styles and legacy `Setting` layout.
+6. Implement targeted corrections using existing components and native Obsidian patterns.
+7. Render the component again and capture the affected states.
+8. Repeat visual comparison and correction until the requested layout is verified.
+
+For the Annotation Editor, pay particular attention to window compactness, element placement, alignment, spacing, icon sizes, visual hierarchy, native Obsidian
+styling, unnecessary rows and layout stability when switching formats. Preserve moving, resizing, scrolling and control reachability, including small viewports.
+Apply the existing UI/UX quality gate for relevant themes and responsive states.
+
+Use Playwright for visual verification when available. Reuse the project's existing components and test environment; keep the task limited to visual recovery
+and do not add features. A successful build, lint run or unit test does not establish visual correctness.
+
+Do not finish visual recovery before performing the available rendered checks and comparing the result with the reference. If the actual UI cannot run,
+explicitly report that limitation and do not claim visual verification. If the reference is unavailable, report that comparison remains blocked rather than
+assuming the current implementation is correct. Record the runtime, screenshot evidence, differences addressed and outstanding checks.
+
 ## Localization
 
 English (`src/i18n/locales/en.ts`) defines the canonical keys and interpolation contract. Russian (`ru.ts`) ships offline in the same build. Choose Auto,

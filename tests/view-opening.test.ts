@@ -1423,25 +1423,28 @@ it('clears the active fragment at its end without following into the empty tail'
   }
 });
 
-it('defaults optional metadata off and persists author/date preferences across reloads', async () => {
-  const plugin = await open();
-  expect(plugin.newCommentMetadata()).toEqual({});
-  plugin.annotationMetadata = {
-    includeAuthor: true,
-    authorName: 'Roman Smith',
-    includeDate: true,
-    dateTime: false,
-  };
-  plugin.annotationFormat = 'footnote';
-  await plugin.persistPreferences();
-  host.data = host.saveData.mock.lastCall?.[0];
-  const reloaded = await open();
-  expect(reloaded.newCommentMetadata()).toEqual({
-    displayName: 'Roman Smith',
-    createdAt: new Date().toISOString().slice(0, 10),
-  });
-  expect(reloaded.annotationFormat).toBe('footnote');
-});
+it.each(['footnote', 'html'] as const)(
+  'persists %s format and optional metadata preferences across reloads',
+  async (kind) => {
+    const plugin = await open();
+    expect(plugin.newCommentMetadata()).toEqual({});
+    plugin.annotationMetadata = {
+      includeAuthor: true,
+      authorName: 'Roman Smith',
+      includeDate: true,
+      dateTime: false,
+    };
+    plugin.annotationFormat = kind;
+    await plugin.persistPreferences();
+    host.data = host.saveData.mock.lastCall?.[0];
+    const reloaded = await open();
+    expect(reloaded.newCommentMetadata()).toEqual({
+      displayName: 'Roman Smith',
+      createdAt: new Date().toISOString().slice(0, 10),
+    });
+    expect(reloaded.annotationFormat).toBe(kind);
+  },
+);
 
 it('creates an annotation from the focused segment through the keyboard/menu entry point', async () => {
   const { view } = await toolbarView();

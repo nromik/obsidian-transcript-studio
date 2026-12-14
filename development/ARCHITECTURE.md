@@ -212,16 +212,17 @@ assign scrollTop. It is independent of Follow and is absent from projection, tim
 ## Native annotation storage
 
 The pure annotation reader supports native %% headers and legacy JSON anchors. Native ranges and DOM selection/caret capture share a conservative visible-text
-source map; positions and derived text stay transient. The writer inserts native comments/footnotes at an explicit source offset, without generating UUID or
-quote/context metadata. Plugin settings hold only opt-in author/date defaults. The existing source-write boundary still owns revision/dirty-buffer protection.
-Native comment bodies encode backslashes and line breaks at the writer boundary and decode once at the reader boundary, keeping new comments on one physical
-line while accepting old physical line breaks. Speech editing rebases preserved native range tokens between unchanged comment envelopes, with source structure
-checks after patching. Legacy anchor validation and guarded edits remain separate; there is no automatic migration or alternate annotation store. Creation
-placement is a shared source-offset model used by the menu, editor preview and writer. The dialog derives bounded visible-text excerpts and transient DOM
-markers from that model; cleanup unwraps only its own highlights and never writes or scrolls the source view. Callout creation writes plain Markdown without
-JSON metadata, restricts insertion to segment Start/End, reuses blank-line boundaries, reparses the result and rejects segment time/speaker changes. Legacy
-envelopes remain supported. Plain callouts use physical position for context and participate in annotation projection; whitespace-only derived blocks do not
-produce chunks.
+source map; positions and derived text stay transient. The writer inserts native comments, plain HTML comments and footnotes at an explicit source offset,
+without generating UUID or quote/context metadata. Plugin settings hold only opt-in author/date defaults. The existing source-write boundary still owns
+revision/dirty-buffer protection. HTML bodies retain literal text and physical line breaks with no native prefix metadata; selected-text placement retains only
+the insertion point after the selection. Native comment bodies encode backslashes and line breaks at the writer boundary and decode once at the reader boundary,
+keeping new native comments on one physical line while accepting old physical line breaks. Speech editing rebases preserved native range tokens between
+unchanged comment envelopes, with source structure checks after patching. Legacy anchor validation and guarded edits remain separate; there is no automatic
+migration or alternate annotation store. Creation placement is a shared source-offset model used by the menu, editor preview and writer. The dialog derives
+bounded visible-text excerpts and transient DOM markers from that model; cleanup unwraps only its own highlights and never writes or scrolls the source view.
+Callout creation writes plain Markdown without JSON metadata, restricts insertion to segment Start/End, reuses blank-line boundaries, reparses the result and
+rejects segment time/speaker changes. Legacy envelopes remain supported. Plain callouts use physical position for context and participate in annotation
+projection; whitespace-only derived blocks do not produce chunks.
 
 Callout rendering delegates Markdown to the host renderer and promotes its native callout element without an outer annotation disclosure. Its single title
 controls view-local collapse state; a derived copy omits the saved fold flag, while source stays untouched. Shared `annotationMode` validation accepts `compact`
