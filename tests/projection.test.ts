@@ -61,7 +61,8 @@ describe('view projection', () => {
     expect(
       result.sections
         .flatMap((section) => section.chunks)
-        .map((chunk) => chunk.markdown)
+        .flatMap((chunk) => chunk.annotations ?? [])
+        .map((note) => note.text)
         .join(''),
     ).toContain('> Note');
   });

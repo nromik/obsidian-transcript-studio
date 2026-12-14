@@ -422,3 +422,413 @@ scroll-range clamping still applies when resizing reduces the available range.
 
 Validation for scroll past end: `npm run check` passed lint, formatting, 454 tests in 42 files, typecheck and production build. Impeccable detector returned no
 findings.
+
+## Annotation implementation in progress (2026-12-08)
+
+The annotation playground has a source-preservation and fourteen-segment regression test. The reader recognizes Obsidian/HTML comments, inline and referenced
+footnotes, and callouts with UTF-16 source spans. Inline footnote timestamps and speaker markers are masked during transcript parsing. Display preferences use
+the existing global/local settings mechanism; the toolbar exposes modes and independent format filters. Derived rendering separates recognized comments,
+footnote definitions and standalone callouts from speech. A shared native disclosure renderer provides initial markers and expanded content.
+
+Pure source planners cover comment/inline-footnote creation, edits and deletion, shared-footnote edits and reference-only deletion, delimiter validation and
+stale annotation checks. These planners are not yet connected to a user-facing annotation editor. Callout creation, managed metadata/precise anchors, marker
+placement, preview interaction, annotation browser and the complete Follow integration remain unfinished. No production CRUD or visual acceptance is claimed.
+
+Focused annotation tests cover CRLF, Unicode, repeated references, code exclusion, ambiguous definitions, source preservation, filter independence and local
+edits. The annotation menu also opens a movable/resizable browser with chronological listing, content/context/speaker search, format filters, editing and
+separate text-navigation/playback actions. The browser refreshes its data on source changes. Query behavior has focused tests; host navigation remains
+unverified.
+
+Callout type/title fields now serialize a readable quote envelope and preserve existing folding state. Focused editor host tests cover empty-save disabling,
+format switches without text loss, retained failed-save drafts and retry. These mocked host tests do not establish visual or native modal behavior.
+
+Selection annotation creation now captures validated quote/context metadata for all four formats. Pure tests cover repeated words, delimiter encoding,
+read/reopen/delete and orphan detection after text removal or duplicate timestamps. DOM mapping is conservative and has not been verified in Obsidian.
+
+Precisely anchored inline notes now receive native icon buttons beside the matching rendered quotation when mapping is unambiguous, with a segment fallback.
+Buttons toggle the disclosure and expose expanded state; focused tests cover repeated-word placement and ambiguous-render fallback. Ordinary unmarked callouts
+remain native Markdown in Hidden mode; only managed callouts participate in annotation filtering. Native marker/touch/keyboard verification remains open.
+
+Transcript edits now reject deletion/detachment of previously anchored notes with a localized explanation; regression tests verify retained comments and quotes.
+A Chrome CDP browser harness exercised the actual annotation renderer and plugin CSS with a deliberately limited Obsidian/Markdown/icon adapter. Screenshots
+were captured and inspected at 1100px (light/dark) and 390px (dark): no horizontal overflow, readable wrapping and inline marker placement. Marker click toggled
+disclosure and `aria-expanded`. Local evidence is in ignored `_exports/annotation-qa/`; the harness used a temporary isolated Chrome profile. This does not
+verify native Obsidian rendering, editor/browser dialogs, touch, full Markdown, playback or Follow integration.
+
+New editor-created notes now carry UUID/local-author/creation metadata; edits retain original and unknown fields while updating edited time. Duplicate UUIDs
+block edits/deletion. Local identity and last format round-trip through existing plugin settings, with pure metadata tests and a plugin reload test.
+
+Grouped comment markers, numbered footnotes and dotted text underlines are implemented. Desktop preview uses an auto-dismiss native popover with the shared
+movement mechanism and CSS resize; mobile/older-host fallback uses MovableModal. Browser-shim checks exercised mouse opening, light/dark/390px bounds,
+Escape/focus return, outside dismissal, drag (+50/+30px) and resize (360 to 400px). A narrow-width overflow was found, fixed with border-box sizing and
+rechecked. Preview screenshots are in ignored `_exports/annotation-qa/preview-*.png`. Native mobile modal and provider/Follow integration remain unverified.
+
+Repeated-save regression tests now cover inline footnote escaping, multiparagraph definitions and LF/CRLF continuation indentation. Speech edits also reject
+silent removal of handwritten annotations. Browser entries resolve managed-callout time/speaker from metadata rather than placement; derived excerpts remove
+metadata even when annotation spans cross parser blocks.
+
+Multiple notes on one phrase now capture context excluding existing annotation spans. A repeated-create test checks that all three inline formats remain
+attached. Add annotation is exposed through the command palette and toolbar menu for keyboard/touch access. View-handler tests cover focused-segment creation
+and suspended Follow retaining media state after editor closure; these are mocked host checks. The implementation-preview user guide is in docs/ANNOTATIONS.md.
+
+The latest full `npm run check` passed with 508 tests, lint, formatting, types and production build. No supported browser/JS REPL tool was available, and no
+Obsidian debugging listener was found on the default loopback port 9222. Native Obsidian Desktop/Mobile screenshots, light/dark and narrow-layout checks,
+playback stability and touch behavior remain unverified.
+
+### Native Desktop annotation check — 2026-12-09
+
+A separate Obsidian process used an isolated temporary user-data directory and disposable vault containing the built plugin and annotation playground. The
+packaged bootstrap was 1.12.4; the isolated app updater downloaded its own 1.15.1 package before the tested session. The observed application title was Obsidian
+1.15.1. CDP bound to 127.0.0.1:9334; no personal vault was opened or modified. The temporary profile's vault registry was prepared while that process was
+stopped, avoiding an inaccessible macOS folder chooser; global Accessibility settings were not changed. Automation used DOM controls and Chromium input, not
+private Obsidian runtime APIs.
+
+Verified against the actual host:
+
+- Opening the copied playground automatically rendered Studio with existing comments, footnotes and ordinary callouts.
+- Selecting `opening` and invoking Add annotation through the native command palette retained the exact quote, timestamp and speaker.
+- Save was disabled for empty content. Chromium text input entered a two-line draft; Save wrote one UUID/author/anchor envelope and one comment to Markdown.
+- Marker preview showed the saved body and retained transcript scroll position; the anchor was resolved.
+- Edit loaded the body, Cancel prompted for a dirty draft, canceling that confirmation retained text, and confirmed discard left the file unchanged.
+- Editing retained the original author and one annotation envelope. Reloading the renderer restored the edited note and resolved anchor from Markdown.
+- Explicit Delete prompted before writing. After confirmation the entire test file matched the original playground byte for byte.
+- Actual editor and preview screenshots were captured in native light/dark CSS themes and inspected. Local files are
+  `_exports/annotation-qa/native-editor-{light,dark}.png` and `native-preview-{light,dark}.png` (ignored evidence).
+
+This supersedes earlier statements that no Desktop runtime was available for these particular cases. Native browser navigation, all formats through host CRUD,
+dialog movement/resizing/narrow viewport behavior, active YouTube playback/Follow, and physical iOS/Android acceptance remain unverified. No full task
+completion is claimed.
+
+### Native format and dialog follow-up — 2026-12-09
+
+The isolated Obsidian session found a managed-callout projection defect: metadata began in the preceding segment, so the callout did not satisfy its unknown
+block's source-start filter. Projection now assigns the callout by its body start. A focused regression test covers this split-block placement. New callouts
+also record ownership of their inserted trailing line break; deletion removes that break without changing original blank lines (LF/CRLF regression tests).
+
+After rebuilding and reloading the copied plugin, native HTML comment, inline footnote and question-callout creation all wrote one metadata envelope. Each note
+reopened with its expected content; deleting each restored the disposable playground byte for byte. The callout retained the selected `question` type and
+`Native question` title. The editor now includes the stored quote when reopening a text-anchored note.
+
+The actual callout editor moved by +35/+20px through its title and resized from 600 to 630px through the native resize affordance. At a 390×700 Desktop
+viewport, the dialog remained within bounds and Save remained visible. Light/dark screenshots were captured and inspected at
+`_exports/annotation-qa/native-callout-narrow-{light,dark}.png`. Confirmed discard preserved the source exactly. This viewport test does not establish physical
+mobile or virtual-keyboard acceptance; long expanded-preview scrolling and active playback integration remain open.
+
+The full `npm run check` after these fixes passed: 511 tests, lint, formatting, types and production build.
+
+### Native browser and long-content follow-up — 2026-12-09
+
+Browse annotations is available through the command palette. In isolated native Obsidian, the playground listed ten managed/inline annotations; searching
+`deadline` returned three entries, narrowing to HTML or footnotes returned one each, and an unmatched query displayed the empty state. The browser remained
+within 1024×800 and 390×800 viewports and its content scrolled. Go to text closed the browser and moved transcript scroll from 0 to 1296.5 without creating an
+iframe or changing source. Native light/dark/narrow screenshots were inspected. Metadata/action spacing found on the narrow capture was fixed and recaptured at
+`_exports/annotation-qa/native-browser-{light,dark,narrow-dark}.png`. Notes without a media provider show time as text rather than an inactive play button.
+
+The real annotation editor displayed a forty-line callout preview at 390×700. The dialog stayed within bounds, long content scrolled and Save/Cancel stayed
+visible; confirmed cancellation left source unchanged. Inspected screenshots are `_exports/annotation-qa/native-long-preview-{light,dark}.png`.
+
+Saved display-profile parsing now retains validated annotation mode and all four format filters; a round-trip regression test covers these fields. The latest
+full `npm run check` passed with 512 tests, lint, formatting, types and production build. Real provider/Follow integration, more complex formatted selection
+mapping and physical mobile/virtual-keyboard verification remain open.
+
+### Formatted selection follow-up — 2026-12-09
+
+A conservative inline Markdown map handles emphasis, highlights, inline links and aliased wiki-links only when its normalized output agrees with the actual
+rendered text. Stored anchors keep the exact source quote plus optional visible `displayQuote`. Partial link selections use a separate insertion offset after
+the entire link, preserving link syntax. Pure regressions cover formatting, repeated phrases, link placement, anchor recovery and byte-exact deletion.
+
+The isolated native Obsidian session selected `bold and italic` across strong/emphasis DOM nodes. Add annotation retained that visible quote, saved without
+changing the strong/emphasis text, placed the marker at the selected phrase and underlined three text-node portions. Preview and reopened editor showed the
+visible quote, and Delete restored the original formatted transcript exactly. The actual screenshot was inspected at
+`_exports/annotation-qa/native-formatted-selection.png`. Native partial-link behavior and unsupported code selections still need host acceptance; no universal
+Markdown mapping is claimed. The latest full `npm run check` passed with 519 tests, lint, formatting, types and production build.
+
+## Inline annotation marker and compact preview — 2026-12-10
+
+macOS, Node 25.8.1/npm 11.11.0, working tree based on `81d6396` with pre-existing uncommitted annotation and other changes. Segment fallback markers now append
+inside the final speech paragraph; joined-paragraph CSS tolerates annotation siblings and hidden disclosure blocks explicitly stay out of layout. Preview
+removes its visible title, repeated quote and text action buttons, retaining rendered note content, an accessible close icon and a pencil per note. The existing
+drag, keyboard movement, resize and lifecycle mechanisms remain. Native fallback dialogs retain an accessible name without a visible header.
+
+Focused regressions passed: 3 tests covering exact second-occurrence placement, conservative mapping fallback and inline segment fallback placement with hidden
+expanded content. `npm run check` passed lint, formatting, 521 tests in 56 files, TypeScript and production build. Simplify single-pass review found the missing
+accessible fallback dialog name; it was restored. No other simplification changes were required. Impeccable's mechanical detector returned no findings.
+
+An isolated headless Chromium harness exercised the production annotation renderer/preview with simulated Obsidian Component, DOM helpers, MarkdownRenderer and
+icons. It verified inline placement, joined paragraph display, hidden disclosure, compact content, edit callback, close button, Escape, keyboard movement and
+viewport bounds after resizing. Light/dark/375px screenshots were captured and inspected at `_exports/annotation-qa/compact-preview-{light,dark,narrow}.png`.
+The harness used simple paragraph content and simulated theme variables; these captures do not establish full native Markdown/theme compatibility.
+
+No Obsidian debugging listener was available on loopback port 9222 and `js_repl` was unavailable. No native Obsidian or physical mobile acceptance is claimed;
+pointer drag/resize gestures, touch/soft keyboard, fallback modal rendering and real provider/Follow integration remain pending. No vault note was edited.
+
+## Native comment format and physical positioning — 2026-12-10
+
+macOS, Node 25.8.1/npm 11.11.0, working tree based on `81d6396` with existing uncommitted annotation/UI work. New comments use native %% storage, optional
+prefix author/date fields and ts:N ranges. New creation no longer emits HTML/JSON metadata or UUIDs. Legacy creation fixtures were separated from the production
+writer so reader/edit/delete compatibility regressions still exercise historical envelopes independently. No document migration runs.
+
+`npm run check` passed: ESLint, Prettier, 555 tests in 57 files, TypeScript and production build. Native-format regressions cover the requested prefix forms,
+literal -- handling, quoted authors, date preservation, Unicode, exact positions, highlights, repeated text, co-located notes, Markdown/entity/whitespace
+mapping, range rebasing, malformed ranges and unsafe insertion refusal. The first full run found a storage patch property named text being mistaken for a UI
+literal by the i18n audit; renaming that internal property to replacement resolved it without suppressing the audit. Simplify single-pass review found highlight
+greediness, unchanged token rewriting, ambiguous separator detection, whitespace/Markdown mapping and enabled code-interior positions; focused regressions now
+protect the fixes. The mechanical Impeccable detector returned no findings. No new dependencies were installed.
+
+An isolated Obsidian instance used a new temporary vault and separate user-data profile, with a debugging listener confirmed on 127.0.0.1:9237 only. The initial
+app was 1.12.4; its normal updater installed 1.15.1 in that isolated profile before the main acceptance run (installer/Electron 1.12.4). Tests exercised the
+real plugin and native renderer through a local Playwright/CDP script because js_repl was unavailable. No existing user vault or source note was modified.
+
+Observed in Obsidian 1.15.1:
+
+- Right-click creation inserted `i%%Cursor note%%s` at the actual click, with no JSON/author/date by default.
+- Start/end menu actions inserted at the matching segment boundaries. Selecting the second repeated word retained that occurrence through menu and editor focus.
+- Two annotations at that range both persisted as ts:4 and displayed a grouped marker. Markdown/Studio reopening retained the range.
+- Real plugin settings enabled a quoted author name and ISO datetime. Editing the comment body preserved every other source byte, including the creation time.
+- Double-click inline speech editing changed word to long word and rebased both range tokens from 4 to 9 without changing note bodies.
+- Native Markdown Reading rendered the source correctly with the plugin explicitly disabled through Community plugins. Metadata/comments stayed hidden and file
+  bytes were unchanged by disabling/rendering.
+- Light/dark and 390px desktop viewports were captured and inspected for the menu, editor, settings, markers and compact preview. Pointer dragging and CSS
+  resize of the preview both changed its measured bounds. A narrow desktop viewport is not physical mobile acceptance.
+- After the final full check, its production bundle was copied into the disabled test plugin and re-enabled. With author/date preferences off, selecting long
+  word wrote exactly `%%ts:9 Final range%%`; existing notes reopened and grouped with the new note. Its actual screenshot was inspected.
+
+Evidence:
+`_exports/annotation-qa/native-simplified-{menu,editor,preview-light,preview-dark,preview-narrow-dark,menu-narrow-dark,settings-enabled,settings-dark, ranges-light,markdown-light,reopened,rebased-dark,without-plugin,final-bundle-dark}.png`
+(local ignored artifacts). The temporary fixture and screenshots contain synthetic text only. The isolated app was stopped after verification; no plugin was
+installed into the user's regular vault.
+
+Limits: no physical iOS/Android, soft keyboard, screen reader, third-party theme or real provider/Follow run. Full dirty/stale/rename/delete/unload/Undo host
+coverage remains pending. Source maps intentionally fail closed for unsupported entities/renderings; this does not establish universal Markdown equivalence.
+
+## Annotation author and creation date — 2026-12-10
+
+Author and creation date now render as a separate optional metadata row in opened and expanded comments. Desktop marker tooltips include bounded plain text for
+at most two notes, with each body limited to 160 Unicode code points; opening the marker still renders the complete Markdown. Date-only values retain their
+calendar day, date-times use `Intl.DateTimeFormat` with the current interface locale and user time zone, and the saved source spelling is available through the
+date tooltip or a tap/click toggle. Native and legacy metadata share the same projection; storage and annotation bodies are unchanged.
+
+Focused regressions cover author/date combinations, absent metadata, regional locales, explicit time zones, legacy creation metadata, Unicode truncation, group
+bounds and saved-date toggling. `npm run check` passed with 569 tests in 59 files, ESLint, Prettier, TypeScript and the production build. Impeccable's
+changed-file detector returned no findings. The popover now has an explicit viewport-relative maximum width so a manually resized preview cannot remain wider
+than a narrowed workspace.
+
+No current rendered host was available through the installed interactive UI tooling, so this pass does not claim new light/dark, native Desktop, physical
+Mobile, touch or screen-reader acceptance. Those checks remain required before marking the corresponding release criteria complete.
+
+## Inline annotation polish and multiline storage — 2026-12-10
+
+New native comment bodies encode backslashes first and line breaks as `\n`, so paragraphs use `\n\n` while the complete `%%...%%` envelope remains on one
+physical Markdown line. The reader decodes recognized escapes once; unknown escapes and old physical line breaks remain intact. Editing unchanged encoded text
+is a no-op, changed text is encoded once, metadata/range spelling stays outside the body patch, and newly generated creation date-times omit fractional seconds.
+Focused regressions cover line/paragraph breaks, literal backslashes, no double escaping, old physical multiline comments, editor text and date formatting.
+
+Popover CSS now uses a compact metadata/action header, medium-weight author, smaller secondary date, content-driven height, bounded body scrolling and no resize
+affordance. Edit and Close are adjacent; mouse opening does not programmatically focus Close, while keyboard opening retains focus. Inline markers use a smaller
+borderless visual box with transparent extended hit areas and hover/active/expanded backgrounds. Expanded and popover bodies share smaller 1.5-line-height text,
+preserved whitespace and long-word wrapping.
+
+`npm run check` passed with 573 tests in 59 files, ESLint, Prettier, TypeScript and the production build. Impeccable's changed-file detector returned no
+findings; the focused Web Interface Guidelines source review found no actionable violations. Simplify reviewers found no codec-specific reuse or efficiency
+issue; broad pre-existing render/parser opportunities were left out of this scoped change.
+
+An isolated headless Chrome fixture was prepared for short, long, multiline, metadata-free, Light/Dark and 1200/390 px states, but the installed macOS Chrome
+process did not produce screenshots and remained held by its updater; the isolated processes and temporary profiles were removed. Playwright/js_repl was not
+available. Therefore no new rendered screenshot, native Obsidian Desktop, physical Mobile, touch, focus-ring or marker line-box acceptance is claimed by this
+pass.
+
+## Cursor annotation word-boundary follow-up — 2026-12-10
+
+A captured point inside a Unicode letter/mark/number word now advances to the end of that word before source insertion. Markdown closing syntax is included, so
+clicking inside `**word**` writes the comment after the complete formatted word rather than inside its text or delimiters. Repeated words still use the clicked
+occurrence; explicit segment boundaries and selected ranges are unchanged. Inline-code points continue to fail closed.
+
+Focused tests cover a repeated formatted word, a Cyrillic word, the beginning of the first word and source output. `npm run check` passed with 573 tests in 59
+files, ESLint, Prettier, TypeScript and the production build. Native pointer placement remains covered by the earlier host run only; this follow-up was not
+rechecked in a live Obsidian instance.
+
+## Annotation creation placement preview — 2026-12-10
+
+Creation now carries one typed placement model from the invoking action through the dialog and writer. Focused regressions cover available positions, callout
+Start/End filtering and fallback, bounded point/range excerpts, live dialog updates, LF/CRLF managed-callout creation and byte-exact deletion. The transcript
+preview is DOM-only and its marker/highlight cleanup performs no source write or scroll.
+
+`npm run check` passed with 581 tests in 60 files, ESLint, Prettier, TypeScript and the production build; `git diff --check` also passed. The scoped Simplify
+review consolidated end-position calculation and placement validation, removed duplicate visible-text normalization and excerpt mapping, and limited transient
+cleanup to elements created by the preview. Larger private-editor API and marker abstraction refactors were skipped to avoid widening this task.
+
+No new native Obsidian screenshot or physical Mobile run was available for this pass. Light/Dark, narrow viewport, touch behavior and actual host focus/layout
+therefore remain visually unverified; prior annotation UI evidence does not establish correctness for the new context and placement controls.
+
+## Plain callout boundaries — 2026-12-11
+
+New callouts use physical Markdown blocks without JSON anchors. Automated regressions cover LF/CRLF insertion at segment boundaries, reuse of existing
+separators, adjacent independent callouts, stable separators across repeated edits, deletion preserving neighboring speech/paragraphs, legacy-envelope
+compatibility and physical context in the annotation browser. Plain callouts now participate in Studio annotation projection and filters.
+
+`npm run check`: passed (61 test files, 588 tests; lint, formatting, typecheck and production build).
+
+Native Obsidian Reading View, Live Preview and rendered Studio visual checks remain pending. Automated source/projection tests do not establish native rendering
+correctness. Deletion preserves unowned boundary whitespace rather than claiming byte-exact restoration of the pre-insertion source.
+
+### Boundary follow-up — 2026-12-12
+
+Saving unchanged legacy callout text now repairs missing block separators and remains stable on subsequent saves (LF/CRLF). Annotation-only projection chunks
+discard separator-only Markdown; regressions cover 2, 4 and 8 surrounding line breaks without adding empty chunks or losing speech paragraphs. `npm run check`:
+passed (61 files, 593 tests; lint, formatting, typecheck and build). Native Studio, Reading View and Live Preview visual acceptance remains pending: no
+accessible automated Obsidian session or interactive browser tool was available. No native screenshot verification is claimed.
+
+## Compact native callout rendering — 2026-12-12
+
+Implemented a single native callout surface with view-local disclosure, no outer Callouts container/duplicate marker/edit button. Shared modes support Hidden,
+Icons (`markers`), Compact and Expanded without migrating saved preferences. Compact keeps inline comments/footnotes as markers. Native Menu exposes Edit and
+source-guarded confirmed Delete; touch/mobile CSS leaves the menu available. Existing Markdown fold flags are preserved in source.
+
+`npm run check`: passed (62 files, 600 tests; lint, formatting, typecheck and production build). Focused tests use a simulated host renderer/DOM and cover
+Compact toggle, keyboard toggle, Expanded overriding saved collapsed state without source writes, Icons preview, menu callbacks, Hidden controls and mode
+validation/default preservation. Impeccable static detector returned no findings. Static checks and simulated controls are not native rendering evidence.
+
+Pending native screenshots/inspection: Icons, Compact, locally expanded, Expanded, consecutive callout types, action menu and Mobile; also Light/Dark, narrow
+panels, long titles, touch menu access, Markdown links/lists/tasks, and confirmation movement/resizing/scrolling. No interactive browser tool or accessible
+automated Obsidian session was available, so no native screenshots or visual acceptance are claimed.
+
+### Inline callout icons — 2026-12-12
+
+In Icons mode, annotation-only callout chunks reuse the preceding segment host when immediately adjacent. The native icon is appended inside its final speech
+paragraph and uses inline sizing, avoiding a separate chunk/line. Compact/Expanded retain block placement. Selection/caret/marker mapping excludes callout DOM
+content. Regressions cover icon placement/preview, retained block placement and speech marker mapping in the presence of callout text. `npm run check` passed:
+62 files, 604 tests, lint/formatting/typecheck/build. Static UI detector returned no findings. Native line wrapping and Desktop/Mobile visual checks remain
+pending; simulated DOM tests do not establish rendered layout.
+
+## Independent annotation density and segment grouping — 2026-12-12
+
+Compact layout is a default-off boolean display preference, available in the existing annotation menu and Display settings, retained in global/view overrides
+and saved profiles. Density-only changes update shared body CSS tokens immediately without remounting annotations, resetting local callout folding, writing
+source or changing following state. No new visibility mode or storage format was added.
+
+Expanded inline comments share one segment rule, sort by anchor position and retain independent metadata, markers and pencil/delete actions. Footnotes retain
+document-wide numbering without a card. Callouts reuse their native surface and disclosure. Marker/row pointer and keyboard focus update only the note-local
+row, marker and mapped range; mobile taps select/clear the relationship without scrolling. Icons/Compact reuse the existing preview without hidden cards.
+
+`npm run check` passed: 63 files, 610 tests; lint, formatting, typecheck and production build. Focused regressions cover segment boundaries/ordering, individual
+actions, absent metadata, footnote numbering, marker-row-range highlighting, mobile tap selection, validated/persisted density preferences and immediate
+CSS-only application preserving Markdown and following. Interaction tests use a simulated DOM/host renderer. Impeccable static detector returned no findings.
+
+Native visual acceptance and comparative screenshots remain pending: normal/compact short comments, multiple comments in one segment, absent metadata, multiline
+content, callout task lists, footnotes, dense Expanded documents, narrow panels and Mobile, including Light/Dark themes. No accessible automated Obsidian
+session or interactive browser tool was available; no native screenshots, rendered readability or device/theme results are claimed.
+
+## Multiline annotation spacing — 2026-12-12
+
+The shared annotation Markdown path removes duplicated renderer/CSS soft breaks without rewriting source. Anonymous Expanded rows omit the metadata header;
+scoped normal/compact density uses 1.4 line-height and bounded paragraph gaps. Tests cover soft/hard breaks, paragraph separation, nested lists/tasks, code,
+inline markup preservation, idempotence, hover newlines, anonymous/metadata headers and existing per-note grouping/actions.
+
+`npm run check` passed: 64 files, 616 tests; lint, formatting, typecheck and production build. Static UI detector returned no findings.
+
+Native Obsidian Desktop 1.12.4 was launched with an isolated temporary profile and demo vault using loopback debugging. Inspected Light/Dark, Normal/Compact,
+420px narrow Desktop, editor preview and click popover. Three lines produce one paragraph and two DOM breaks in all three rendered surfaces. Blank lines retain
+separate paragraphs, anonymous headers are absent and lists/tasks/links/emphasis remain visible. The Compact three-line row measured about 124.5px before and
+56.7px after. Source fixture bytes were unchanged across display/editor checks.
+
+See [comparison screenshots and provenance](screenshots/annotation-spacing-2026-12-12/README.md). The baseline is a documented isolated reconstruction of the
+preceding uncommitted renderer/CSS, not a released binary. No screenshot pixels were modified. This evidence supersedes prior no-runtime statements only for the
+states explicitly exercised here. Native Mobile and physical touch/keyboard behavior remain pending; a narrow Desktop capture does not establish them.
+
+### Local annotation confirmations (2026-12-12)
+
+Delete and Discard now share an editor-bounded confirmation layer, including deletion from transcript menus. Focused automated tests cover draft retention,
+unchanged/reverted dismissal, discard without saving and deletion through the selected annotation callback. Source inspection found no remaining global
+annotation delete/discard confirmation modal. Desktop/Mobile screenshots, Light/Dark, narrow panels, editor movement/resizing and top/bottom/left/right
+placement checks remain pending for this change: this session has no js_repl runtime for Playwright Interactive. Earlier screenshots do not verify this layer.
+
+### Footnote superscript styling (2026-12-12)
+
+Local CSS overrides the shared icon-button geometry only for annotation markers containing `sup`: inherited transcript font, 0.75em number, raised position,
+zero line height, no margins/padding or persistent decoration. The pseudo-element provides a 24px hit area (32px with a coarse pointer); hover/click handlers
+remain intact. Both inline and reference footnotes retain their existing numbering and source mapping. Focused rendering coverage includes numbers 1–11 and
+click registration. Native Obsidian comparison, Desktop/Mobile and Light/Dark visual inspection remain pending; no screenshots were captured for this change.
+
+### Consistent annotation action buttons (2026-12-12)
+
+In Compact/Expanded modes, callouts use the shared pencil/trash controls from expanded notes instead of the ellipsis menu. Markers mode renders only the note
+icon, without action buttons. Both render through `annotations/actions.ts` and use native clickable-icon styling, accessible labels, keyboard activation and the
+existing callbacks. Focused callout coverage verifies direct edit/delete actions without folding the note. Rendered Desktop/Mobile and Light/Dark inspection
+remains pending; no runtime screenshots were captured in this session.
+
+### Annotation editor icon controls (2026-12-12)
+
+The existing editor now groups format icons on the left and supported placement icons on the right, with localized accessible labels, active states, disabled
+cursor explanation and arrow/Home/End navigation. Callout placement remains restricted to the existing start/end writer contract. Context occupies one truncated
+line. Existing format conversion restrictions remain enforced; creating HTML and converting existing annotations require further writer integration. No native
+Obsidian, mobile keyboard, theme, movement/resize or screenshot acceptance is claimed for these changes. The supplied mockup was inspected; rendered runtime
+verification remains pending.
+
+### Adaptive annotation preview (2026-12-12)
+
+Preview uses one split control with a native Obsidian layout menu. Replace is the default; Below renders live Markdown, and Side falls back to Replace below 640
+px of editor width without changing the stored preference. Layout is validated and saved in plugin data, with no global settings control. Every editor opens
+with Preview off. Shift-click opens/closes a temporary Below preview without persisting it. The textarea stays mounted; selection and scroll are restored after
+Replace. Input starts at 96 px and grows to 320 px, subject to viewport CSS limits. Cancel precedes Save. Popover content resize preserves its current top where
+viewport constraints allow; workspace scroll/resize still updates anchoring through the existing layout mechanism.
+
+Focused tests cover preview toggling, selection/scroll restoration, live rendering, menu checkmarks, temporary override isolation, responsive fallback and
+preference persistence/validation. Runtime visual verification remains pending: no Obsidian debug endpoint was available on the configured loopback port, and
+the session has no js_repl tool. No screenshots, Desktop/Mobile, light/dark, keyboard visibility, movement/resize or rendered Markdown acceptance are claimed.
+
+### Annotation Editor reference recovery (2026-12-13)
+
+Rendered the production plugin in an isolated Obsidian Desktop 1.15.1 vault on macOS, using a loopback-only CDP connection (127.0.0.1:9223). The previous test
+vault contained an older bundle; current `main.js` and `styles.css` were copied before the baseline. No js_repl tool was available, so existing CDP tooling was
+used instead of Playwright Interactive. Fixture staging used the plugin view's editor entry point; functional checks used CDP mouse/keyboard input. User vaults
+were not changed. Screenshots and detailed runtime logs are in the ignored `_exports/annotation-editor-review-2026-12-13/` directory; these artifacts are not
+committed.
+
+Inspected before/after screenshots against the supplied 500 px layout reference: Desktop Create/Edit Callout, colored Callout menu, Obsidian Comment, existing
+HTML Comment, Footnote, Replace and Below previews, delete/discard confirmations, validation error, light/dark themes, 390 × 844 narrow viewport, 390 × 400
+reduced height, and a dialog resized to 280 px. Native Desktop rendering passed these scoped checks. Narrow/reduced-height checks are Desktop viewport
+emulation, not Obsidian Mobile or a real mobile keyboard. The reduced-height screenshot requires scrolling the editor content; the sticky footer remains
+reachable.
+
+Measured CSS geometry: modal 500 px, Type and Placement groups share a y coordinate, Callout selector/title share a y coordinate and are 36 px tall, content
+starts at 140 px, preview controls are 28 px tall and inside content bounds, and Save aligns with the right edge. Zero Setting rows, zero-height hidden elements
+and no horizontal overflow were observed. Fixed the hidden-options specificity defect found during this pass and re-rendered the affected formats. Native
+movement shifted the dialog by 70 × 30 px; native resize changed its width from 500 to 580 px. Closing restored focus to the invoking Edit annotation action.
+
+Functional runtime checks passed: type/title/body initialization; changing title immediately updates preview; `title` / `комент` preview has no delimiter error;
+Replace hides the textarea and Below retains it; long input grows to 320 px and scrolls; preview round-trip retains selection 20–40 and scrollTop 120; invalid
+comment closing delimiters disable Save; format switching retains text. A test Callout was saved with Ctrl+Enter, verified as `> [!note] QA saved title`
+followed by `> комент`, reopened with the same fields, and explicitly deleted. Cmd+Enter during delete confirmation left the annotation/editor intact. Existing
+custom types and write-failure draft/error retention are covered by focused unit tests rather than a forced native filesystem failure.
+
+Automated gate: `npm run check` passed (64 files, 631 tests, ESLint, Prettier, TypeScript and production build). The Impeccable mechanical detector returned no
+findings; source review used Web Design Guidelines and a manual review for reuse/readability. Tests do not establish acceptance on older Obsidian versions,
+third-party themes, assistive technology or native Mobile. The previously reported title `N` / invalid-envelope combination did not reproduce with the current
+bundle; validation and source-envelope checks were not weakened. No general parser repair is claimed from that observation.
+
+### Direct Annotation Editor preview controls (2026-12-14)
+
+Follow-up refinement uses the same isolated Obsidian Desktop 1.15.1 runtime and fixture vault as above. The eye/pencil directly switches editor/replacement
+preview; the chevron directly toggles live preview below, with no layout menu or Shift-click behavior. Below hides the eye and exposes only the upward chevron;
+collapse restores both controls. Existing stored preview-layout values remain readable for compatibility but no longer select the editor's actions.
+
+Inspected the actual component before and after in light/dark, 1024 × 800, 390 × 844 and a 390 × 400 reduced Desktop viewport. Controls now stack vertically,
+moving the eye rightward while leaving a separate gutter for the content scrollbar. Right text padding decreases from 76 to 54 px on Desktop and from 108 to 70
+px in the narrow layout, reclaiming 22/38 px of text width. Modal bottom padding decreases from 20 to 12 px; the measured Footer-to-border gap decreases from 21
+to 13 px. Narrow layouts preserve the safe-area inset. Preview below has full content width without the control gutter.
+
+Runtime checks exercised eye → replacement → edit, replacement → below, below → collapse → eye, keyboard Enter on the chevron, live body/title updates, no menu
+creation, actual hidden-eye bounds of zero, retained text/selection, and Footer reachability in the reduced-height viewport. Screenshot review found and
+corrected the initial scrollbar/button proximity before the final captures. No source writes were made by preview; test drafts were discarded explicitly.
+
+Focused editor tests now cover direct below toggling, the hidden-eye state, no menu semantics, keyboard-save guards, preserved selection/scroll, live rendering
+and transition from replacement preview to below. `npm run check` passed (64 files, 631 tests, ESLint, Prettier, TypeScript and production build). Evidence is
+in the ignored `_exports/annotation-editor-refinement-2026-12-14/` directory. Native Obsidian Mobile, its keyboard and third-party themes remain unverified;
+narrow and reduced-height screenshots are Desktop emulation.
+
+### Horizontal Callout placement icons (2026-12-14)
+
+Callout Before/After now reuse the same `arrow-left-to-line` / `arrow-right-to-line` icons as other annotation types, as requested. Placement labels, allowed
+positions and save behavior are unchanged. Inspected the actual Create Callout in isolated Obsidian Desktop 1.15.1 (light theme); DOM confirms both horizontal
+Lucide icons. Screenshot: ignored `_exports/annotation-callout-arrows-2026-12-14/callout-arrows.png`. `npm run check` passed (64 files, 631 tests, lint, format,
+typecheck and build). Native Mobile and additional themes were not re-tested for this icon-only change.

@@ -17,6 +17,12 @@ export type DisplaySettings = ViewOptions &
   };
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   ...PROFILES.Reading,
+  annotationMode: 'markers',
+  annotationCompactLayout: false,
+  annotationObsidian: true,
+  annotationHtml: true,
+  annotationFootnotes: true,
+  annotationCallouts: true,
   ...SPEAKER_APPEARANCE,
   speakers: true,
   ...TIMESTAMP_APPEARANCE,
@@ -67,6 +73,8 @@ export function readDisplayOverrides(value: unknown): Partial<DisplaySettings> {
         Object.hasOwn(ENCLOSURES, entry)) ||
       (key === 'durationMarker' && typeof entry === 'string' && Object.hasOwn(MARKERS, entry)) ||
       (key === 'markerPosition' && (entry === 'before' || entry === 'after')) ||
+      (key === 'annotationMode' &&
+        ['hidden', 'markers', 'compact', 'expanded'].includes(String(entry))) ||
       (key === 'mode' && (entry === 'paragraph' || entry === 'segment')) ||
       (key === 'time' && ['none', 'start', 'range', 'duration'].includes(String(entry)))
     )

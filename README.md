@@ -57,8 +57,10 @@ while keeping the original Markdown note available in the native editor.
 - Saved local profiles and theme-aware presentation
 - Bundled English and Russian interface languages
 
-Managed annotation editing is planned. Export previews for Markdown, TXT, JSON, YouTube chapters and Media Extended links are implemented but incomplete: TXT
-retains Markdown syntax, and annotation controls and native-host acceptance remain pending. See the [roadmap](development/ROADMAP.md).
+Native comment creation/editing is available as an implementation preview: plain `%%...%%`, optional author/date prefixes and `ts:N` ranges, with legacy
+annotation reading retained. See [annotations](docs/ANNOTATIONS.md) for positioning and current limits. Export previews for Markdown, TXT, JSON, YouTube
+chapters and Media Extended links are implemented but incomplete: TXT retains Markdown syntax, and annotation controls and native-host acceptance remain
+pending. See the [roadmap](development/ROADMAP.md).
 
 ## Feature demonstrations
 
@@ -190,6 +192,7 @@ Add real video URLs and a YouTube playlist only after publication. -->
 User documentation:
 
 - [Transcript format, speakers and chapters](docs/TRANSCRIPT-FORMAT.md)
+- [Annotations implementation preview](docs/ANNOTATIONS.md)
 - [Compatibility and platform limitations](docs/COMPATIBILITY.md)
 - [Diagnostics, recovery and bug reports](docs/DIAGNOSTICS.md)
 
@@ -217,7 +220,7 @@ See [CHANGELOG.md](CHANGELOG.md) for release history and [LICENSE](LICENSE) for 
 
 ## Roadmap
 
-See the [roadmap](development/ROADMAP.md) for managed annotations, remaining export work, workspace recovery and mobile validation.
+See the [roadmap](development/ROADMAP.md) for remaining annotation acceptance, export work, workspace recovery and mobile validation.
 
 ## Support the project
 

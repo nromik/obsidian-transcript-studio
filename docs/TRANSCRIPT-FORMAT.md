@@ -128,17 +128,51 @@ Exports may omit metadata, speakers or ranges, merge paragraphs, emit headings o
 
 Provider URLs are validated; `javascript:` and `data:` URLs are rejected. See [remaining export work](../development/BACKLOG.md) for incomplete features.
 
-## Planned managed annotation extension
+## Native annotations
 
-TS-005 remains open. Ordinary callouts are not automatically managed annotations. The proposed contract uses a single-line comment inside a quoted block:
+New comments use Obsidian's `%%...%%` syntax. Every prefix field is optional:
 
 ```markdown
-> <!-- ts-annotation: {"id":"uuid","authorId":"local-id","displayName":"Name","createdAt":"ISO-8601","startMs":6700,"endMs":10380} -->
+word%%Comment%% word%%@Roman Comment%% word%%@'Roman Smith' Comment%% word%%2026-12-10 Comment%% word%%@Roman 2026-12-10T16:23:00+02:00 Comment%% word%%ts:4
+Comment%% word%%ts:4 @Roman 2026-12-10T16:23:00+02:00 Comment%%
 ```
 
-Optional fields are `replyTo`, `editedAt` and `status`. The implementation must validate JSON values and reject or safely encode comment delimiters. Visible
-callout titles/bodies must remain readable without the plugin. Anchors are independent of physical placement; duplicate timestamp ambiguity must be surfaced. No
-metadata wrappers are added around transcript segments. This contract does not imply implemented CRUD, reply handling or complete validation.
+Only an uninterrupted prefix is metadata. `--` explicitly starts literal content, for example `%%-- @Roman is mentioned here%%` or
+`%%@Roman -- 2026-12-10 is the deadline%%`. Quoted author names escape apostrophes/backslashes with a backslash. Dates use valid extended ISO calendar dates
+(`YYYY-MM-DD`); date-times use `T`, hours/minutes, optional seconds/fractions and optional `Z` or numeric offset. Invalid dates remain literal text.
 
-Source preservation and revision guards are defined in [Architecture](../development/ARCHITECTURE.md); outstanding checks are tracked in
+Binding priority is explicit `ts:N`, an immediately preceding native `==highlight==`, then the comment's physical point. `ts:N` counts preceding visible Unicode
+code points within the same segment, excluding annotation envelopes and supported Markdown syntax, with rendered whitespace collapsed. UTF-16 offsets exist only
+transiently for source edits. Invalid, oversized or unsupported mappings remain point annotations. Combining marks and multi-code-point emoji sequences count as
+multiple code points. Common emphasis/highlight, links/wiki-links, inline code, numeric entities and amp/lt/gt/quot/apos/nbsp entities have source maps.
+Unsupported entities/renderings fail closed; no general-purpose Markdown rendering equivalence is claimed.
+
+Adding a selected range inserts `%%ts:N ...%%` immediately after that range. It never adds `==...==` automatically. A point can be inserted at a captured click
+or caret, segment start or segment end; a point inside a word snaps after that word and its inline Markdown closing syntax. The writer preserves all surrounding
+source bytes, rejects insertion inside comments/code and surrogate pairs, and guards revision/conflicts. Selected code must cover its whole envelope; comments
+cannot be hidden inside literal code. Standard reference/definition and Obsidian inline footnotes remain readable; new inline footnotes have no extra metadata.
+Deleting a shared reference retains the definition and other references.
+
+New comments contain no UUID, authorId, quote/context, timestamps for the speech, scope or version fields. Optional author/date creation preferences default
+off. Body edits retain the exact existing author and creation date spelling. Speech edits preserve comment bodies and adjust affected `ts:N` lengths; an erased
+range uses `ts:0` to remain a point even after a native highlight. Ambiguous render mappings never guess a first matching phrase.
+
+New multiline comment bodies remain on one physical Markdown line: `\n` stores a line break, `\n\n` stores a paragraph break, and `\\` stores a literal
+backslash. Reading and editing decode these sequences once; saving encodes the editor text once. Existing comments containing physical line breaks remain
+readable and are converted to the compact spelling only when their body is explicitly changed. Newly generated date-times use whole seconds without fractional
+milliseconds; existing creation-date spelling is preserved.
+
+### Legacy annotation compatibility
+
+Existing HTML comments, callouts, footnotes and `<!-- ts-annotation-anchor: {...} -->` envelopes remain readable and editable. Legacy JSON anchors retain their
+validated UTF-16 offsets, exact quote/context resolution, duplicate UUID protection, unknown fields and original author/creation date. Existing `displayQuote`,
+`scope: "segment"` and owned `trailingLineBreak` behavior remain supported. Legacy edits may retain/update their existing editedAt; they do not migrate storage.
+No bulk rewrite runs. New creation offers native comments, footnotes and plain Markdown callouts. Callouts may be inserted only before or after a segment, with
+a blank line separating the block from adjacent text or callouts. Existing separators are reused; new callouts contain no JSON anchor metadata. Physical block
+position supplies their context (the preceding segment, or the following segment before the first one). Existing legacy anchors still resolve as before. Editing
+keeps boundaries stable. Deletion removes only the recognized block and preserves surrounding whitespace and paragraphs; without separator ownership metadata it
+cannot restore the exact pre-insertion whitespace. Callouts participate in annotation display/filter modes, including Hidden. New HTML envelopes are not
+created.
+
+Source preservation and revision guards are defined in [Architecture](../development/ARCHITECTURE.md); verification limits are tracked in
 [Verification](../development/VERIFICATION.md).

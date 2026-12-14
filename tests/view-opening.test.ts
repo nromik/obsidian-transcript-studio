@@ -208,6 +208,14 @@ it('persists custom profiles together with existing settings and reloads the sel
     profiles: plugin.profiles,
     defaultProfile: 'My profile',
     chapterSettings: plugin.chapterSettings,
+    annotationMetadata: {
+      includeAuthor: false,
+      authorName: '',
+      includeDate: false,
+      dateTime: false,
+    },
+    annotationFormat: 'obsidian',
+    annotationPreviewLayout: 'replace',
   });
   host.data = { ...plugin.preferences, profiles: plugin.profiles, defaultProfile: 'My profile' };
   const reloaded = await open();
@@ -448,10 +456,10 @@ async function toolbarView() {
   view.syncToolbar();
   return { view, buttons, plugin };
 }
-it('keeps Follow, Highlight and Pin independent and exposes nine accessible controls', async () => {
+it('keeps Follow, Highlight and Pin independent and exposes ten accessible controls', async () => {
   const { view, buttons } = await toolbarView();
   try {
-    expect(buttons).toHaveLength(9);
+    expect(buttons).toHaveLength(10);
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Play video',
       'Stop following video',
@@ -461,9 +469,10 @@ it('keeps Follow, Highlight and Pin independent and exposes nine accessible cont
       'Show speakers',
       'Show timestamps',
       'Collapse all sections',
+      'Annotations',
       'Edit current block (F2 on a focused block)',
     ]);
-    expect(buttons[8]?.disabled).toBe(true);
+    expect(buttons[9]?.disabled).toBe(true);
     buttons[1]?.onclick?.();
     expect(view.follow).toBe(false);
     expect(view.highlight).toBe(true);
@@ -476,7 +485,7 @@ it('keeps Follow, Highlight and Pin independent and exposes nine accessible cont
     view.syncToolbar();
     expect(buttons[3]?.disabled).toBe(true);
     expect(buttons[4]?.getAttribute('aria-label')).toBe('Restore embedded video');
-    expect(buttons[8]?.getAttribute('aria-pressed')).toBeNull();
+    expect(buttons[9]?.getAttribute('aria-pressed')).toBeNull();
   } finally {
     vi.unstubAllGlobals();
   }
@@ -508,7 +517,7 @@ it('tracks active playback with highlighting off, suspends scrolling during edit
     expect(element.toggleClass).toHaveBeenLastCalledWith('is-active', true);
     view.updateActive(3000);
     expect(view.active).toBeNull();
-    expect(buttons[8]?.disabled).toBe(true);
+    expect(buttons[9]?.disabled).toBe(true);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -559,11 +568,11 @@ it('edits the currently playing segment after playback advances beyond the click
     view.selected = first;
     view.beginEditing = vi.fn();
     view.updateActive(1200);
-    buttons[8]?.onclick?.();
+    buttons[9]?.onclick?.();
     expect(view.beginEditing).toHaveBeenCalledWith(next, 50);
     // An explicit new selection still takes priority until playback advances again.
     view.selected = first;
-    buttons[8]?.onclick?.();
+    buttons[9]?.onclick?.();
     expect(view.beginEditing).toHaveBeenLastCalledWith(first, 10);
   } finally {
     vi.unstubAllGlobals();
@@ -608,7 +617,7 @@ it('never measures or repositions the toolbar during scrolling or video layout c
       throw new Error('Toolbar must not depend on content geometry');
     });
     view.contentEl = { getBoundingClientRect: measure };
-    view.body = { getBoundingClientRect: measure };
+    view.body = { getBoundingClientRect: measure, toggleClass: vi.fn() };
     view.viewport = {
       scrollTop: 200,
       clientHeight: 600,
@@ -939,6 +948,7 @@ it('keeps quick display controls local and preserves them across global setting 
       'true',
       'false',
       'true',
+      'false',
       'false',
       'false',
       'true',
@@ -1411,4 +1421,134 @@ it('clears the active fragment at its end without following into the empty tail'
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('defaults optional metadata off and persists author/date preferences across reloads', async () => {
+  const plugin = await open();
+  expect(plugin.newCommentMetadata()).toEqual({});
+  plugin.annotationMetadata = {
+    includeAuthor: true,
+    authorName: 'Roman Smith',
+    includeDate: true,
+    dateTime: false,
+  };
+  plugin.annotationFormat = 'footnote';
+  await plugin.persistPreferences();
+  host.data = host.saveData.mock.lastCall?.[0];
+  const reloaded = await open();
+  expect(reloaded.newCommentMetadata()).toEqual({
+    displayName: 'Roman Smith',
+    createdAt: new Date().toISOString().slice(0, 10),
+  });
+  expect(reloaded.annotationFormat).toBe('footnote');
+});
+
+it('creates an annotation from the focused segment through the keyboard/menu entry point', async () => {
+  const { view } = await toolbarView();
+  try {
+    const element = { ownerDocument: { getSelection: () => null } };
+    const openEditor = vi.fn();
+    Object.assign(view, { source: '[00:00] Speech.', openAnnotationEditor: openEditor });
+    view.selected = element;
+    view.segmentSources.set(element, 0);
+    (view as unknown as { addAnnotation(): void }).addAnnotation();
+    expect(openEditor).toHaveBeenCalledWith(undefined, 0, undefined, undefined, 'end');
+    expect(host.commands.some((command) => command.id === 'add-annotation')).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+it('blocks follow movement during annotation editing without changing media state', async () => {
+  const { view } = await toolbarView();
+  try {
+    const media = { playing: true, position: 1234 };
+    view.media = media;
+    view.contentEl = { ownerDocument: { getSelection: () => null } };
+    view.viewport = null;
+    Object.assign(view, { annotationEditor: {} });
+    expect(view.followBlocked()).toBe(true);
+    view.pauseFollow();
+    expect(view.follow).toBe(true);
+    expect(view.followPausedByScroll).toBe(true);
+    expect(media).toEqual({ playing: true, position: 1234 });
+    Object.assign(view, { annotationEditor: null });
+    expect(view.followBlocked()).toBe(false);
+    expect(view.followPausedByScroll).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('captures the visible reading anchor and suspends Follow before annotation layout changes', async () => {
+  const { view } = await toolbarView();
+  try {
+    const target = { getBoundingClientRect: () => ({ top: 140, bottom: 220 }) };
+    view.segmentSources.set(target, 42);
+    view.readingBounds = () => ({ top: 150, bottom: 600 });
+    const refresh = vi.fn();
+    Object.assign(view, {
+      source: 'snapshot',
+      overrideEnabled: true,
+      overrides: { annotationMode: 'expanded' },
+      refresh,
+    });
+    (view as unknown as { applyDisplaySettings(): void }).applyDisplaySettings();
+    expect((view as unknown as { annotationScrollAnchor: unknown }).annotationScrollAnchor).toEqual(
+      { source: 'snapshot', start: 42, top: 140 },
+    );
+    expect(view.follow).toBe(true);
+    expect(view.followPausedByScroll).toBe(true);
+    expect(refresh).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('applies annotation density immediately without rerendering, source writes or following changes', async () => {
+  const { view } = await toolbarView();
+  try {
+    const target = view as typeof view & {
+      setQuickDisplay(patch: { annotationCompactLayout: boolean }): void;
+      refresh(): void;
+      getState(): Record<string, unknown>;
+      source: string;
+    };
+    const toggleClass = vi.fn();
+    target.body = { toggleClass };
+    const refresh = vi.fn();
+    target.refresh = refresh;
+    target.source = '[00:00] Speech.%%Review%%';
+    const following = target.follow;
+    const paused = target.followPausedByScroll;
+    target.setQuickDisplay({ annotationCompactLayout: true });
+    expect(toggleClass).toHaveBeenLastCalledWith('ts-annotations-compact', true);
+    expect(target.getState()).toMatchObject({
+      overrideEnabled: true,
+      displayOverrides: { annotationCompactLayout: true },
+    });
+    target.setQuickDisplay({ annotationCompactLayout: false });
+    expect(toggleClass).toHaveBeenLastCalledWith('ts-annotations-compact', false);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(target.source).toBe('[00:00] Speech.%%Review%%');
+    expect(target.follow).toBe(following);
+    expect(target.followPausedByScroll).toBe(paused);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('reloads valid annotation preview layouts and ignores invalid stored values', async () => {
+  for (const layout of ['replace', 'below', 'side']) {
+    host.data = { annotationPreviewLayout: layout };
+    const plugin = await open();
+    expect(plugin.annotationPreviewLayout).toBe(layout);
+    await plugin.persistPreferences();
+    expect(host.saveData).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        annotationPreviewLayout: layout,
+      }),
+    );
+  }
+  host.data = { annotationPreviewLayout: 'invalid' };
+  expect((await open()).annotationPreviewLayout).toBe('replace');
 });

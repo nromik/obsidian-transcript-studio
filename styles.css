@@ -229,7 +229,10 @@
   outline: 2px solid var(--interactive-accent);
 }
 .transcript-studio .transcript-studio-joined .transcript-studio-segment,
-.transcript-studio .transcript-studio-joined .transcript-studio-segment > p:only-child {
+.transcript-studio
+  .transcript-studio-joined
+  .transcript-studio-segment
+  > p:first-of-type:last-of-type {
   display: inline;
 }
 .transcript-studio .transcript-studio-joined .transcript-studio-segment::after {
@@ -308,9 +311,21 @@
 }
 /* Keep paragraph spacing between fragments, without a trailing gap after the transcript. */
 .transcript-studio .transcript-studio-body > :last-child,
-.transcript-studio .transcript-studio-body > details:last-child > .transcript-studio-chunk:last-child,
-.transcript-studio .transcript-studio-body > details:last-child > .transcript-studio-chunk:last-child > :last-child,
-.transcript-studio .transcript-studio-body > details:last-child > .transcript-studio-chunk:last-child > .transcript-studio-segment:last-child > :last-child {
+.transcript-studio
+  .transcript-studio-body
+  > details:last-child
+  > .transcript-studio-chunk:last-child,
+.transcript-studio
+  .transcript-studio-body
+  > details:last-child
+  > .transcript-studio-chunk:last-child
+  > :last-child,
+.transcript-studio
+  .transcript-studio-body
+  > details:last-child
+  > .transcript-studio-chunk:last-child
+  > .transcript-studio-segment:last-child
+  > :last-child {
   margin-bottom: 0;
 }
 .transcript-studio .transcript-studio-media.is-pinned {
@@ -325,7 +340,7 @@
   transform: translateY(-50%);
   max-height: max(0px, calc(100% - 16px));
   box-sizing: border-box;
-  right: 4px;
+  right: 14px;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -706,29 +721,90 @@
   min-width: 0;
   color: var(--text-normal);
 }
-.ts-speaker .ts-speaker-name { overflow-wrap: anywhere; min-width: 0; }
-.ts-speaker.ts-speaker-bold .ts-speaker-name { font-weight: var(--font-semibold); }
-.ts-speaker .ts-speaker-icon { display: inline-flex; color: var(--ts-speaker-color); }
-.ts-speaker .ts-speaker-avatar { display: inline-grid; place-items: center; width: 2em; height: 2em; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--ts-speaker-color); background: var(--background-secondary); }
-.ts-speaker .ts-speaker-dot { width: 0.5em; height: 0.5em; flex-shrink: 0; border-radius: 50%; background: var(--ts-speaker-color); }
-.ts-speaker-divider::after { content: ''; flex: 1; min-width: 1em; border-top: 1px solid var(--background-modifier-border); }
-.ts-speaker-label .ts-speaker-name { padding: 0.1em 0.45em; border-radius: var(--radius-s); border-inline-start: 3px solid var(--ts-speaker-color); background: var(--background-secondary); }
-.ts-speaker-preview > summary { cursor: pointer; }
+.ts-speaker .ts-speaker-name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ts-speaker.ts-speaker-bold .ts-speaker-name {
+  font-weight: var(--font-semibold);
+}
+.ts-speaker .ts-speaker-icon {
+  display: inline-flex;
+  color: var(--ts-speaker-color);
+}
+.ts-speaker .ts-speaker-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--ts-speaker-color);
+  background: var(--background-secondary);
+}
+.ts-speaker .ts-speaker-dot {
+  width: 0.5em;
+  height: 0.5em;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ts-speaker-color);
+}
+.ts-speaker-divider::after {
+  content: '';
+  flex: 1;
+  min-width: 1em;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.ts-speaker-label .ts-speaker-name {
+  padding: 0.1em 0.45em;
+  border-radius: var(--radius-s);
+  border-inline-start: 3px solid var(--ts-speaker-color);
+  background: var(--background-secondary);
+}
+.ts-speaker-preview > summary {
+  cursor: pointer;
+}
 
-.ts-speaker [role='button'] { cursor: pointer; }
-.ts-speaker [role='button']:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 3px; }
-.ts-speaker:has(.transcript-studio-inline-editor) { flex-wrap: wrap; }
+.ts-speaker [role='button'] {
+  cursor: pointer;
+}
+.ts-speaker [role='button']:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 3px;
+}
+.ts-speaker:has(.transcript-studio-inline-editor) {
+  flex-wrap: wrap;
+}
 .ts-speaker > .transcript-studio-inline-editor,
-.ts-speaker > .ts-speaker-edit-help { flex-basis: 100%; min-width: 0; }
-.ts-speaker-edit-help { color: var(--text-muted); font-size: var(--font-ui-small); }
+.ts-speaker > .ts-speaker-edit-help {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.ts-speaker-edit-help {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
 .ts-speaker .transcript-studio-edit-buttons,
-.ts-speaker-color-modal .setting-item-control { flex-wrap: wrap; }
-.ts-speaker-color-modal .modal-title { overflow-wrap: anywhere; }
+.ts-speaker-color-modal .setting-item-control {
+  flex-wrap: wrap;
+}
+.ts-speaker-color-modal .modal-title {
+  overflow-wrap: anywhere;
+}
 
-.transcript-studio .transcript-studio-timestamp[data-bold='true'] { font-weight: var(--font-bold); }
-.transcript-studio .transcript-studio-timestamp[data-italic='true'] { font-style: italic; }
-.transcript-studio .transcript-studio-timestamp[data-underline='true'] { text-decoration: underline; text-underline-offset: 0.15em; }
-.transcript-studio .transcript-studio-timestamp[data-underline='true'] > span { text-decoration: inherit; }
+.transcript-studio .transcript-studio-timestamp[data-bold='true'] {
+  font-weight: var(--font-bold);
+}
+.transcript-studio .transcript-studio-timestamp[data-italic='true'] {
+  font-style: italic;
+}
+.transcript-studio .transcript-studio-timestamp[data-underline='true'] {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.transcript-studio .transcript-studio-timestamp[data-underline='true'] > span {
+  text-decoration: inherit;
+}
 
 .transcript-studio .ts-sticky-speaker-host {
   position: sticky;
@@ -835,7 +911,6 @@
   outline-offset: 2px;
 }
 
-
 .transcript-studio-display-settings .setting-item.ts-display-scope-toggle {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -904,7 +979,6 @@
   background: var(--background-modifier-hover);
 }
 
-
 .transcript-studio .transcript-studio-follow-overlay {
   position: sticky;
   top: var(--ts-follow-offset, 0px);
@@ -925,4 +999,938 @@
 }
 .transcript-studio .transcript-studio-resume-follow[hidden] {
   display: none;
+}
+
+.transcript-studio .ts-annotation {
+  margin-block: var(--size-4-2);
+  padding: var(--size-4-2);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  overflow-wrap: anywhere;
+}
+
+.transcript-studio .ts-annotation[hidden] {
+  display: none;
+}
+
+.transcript-studio .ts-annotation > summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.transcript-studio .ts-annotation > summary > span {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-end: var(--size-4-1);
+}
+
+.transcript-studio .ts-annotation-editor-context,
+.transcript-studio .ts-annotation-placement-preview {
+  padding: var(--size-4-3);
+  background: var(--background-secondary);
+  border-radius: var(--radius-s);
+  overflow-wrap: anywhere;
+}
+
+.transcript-studio .ts-annotation-editor-context-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  margin-block-end: var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.transcript-studio .ts-annotation-editor-context-text,
+.transcript-studio .ts-annotation-placement-preview {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.transcript-studio .ts-annotation-placement-target,
+.transcript-studio .ts-annotation-placement-transient-target {
+  background: var(--text-highlight-bg);
+  border-radius: var(--radius-s);
+}
+
+.transcript-studio .ts-annotation-placement-marker {
+  display: inline-block;
+  width: 2px;
+  height: 1.2em;
+  margin-inline: 2px;
+  vertical-align: -0.25em;
+  background: var(--interactive-accent);
+  border-radius: var(--radius-s);
+}
+
+.transcript-studio
+  .ts-annotation-placement-preview[data-kind='callout']
+  .ts-annotation-placement-marker {
+  width: 0.8em;
+  background: var(--text-accent);
+}
+
+.transcript-studio
+  .ts-annotation-placement-preview[data-kind='footnote']
+  .ts-annotation-placement-marker {
+  width: auto;
+  height: auto;
+  margin-inline: var(--size-4-1);
+  vertical-align: super;
+  color: var(--text-accent);
+  background: transparent;
+  font-size: var(--font-ui-smaller);
+}
+
+.transcript-studio
+  .ts-annotation-placement-preview[data-kind='footnote']
+  .ts-annotation-placement-marker::after {
+  content: '1';
+}
+
+.transcript-studio .ts-annotation-placement-transient {
+  pointer-events: none;
+  background: var(--background-modifier-hover);
+}
+
+.transcript-studio .ts-annotation-marker {
+  --icon-size: 14px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.2em;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 1px;
+  margin-inline: 2px;
+  line-height: 1;
+  color: var(--text-accent);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+.transcript-studio .ts-annotation-marker::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+.transcript-studio .ts-annotation-marker:hover,
+.transcript-studio .ts-annotation-marker:active,
+.transcript-studio .ts-annotation-marker[aria-expanded='true'] {
+  background: var(--background-modifier-hover);
+}
+
+.transcript-studio .ts-annotation-marker:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .transcript-studio .ts-annotation-marker::after {
+    inset: -13px;
+  }
+}
+
+.transcript-studio.ts-annotation-preview {
+  box-sizing: border-box;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  inset: auto;
+  margin: 0;
+  width: min(360px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: min(480px, calc(100dvh - 16px));
+  min-width: min(240px, calc(100vw - 16px));
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  resize: none;
+  padding: var(--size-4-3, 12px);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  overflow-wrap: anywhere;
+}
+
+.transcript-studio .ts-annotation-target {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--text-muted);
+  text-underline-offset: 3px;
+}
+
+/* Keep the raised number out of the line box; the existing pseudo-element is the hit area. */
+.transcript-studio .ts-annotation-marker:has(> sup) {
+  display: inline-block;
+  vertical-align: baseline;
+  top: -0.5em;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 0;
+  color: var(--text-accent);
+  border: 0;
+  background: transparent;
+}
+.transcript-studio .ts-annotation-marker:has(> sup)::after {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: calc(100% + 12px);
+  min-width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+}
+@media (pointer: coarse) {
+  .transcript-studio .ts-annotation-marker:has(> sup)::after {
+    min-width: 32px;
+    height: 32px;
+  }
+}
+.transcript-studio .ts-annotation-marker > sup {
+  position: static;
+  vertical-align: baseline;
+  font-size: 0.75em;
+  line-height: 0;
+}
+.transcript-studio .ts-annotation-marker > span:not(.svg-icon) {
+  font-size: var(--font-ui-smaller);
+}
+
+.transcript-studio .ts-annotation-browser-meta,
+.transcript-studio .ts-annotation-browser-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+}
+
+.transcript-studio .ts-annotation-browser-meta {
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.transcript-studio .ts-annotation-browser-body {
+  white-space: pre-wrap;
+}
+
+.transcript-studio .ts-annotation-browser-excerpt {
+  color: var(--text-muted);
+}
+
+.transcript-studio .ts-annotation-preview-header {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 28px;
+  gap: var(--size-4-2);
+}
+.transcript-studio .ts-annotation-preview-header.is-draggable {
+  cursor: move;
+  touch-action: none;
+}
+.transcript-studio .ts-annotation-preview-row {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--size-4-1);
+}
+.transcript-studio .ts-annotation-preview-row + .ts-annotation-preview-row {
+  margin-top: var(--size-4-2);
+}
+.transcript-studio .ts-annotation-preview-text > :first-child {
+  margin-top: 0;
+}
+.transcript-studio .ts-annotation-preview-text > :last-child {
+  margin-bottom: 0;
+}
+.transcript-studio .ts-annotation-preview-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.transcript-studio .ts-annotation-preview-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--size-4-1);
+  margin-inline-start: auto;
+}
+.transcript-studio .ts-annotation-preview-text,
+.transcript-studio .ts-annotation-text {
+  min-width: 0;
+  font-size: var(--font-ui-small);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.transcript-studio .ts-annotation-preview-text {
+  max-height: min(360px, calc(100dvh - 96px));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.transcript-studio :is(.ts-annotation-preview-close, .ts-annotation-preview-edit) {
+  padding: var(--size-4-1);
+  min-width: 28px;
+  min-height: 28px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+.transcript-studio :is(.ts-annotation-preview-close, .ts-annotation-preview-edit):hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+.transcript-studio .ts-annotation-preview-header:focus-visible,
+.transcript-studio :is(.ts-annotation-preview-close, .ts-annotation-preview-edit):focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.transcript-studio.ts-annotation-preview-modal .modal-close-button,
+.transcript-studio.ts-annotation-preview-modal .modal-header {
+  display: none;
+}
+.transcript-studio.ts-annotation-preview-modal {
+  height: auto;
+  min-height: 0;
+  max-height: calc(100dvh - 24px);
+  resize: none;
+}
+.transcript-studio.ts-annotation-preview-modal .modal-content {
+  overflow: auto;
+  padding: var(--size-4-3, 12px);
+}
+
+.transcript-studio .ts-annotation-metadata {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--size-4-2);
+  margin-bottom: var(--size-4-1);
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.transcript-studio .ts-annotation-preview-meta .ts-annotation-metadata {
+  margin-bottom: 0;
+}
+.transcript-studio .ts-annotation-author {
+  font-weight: var(--font-medium);
+  color: var(--text-normal);
+}
+.transcript-studio .ts-annotation-metadata > .ts-annotation-date {
+  height: auto;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+  font-size: var(--font-ui-smaller);
+}
+.transcript-studio .ts-annotation-date:hover {
+  color: var(--text-normal);
+  text-decoration: underline;
+}
+.transcript-studio .ts-annotation-date:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.tooltip.transcript-studio.ts-annotation-hover {
+  text-align: start;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: min(260px, calc(100dvh - 16px));
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ts-annotation-adaptive-container {
+  pointer-events: none;
+}
+.ts-annotation-adaptive-container .modal-bg {
+  display: none;
+}
+.ts-annotation-adaptive-container .ts-annotation-adaptive {
+  pointer-events: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+}
+.ts-annotation-adaptive .modal-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ts-annotation-adaptive[data-presentation='popover'] .ts-annotation-editor-context-text {
+  display: none;
+}
+.ts-annotation-adaptive[data-presentation='sheet'] {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.ts-annotation-adaptive[data-presentation='sheet'] button {
+  min-height: 44px;
+}
+
+/* Only the native callout owns the surface and the single disclosure. */
+.transcript-studio .callout.ts-callout-annotation {
+  margin-block: var(--size-4-1);
+  overflow-wrap: anywhere;
+}
+.transcript-studio .ts-callout-annotation.is-collapsed {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.transcript-studio .ts-callout-annotation > .callout-title {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  min-height: 28px;
+  cursor: pointer;
+  color: rgb(var(--callout-color));
+}
+.transcript-studio .ts-callout-annotation.is-collapsed > .callout-title {
+  padding: 2px 0;
+  border-radius: var(--radius-s);
+}
+.transcript-studio .ts-callout-annotation.is-collapsed > .callout-title:hover {
+  background: var(--background-modifier-hover);
+}
+.transcript-studio .ts-callout-annotation .callout-title-inner {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transcript-studio .ts-callout-meta {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.transcript-studio .ts-callout-annotation .callout-fold {
+  flex: none;
+  margin: 0;
+  transform: rotate(90deg);
+}
+.transcript-studio .ts-callout-annotation.is-collapsed .callout-fold {
+  transform: none;
+}
+.transcript-studio .ts-callout-annotation [hidden] {
+  display: none;
+}
+.transcript-studio .ts-callout-annotation .ts-annotation-row-actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+.transcript-studio .ts-callout-annotation > .callout-title:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.transcript-studio .ts-callout-icon-only {
+  display: inline-block;
+}
+@media (pointer: coarse) {
+  .transcript-studio .ts-callout-menu {
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .transcript-studio .ts-callout-annotation > .callout-title {
+    min-height: 44px;
+  }
+}
+
+.transcript-studio .callout.ts-callout-annotation.ts-callout-icon-only {
+  display: inline-block;
+  width: auto;
+  margin: 0 2px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.transcript-studio .ts-callout-icon-only > .callout-title {
+  min-height: 18px;
+  padding: 0;
+}
+
+.transcript-studio .transcript-studio-body {
+  --ts-annotation-margin: 6px;
+  --ts-annotation-padding: 4px;
+  --ts-annotation-gap: 4px;
+  --ts-annotation-meta-gap: 4px;
+  --ts-annotation-callout-padding: 8px;
+  --ts-annotation-meta-size: 0.8em;
+  --ts-annotation-text-size: 1em;
+  --ts-annotation-line-height: 1.4;
+  --ts-annotation-color: var(--color-purple, var(--text-accent));
+}
+.transcript-studio .transcript-studio-body.ts-annotations-compact {
+  --ts-annotation-margin: 4px;
+  --ts-annotation-padding: 3px;
+  --ts-annotation-gap: 4px;
+  --ts-annotation-meta-gap: 2px;
+  --ts-annotation-callout-padding: 7px;
+  --ts-annotation-meta-size: 0.78em;
+  --ts-annotation-text-size: 0.9em;
+  --ts-annotation-line-height: 1.4;
+}
+.transcript-studio .ts-annotation-expanded-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-annotation-gap);
+  margin-block: var(--ts-annotation-margin);
+  padding: var(--ts-annotation-padding);
+  padding-inline-start: var(--size-4-2);
+  border: 0;
+  border-inline-start: 2px solid var(--ts-annotation-color);
+  border-radius: 0;
+  background: transparent;
+}
+.transcript-studio .ts-annotation-expanded-group.ts-annotation-footnote {
+  border: 0;
+  padding-inline-start: var(--ts-annotation-padding);
+}
+.transcript-studio .ts-annotation-row {
+  min-width: 0;
+  border-radius: var(--radius-s);
+}
+.transcript-studio .ts-annotation-row-header {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  min-width: 0;
+  margin-bottom: var(--ts-annotation-meta-gap);
+  color: var(--text-muted);
+  font-size: var(--ts-annotation-meta-size);
+}
+.transcript-studio .ts-annotation-row-icon {
+  --icon-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ts-annotation-color);
+}
+.transcript-studio .ts-annotation-row-header .ts-annotation-metadata {
+  margin: 0;
+  font-size: inherit;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.transcript-studio .ts-annotation-row-actions {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+}
+.transcript-studio .ts-annotation-row-actions > button {
+  --icon-size: 14px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+.transcript-studio .ts-annotation-row > .ts-annotation-text,
+.transcript-studio .ts-callout-annotation > .callout-content {
+  font-size: var(--ts-annotation-text-size);
+  line-height: var(--ts-annotation-line-height);
+}
+.transcript-studio .ts-annotation-row > .ts-annotation-text > :first-child,
+.transcript-studio
+  .ts-annotations-compact
+  .ts-callout-annotation
+  > .callout-content
+  > :first-child {
+  margin-top: 0;
+}
+.transcript-studio .ts-annotation-row > .ts-annotation-text > :last-child,
+.transcript-studio .ts-annotations-compact .ts-callout-annotation > .callout-content > :last-child {
+  margin-bottom: 0;
+}
+.transcript-studio .ts-callout-annotation {
+  margin-block: var(--ts-annotation-margin);
+}
+.transcript-studio .ts-annotations-compact .ts-callout-annotation:not(.is-collapsed) {
+  padding: var(--ts-annotation-callout-padding);
+}
+.transcript-studio .ts-annotations-compact .ts-callout-annotation > .callout-content {
+  margin-top: var(--ts-annotation-meta-gap);
+}
+.transcript-studio .is-linked-annotation {
+  background-color: var(--background-modifier-hover);
+}
+.transcript-studio .ts-annotation-target.is-linked-annotation {
+  text-decoration-color: var(--ts-annotation-color);
+}
+@media (pointer: coarse) {
+  .transcript-studio .ts-annotation-row-actions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.transcript-studio .ts-callout-meta {
+  font-size: var(--ts-annotation-meta-size);
+}
+
+/* Markdown owns paragraph boundaries; renderer formatting whitespace is not content. */
+.transcript-studio .ts-annotation-markdown {
+  white-space: normal;
+  line-height: var(--ts-annotation-line-height, 1.4);
+  --ts-annotation-paragraph-gap: 6px;
+}
+.transcript-studio .ts-annotations-compact .ts-annotation-markdown {
+  --ts-annotation-paragraph-gap: 4px;
+}
+.transcript-studio .ts-annotation-markdown :is(p, ul, ol, blockquote, pre) {
+  margin-block: var(--ts-annotation-paragraph-gap);
+}
+.transcript-studio .ts-annotation-markdown > :first-child,
+.transcript-studio .ts-annotation-markdown .callout-content > :first-child {
+  margin-top: 0;
+}
+.transcript-studio .ts-annotation-markdown > :last-child,
+.transcript-studio .ts-annotation-markdown .callout-content > :last-child {
+  margin-bottom: 0;
+}
+.transcript-studio .ts-callout-annotation:not(.is-collapsed) {
+  padding: var(--ts-annotation-callout-padding, 8px);
+}
+.transcript-studio .ts-annotation-row[data-without-metadata='true'] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--size-4-1);
+}
+.transcript-studio .ts-annotation-row[data-without-metadata='true'] > .ts-annotation-row-icon {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  margin-top: 0.2em;
+}
+.transcript-studio .ts-annotation-row[data-without-metadata='true'] > .ts-annotation-text {
+  grid-column: 2;
+  grid-row: 1;
+}
+.transcript-studio .ts-annotation-row[data-without-metadata='true'] > .ts-annotation-row-actions {
+  grid-column: 3;
+  grid-row: 1;
+}
+.transcript-studio .ts-annotation-row[data-without-metadata='true'] > [role='status'] {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+/* Annotation editor: compact native controls, with one scrollable content region. */
+.transcript-studio.ts-annotation-editor-modal {
+  width: 500px;
+  min-height: 0;
+  padding: 20px 20px 12px;
+  gap: 12px;
+}
+.transcript-studio.ts-annotation-editor-modal .modal-header {
+  margin: 0;
+  padding: 0 28px 0 0;
+}
+.transcript-studio.ts-annotation-editor-modal .modal-title {
+  margin: 0;
+  font-size: var(--font-ui-medium);
+  line-height: 24px;
+}
+.transcript-studio.ts-annotation-editor-modal .modal-close-button {
+  top: 16px;
+  right: 16px;
+}
+.transcript-studio.ts-annotation-editor-modal .modal-content.ts-annotation-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+.transcript-studio .ts-annotation-editor > * {
+  flex-shrink: 0;
+}
+.transcript-studio .ts-annotation-editor [hidden] {
+  display: none;
+}
+.transcript-studio .ts-annotation-editor-context-line {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-icon-group {
+  display: flex;
+  gap: 4px;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-choice {
+  --icon-size: 18px;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: var(--radius-m);
+  color: var(--text-muted);
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-choice[aria-pressed='true'] {
+  color: var(--text-accent);
+  background: var(--background-modifier-active-hover);
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-choice:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.transcript-studio .ts-annotation-editor button:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-callout-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-callout-options[hidden] {
+  display: none;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-callout-selector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 140px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: var(--font-ui-small);
+}
+.transcript-studio .ts-annotation-callout-selector .callout-title > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transcript-studio .ts-annotation-callout-selector .callout-title,
+.callout.ts-annotation-callout-menu-option .callout-title {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
+  padding: 0;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-normal);
+}
+.transcript-studio .ts-annotation-callout-selector .callout-title {
+  height: 100%;
+}
+.transcript-studio .ts-annotation-callout-selector:has(.callout-title) {
+  background: var(--background-secondary);
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-callout-selector:hover {
+  background: var(--background-modifier-hover);
+}
+.transcript-studio .ts-annotation-callout-selector svg,
+.callout.ts-annotation-callout-menu-option svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.transcript-studio .ts-annotation-callout-chevron {
+  margin-left: auto;
+}
+.callout.ts-annotation-callout-menu-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-callout-options input {
+  flex: 1 1 120px;
+  width: 0;
+  min-width: 0;
+  height: 36px;
+}
+.transcript-studio .ts-annotation-content-editor {
+  position: relative;
+  min-width: 0;
+}
+.transcript-studio .ts-annotation-content-editor textarea,
+.transcript-studio .ts-annotation-content-preview {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px 54px 12px 12px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+}
+.transcript-studio .ts-annotation-content-editor textarea {
+  resize: vertical;
+  font: inherit;
+}
+.transcript-studio .ts-annotation-content-editor textarea:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+.transcript-studio .ts-annotation-preview-split {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+  border-radius: var(--radius-s);
+}
+.transcript-studio .ts-annotation-preview-split button {
+  --icon-size: 18px;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+}
+.transcript-studio .ts-annotation-content-editor[data-preview-layout='below'] .ts-annotation-content-preview {
+  min-height: 0;
+  padding: 12px;
+  margin-top: 12px;
+}
+.transcript-studio .ts-annotation-content-preview > div > :first-child {
+  margin-top: 0;
+}
+.transcript-studio .ts-annotation-content-preview > div > :last-child {
+  margin-bottom: 0;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  padding-block: 2px;
+  background: var(--background-primary);
+  z-index: 1;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-footer button {
+  min-height: 36px;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-primary-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-delete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 6px;
+  color: var(--text-error);
+  background: transparent;
+  box-shadow: none;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-error {
+  margin: 0;
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+}
+.transcript-studio .ts-annotation-editor p[role='alert']:empty {
+  display: none;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-confirmation-layer {
+  width: 100%;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-footer:has(.ts-annotation-confirmation-layer) > :not(.ts-annotation-confirmation-layer) {
+  display: none;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-confirmation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-confirmation-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-ui-small);
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-confirmation-icon {
+  display: none;
+}
+.transcript-studio .ts-annotation-editor .ts-annotation-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 480px), (pointer: coarse) {
+  .transcript-studio.ts-annotation-editor-modal {
+    padding: 16px 16px max(12px, env(safe-area-inset-bottom));
+  }
+  .transcript-studio .ts-annotation-editor .ts-annotation-choice,
+  .transcript-studio .ts-annotation-editor .ts-annotation-preview-split button {
+    width: 44px;
+    height: 44px;
+  }
+  .transcript-studio .ts-annotation-editor .ts-annotation-callout-selector,
+  .transcript-studio .ts-annotation-editor .ts-annotation-callout-options input,
+  .transcript-studio .ts-annotation-editor .ts-annotation-footer button {
+    min-height: 44px;
+  }
+  .transcript-studio .ts-annotation-content-editor textarea,
+  .transcript-studio .ts-annotation-content-preview {
+    padding-right: 70px;
+  }
+}
+@media (max-width: 360px) {
+  .transcript-studio .ts-annotation-editor .ts-annotation-callout-options {
+    flex-wrap: wrap;
+  }
+  .transcript-studio .ts-annotation-editor .ts-annotation-callout-options input {
+    flex-basis: 100%;
+  }
+  .transcript-studio .ts-annotation-editor .ts-annotation-footer {
+    flex-wrap: wrap;
+  }
 }

@@ -1,3 +1,5 @@
+import { rebaseCommentRanges } from '../annotations/rebase';
+import { readAnnotations } from '../annotations/reader';
 import { t } from '../i18n';
 import { parseTranscript } from '../transcript/parser';
 
@@ -41,10 +43,35 @@ export function editSegment(draft: SegmentDraft, text: string): TextChange {
     return { before: draft.source, after: draft.source };
   const newline = draft.source.includes('\r\n') ? '\r\n' : '\n';
   const replacement = normalized.replace(/\n/g, newline);
-  const after = draft.source.slice(0, draft.start) + replacement + draft.source.slice(draft.end);
+  const rawAfter = draft.source.slice(0, draft.start) + replacement + draft.source.slice(draft.end);
+  const after = rebaseCommentRanges(draft.source, rawAfter);
   const beforeDocument = parseTranscript(draft.source);
   const afterDocument = parseTranscript(after);
-  const delta = replacement.length - (draft.end - draft.start);
+  const notesBefore = readAnnotations(beforeDocument);
+  const notesAfter = readAnnotations(afterDocument);
+  const noteKey = (note: (typeof notesBefore)[number]): string =>
+    JSON.stringify([note.kind, note.text, note.anchor ?? null]);
+  const remaining = new Map<string, number>();
+  for (const note of notesAfter)
+    remaining.set(noteKey(note), (remaining.get(noteKey(note)) ?? 0) + 1);
+  for (const note of notesBefore) {
+    const count = remaining.get(noteKey(note)) ?? 0;
+    if (count === 0) throw new Error(t('annotations.protectAnchoredText'));
+    remaining.set(noteKey(note), count - 1);
+  }
+  if (
+    notesBefore.some(
+      (note) =>
+        !notesAfter.some(
+          (next) =>
+            JSON.stringify(next.anchor) === JSON.stringify(note.anchor) &&
+            next.text === note.text &&
+            (!note.anchorTarget || next.anchorTarget),
+        ),
+    )
+  )
+    throw new Error(t('annotations.protectAnchoredText'));
+  const delta = after.length - draft.source.length;
   const target = beforeDocument.segments.findIndex(
     (segment) => segment.source.start === draft.sourceStart,
   );

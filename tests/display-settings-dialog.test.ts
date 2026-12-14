@@ -187,7 +187,7 @@ it('replaces all settings sections and footer instead of accumulating them when 
   const toggle = host.toggles[0];
   expect(root).toBeDefined();
   const count = root?.count('ts-display-card');
-  expect(count).toBe(5);
+  expect(count).toBe(6);
   for (const local of [true, false, true, false, true, false]) {
     toggle?.change(local);
     expect(root?.count('ts-display-card')).toBe(count);

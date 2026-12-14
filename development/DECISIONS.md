@@ -53,3 +53,13 @@ preserving recovery; no automatic restoration or source write. This applies to s
 editor. A later changed Cancel replaces the slot; successful Save, explicit discard, view closure or reload clears it. Source changes prevent offering an old
 draft against shifted or unrelated anchors. No drafts enter plugin settings, workspace serialization, Markdown or disk. This extends ADR 0011 for accidental
 cancellation only; forced-close and restart recovery remain unresolved.
+
+## Native comment positioning (2026-12-10)
+
+User decision: new comments use only Obsidian %% envelopes with optional ts:N, author and ISO creation-date prefix fields. Metadata is recognized only at the
+start, with -- marking literal text. Native physical position is authoritative: explicit range, preceding highlight, then point. Do not create highlights for
+ordinary selected ranges. No new UUID, authorId, quote/context, segment time, scope or version metadata is persisted. Standard footnotes remain supported.
+
+Read/edit compatibility for prior HTML/JSON-managed annotations remains; no implicit migration or document-wide rewrite. Creation preferences default to no
+author/date; edits preserve creation time. ts:N counts rendered Unicode code points with collapsed whitespace, not UTF-16 units or grapheme clusters. Invalid or
+unsupported mappings remain points; source writes must never guess. Native transcript edits rebase affected lengths while retaining comment bodies.

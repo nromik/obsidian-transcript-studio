@@ -1,3 +1,6 @@
+import { readAnnotations } from '../annotations/reader';
+import type { Annotation } from '../annotations/reader';
+import { visibleAnnotations, withoutAnnotations } from '../annotations/display';
 import { t } from '../i18n';
 import type { SpeakerAppearance } from './speaker-appearance';
 import type { TimestampAppearance } from './timestamp-appearance';
@@ -14,6 +17,12 @@ export interface ViewOptions extends Partial<TimestampAppearance>, Partial<Speak
   readonly chapterTimestamps?: boolean;
   readonly paragraphTimestamps?: boolean;
   readonly segmentTimestamps?: boolean;
+  readonly annotationMode?: 'hidden' | 'markers' | 'compact' | 'expanded';
+  readonly annotationCompactLayout?: boolean;
+  readonly annotationObsidian?: boolean;
+  readonly annotationHtml?: boolean;
+  readonly annotationFootnotes?: boolean;
+  readonly annotationCallouts?: boolean;
   readonly milliseconds: boolean;
   readonly speakers: boolean;
   readonly joinSentences: boolean;
@@ -54,6 +63,7 @@ export const PROFILES: Readonly<Record<Profile, ViewOptions>> = {
   },
 };
 export interface ViewPart {
+  readonly annotations?: readonly Annotation[];
   readonly markdown: string;
   readonly startMs: number;
   readonly endMs: number;
@@ -62,6 +72,7 @@ export interface ViewPart {
   readonly bodyMarkdown?: string;
 }
 export interface ViewChunk {
+  readonly annotations?: readonly Annotation[];
   readonly speaker?: string | null;
   readonly showSpeaker?: boolean;
   readonly parts?: readonly ViewPart[];
@@ -124,6 +135,7 @@ export function projectTranscript(
   chapterLabels?: unknown,
 ): ViewProjection {
   const document = parseTranscript(source);
+  const annotations = readAnnotations(document);
   const warnings = document.diagnostics.map((item) =>
     t('view.warningAt', { code: item.code, offset: item.source.start }),
   );
@@ -188,9 +200,22 @@ export function projectTranscript(
     if (block.kind === 'chapter') continue;
     const segment = byStart.get(block.start);
     if (!segment) {
-      const markdown = source.slice(block.start, block.end);
-      if (markdown.trim()) {
-        section.chunks.push({ markdown, label: '' });
+      const markdown = withoutAnnotations(source, block, annotations);
+      const blockAnnotations = visibleAnnotations(
+        annotations.filter(
+          (note) =>
+            note.segmentStart === null &&
+            note.body.start >= block.start &&
+            note.source.end <= block.end,
+        ),
+        options,
+      );
+      if (markdown.trim() || blockAnnotations.length) {
+        section.chunks.push({
+          annotations: blockAnnotations,
+          markdown: markdown.trim() ? markdown : '',
+          label: '',
+        });
         previousParagraph = -1;
       }
       continue;
@@ -229,7 +254,7 @@ export function projectTranscript(
     const label = [options.speakers ? segment.speaker : null, inlineTime ? null : time]
       .filter(Boolean)
       .join(' · ');
-    const body = source.slice(segment.body.start, segment.body.end);
+    const body = withoutAnnotations(source, segment.body, annotations);
     // A timestamp before a Markdown block needs its own paragraph to preserve block syntax.
     const markdown = inlineTime
       ? `(${time.replace(/[\\`*_{}[\]()<>!|]/g, '\\$&')})${MARKDOWN_BLOCK.test(body) ? '\n\n' : ' '}${body}`
@@ -241,6 +266,10 @@ export function projectTranscript(
       sourceStart: segment.source.start,
       ...(showTime ? { timestampEndMs: endMs } : {}),
       bodyMarkdown: body,
+      annotations: visibleAnnotations(
+        annotations.filter((note) => note.segmentStart === segment.source.start),
+        options,
+      ),
     };
     const last = section.chunks[section.chunks.length - 1];
     if (
@@ -344,6 +373,29 @@ export function readProfiles(value: unknown): SavedProfile[] {
         milliseconds: options.milliseconds,
         joinSentences: options.joinSentences,
         collapsed: options.collapsed,
+        ...('annotationMode' in options &&
+        (options.annotationMode === 'hidden' ||
+          options.annotationMode === 'markers' ||
+          options.annotationMode === 'compact' ||
+          options.annotationMode === 'expanded')
+          ? { annotationMode: options.annotationMode }
+          : {}),
+        ...('annotationCompactLayout' in options &&
+        typeof options.annotationCompactLayout === 'boolean'
+          ? { annotationCompactLayout: options.annotationCompactLayout }
+          : {}),
+        ...('annotationObsidian' in options && typeof options.annotationObsidian === 'boolean'
+          ? { annotationObsidian: options.annotationObsidian }
+          : {}),
+        ...('annotationHtml' in options && typeof options.annotationHtml === 'boolean'
+          ? { annotationHtml: options.annotationHtml }
+          : {}),
+        ...('annotationFootnotes' in options && typeof options.annotationFootnotes === 'boolean'
+          ? { annotationFootnotes: options.annotationFootnotes }
+          : {}),
+        ...('annotationCallouts' in options && typeof options.annotationCallouts === 'boolean'
+          ? { annotationCallouts: options.annotationCallouts }
+          : {}),
       },
     });
   }

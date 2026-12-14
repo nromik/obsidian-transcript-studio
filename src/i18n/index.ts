@@ -44,9 +44,15 @@ export function createTranslator(locale = 'en', translations: Dictionary = {}): 
 }
 
 let translate = createTranslator();
+let locale = 'en';
+
+export function getLocale(): string {
+  return locale;
+}
 
 /** Called at plugin load; manual override can use this boundary without a new settings store. */
-export function setLocale(locale: string): void {
+export function setLocale(language: string): void {
+  locale = normalizeLocale(language);
   const resolved = resolveLocale(locale);
   translate = createTranslator(resolved, resolved === 'ru' ? ru : en);
 }

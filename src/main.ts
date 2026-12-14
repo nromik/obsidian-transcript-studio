@@ -1,3 +1,29 @@
+import { annotationEditorAnchor } from './annotations/editor-anchor';
+import { editableAnnotationText } from './annotations/content';
+import { formatCommentCreationDate } from './annotations/native-format';
+import type { CommentMetadata } from './annotations/native-format';
+import { anchorQuote } from './annotations/anchor';
+import { cursorSourceOffset, selectedSourceSpan } from './annotations/selection';
+import type { TextSelection } from './annotations/selection';
+import { writeCallout } from './annotations/callout';
+import { AnnotationBrowser } from './annotations/browser';
+import type { AnnotationPreviewLayout } from './annotations/editor';
+import { AnnotationEditor } from './annotations/editor';
+import {
+  createAnnotation,
+  createCalloutAnnotation,
+  editAnnotation,
+  deleteAnnotation,
+} from './annotations/edit';
+import { readAnnotations, type Annotation, type AnnotationKind } from './annotations/reader';
+import {
+  annotationPlacements,
+  placementAllowed,
+  placementExcerpt,
+  type AnnotationPosition,
+} from './annotations/placement';
+import { renderAnnotations } from './annotations/render';
+import { placeAnnotationMarker } from './annotations/marker';
 import { followScrollDelta, followZone, type FollowZone } from './media/follow';
 import { ReportModal, diagnosticLogs } from './support/report-modal';
 import { FEEDBACK_REPOSITORY } from './support/config';
@@ -76,6 +102,9 @@ const VIEW = 'transcript-studio';
 
 class TranscriptView extends ItemView {
   file: TFile | null = null;
+  private annotationCursor: { source: string; sourceStart: number; offset: number } | null = null;
+  private annotationBrowser: AnnotationBrowser | null = null;
+  private annotationEditor: AnnotationEditor | null = null;
   private revision = 0;
   private reads = 0;
   private source = '';
@@ -89,6 +118,7 @@ class TranscriptView extends ItemView {
   private body: HTMLElement | null = null;
   private viewport: HTMLElement | null = null;
   private expectedScrollTop: number | null = null;
+  private annotationScrollAnchor: { source: string; start: number; top: number } | null = null;
   private lastTimeMs: number | null = null;
   private mediaHost: HTMLElement | null = null;
   private media: VideoSession | null = null;
@@ -127,6 +157,7 @@ class TranscriptView extends ItemView {
     return this.mediaId !== null;
   }
   canSwitch(): boolean {
+    if (this.annotationEditor) return false;
     if (!this.editing) return true;
     this.editing.editor.focus();
     new Notice(t('edit.finishBeforeSwitchingViews'));
@@ -260,6 +291,7 @@ class TranscriptView extends ItemView {
     });
   }
   override async onClose(): Promise<void> {
+    this.annotationBrowser?.close();
     this.finishEditing(false);
     this.canceledEdit = null;
     this.resetMedia();
@@ -355,6 +387,10 @@ class TranscriptView extends ItemView {
     this.syncToolbar();
   }
   async show(file: TFile): Promise<void> {
+    if (this.annotationEditor && this.file !== file) {
+      new Notice(t('edit.finishBeforeSwitchingNotes'));
+      return;
+    }
     if (this.editing && this.editing.file !== file) {
       new Notice(t('edit.finishBeforeSwitchingNotes'));
       return;
@@ -366,6 +402,7 @@ class TranscriptView extends ItemView {
     if (this.file !== file || revision !== this.reads) return;
     if (this.source === text && this.path === file.path && this.rendered) return;
     this.source = text;
+    this.annotationBrowser?.updateSource(text);
     this.path = file.path;
     await this.render();
   }
@@ -387,6 +424,37 @@ class TranscriptView extends ItemView {
   }
   applyDisplaySettings(): void {
     const settings = this.effectiveDisplaySettings();
+    const densityOnly =
+      settings.annotationCompactLayout !== this.options.annotationCompactLayout &&
+      Object.keys(settings).every(
+        (key) =>
+          key === 'annotationCompactLayout' ||
+          Reflect.get(settings, key) === Reflect.get(this.options, key),
+      );
+    this.body?.toggleClass('ts-annotations-compact', settings.annotationCompactLayout ?? false);
+    const annotationChanged =
+      (settings.annotationMode ?? 'markers') !== (this.options.annotationMode ?? 'markers') ||
+      (
+        [
+          'annotationObsidian',
+          'annotationHtml',
+          'annotationFootnotes',
+          'annotationCallouts',
+        ] as const
+      ).some((key) => (settings[key] ?? true) !== (this.options[key] ?? true));
+    if (annotationChanged) {
+      const bounds = this.readingBounds();
+      const target = bounds
+        ? [...this.segmentSources].find(([element]) => {
+            const rect = element.getBoundingClientRect();
+            return rect.bottom > bounds.top && rect.top < bounds.bottom;
+          })
+        : undefined;
+      this.annotationScrollAnchor = target
+        ? { source: this.source, start: target[1], top: target[0].getBoundingClientRect().top }
+        : null;
+      this.pauseFollow();
+    }
     if (settings.collapsed !== this.options.collapsed) {
       this.folded.clear();
       this.initializedFolds = false;
@@ -394,7 +462,7 @@ class TranscriptView extends ItemView {
     this.options = settings;
     this.syncDisplayButton();
     this.syncToolbar();
-    this.refresh();
+    if (!densityOnly) this.refresh();
   }
   private openDisplaySettings(): void {
     const modal = new MovableModal(this.app);
@@ -887,6 +955,18 @@ class TranscriptView extends ItemView {
         this.overrides = {};
         this.overrideEnabled = false;
       };
+      card(t('annotations.title'), 'messages-square');
+      row('annotationMode', t('annotations.mode'), {
+        hidden: t('annotations.hidden'),
+        markers: t('annotations.markers'),
+        compact: t('annotations.compact'),
+        expanded: t('annotations.expanded'),
+      });
+      row('annotationCompactLayout', t('annotations.compactLayout'));
+      row('annotationObsidian', t('annotations.obsidian'));
+      row('annotationHtml', t('annotations.html'));
+      row('annotationFootnotes', t('annotations.footnotes'));
+      row('annotationCallouts', t('annotations.callouts'));
       const footer = new Setting(settingsBody);
       footer.settingEl.addClass('ts-display-footer');
       if (this.overrideEnabled) {
@@ -1074,6 +1154,7 @@ class TranscriptView extends ItemView {
   }
 
   private beginChapterEditing(details: HTMLDetailsElement, startMs: number, title: string): void {
+    if (this.annotationEditor) return;
     if (this.editing) {
       this.editing.editor.focus();
       return;
@@ -1138,6 +1219,7 @@ class TranscriptView extends ItemView {
     const file = this.file;
     if (!body || !file || this.editing) return;
     const scrollTop = this.viewport?.scrollTop ?? 0;
+    const annotationScrollAnchor = this.annotationScrollAnchor;
     const revision = ++this.revision;
     if (this.rendered) this.removeChild(this.rendered);
     const component = this.addChild(new Component());
@@ -1228,6 +1310,7 @@ class TranscriptView extends ItemView {
       '--ts-contents-number-width',
       `${String(projection.sections.length).length + 2}ch`,
     );
+    body.toggleClass('ts-annotations-compact', this.options.annotationCompactLayout ?? false);
     for (const section of projection.sections) {
       if (revision !== this.revision) return;
       const details = body.createEl('details');
@@ -1310,7 +1393,19 @@ class TranscriptView extends ItemView {
       let speakerRunIndex = -1;
       for (const chunk of section.chunks) {
         if (revision !== this.revision) return;
-        const container = details.createDiv({ cls: 'transcript-studio-chunk' });
+        const previousChunk = details.lastElementChild;
+        const inlineCallouts =
+          (this.options.annotationMode ?? 'markers') === 'markers' &&
+          !chunk.parts &&
+          !chunk.markdown.trim() &&
+          !!chunk.annotations?.length &&
+          chunk.annotations.every((note) => note.kind === 'callout') &&
+          previousChunk?.hasClass('transcript-studio-chunk')
+            ? Array.from(
+                previousChunk.querySelectorAll<HTMLElement>('.transcript-studio-segment'),
+              ).at(-1)
+            : undefined;
+        const container = inlineCallouts ?? details.createDiv({ cls: 'transcript-studio-chunk' });
         if (chunk.parts && chunk.speaker) {
           const speakerRun = speakerRuns[speakerRunIndex];
           if (speakerRun?.name === chunk.speaker) speakerRun.last = container;
@@ -1318,7 +1413,7 @@ class TranscriptView extends ItemView {
             speakerRunIndex = speakerRuns.length;
             speakerRuns.push({ name: chunk.speaker, first: container, last: container });
           }
-        } else speakerRunIndex = -1;
+        } else if (!inlineCallouts) speakerRunIndex = -1;
         if (chunk.speaker && chunk.showSpeaker !== false && this.options.speakers) {
           const label = renderSpeaker(container, chunk.speaker, this.options);
           const sourceStart = chunk.parts?.[0]?.sourceStart;
@@ -1356,12 +1451,25 @@ class TranscriptView extends ItemView {
         }
         try {
           if (!chunk.parts) {
-            await MarkdownRenderer.render(
+            if (chunk.markdown)
+              await MarkdownRenderer.render(
+                this.app,
+                chunk.markdown,
+                container,
+                file.path,
+                component,
+              );
+            await renderAnnotations(
               this.app,
-              chunk.markdown,
               container,
+              chunk.annotations ?? [],
+              this.options,
               file.path,
               component,
+              (note) => this.openAnnotationEditor(note),
+              this.source,
+              () => this.pauseFollow(),
+              (note) => this.confirmAnnotationDeletion(note),
             );
           } else {
             if (this.options.mode === 'paragraph' && this.options.joinSentences)
@@ -1374,9 +1482,45 @@ class TranscriptView extends ItemView {
                 this.selected = text;
                 this.syncToolbar();
               });
-              component.registerDomEvent(text, 'pointerdown', () => {
+              component.registerDomEvent(text, 'pointerdown', (event) => {
+                const document = parseTranscript(this.source);
+                const segment = document.segments.find(
+                  (item) => item.source.start === part.sourceStart,
+                );
+                const offset = segment
+                  ? cursorSourceOffset(text, document, segment, {
+                      x: event.clientX,
+                      y: event.clientY,
+                    })
+                  : null;
+                this.annotationCursor =
+                  offset === null
+                    ? null
+                    : { source: this.source, sourceStart: part.sourceStart, offset };
                 this.selected = text;
                 this.syncToolbar();
+              });
+              component.registerDomEvent(text, 'contextmenu', (event) => {
+                if (this.editing || this.annotationEditor) return;
+                event.preventDefault();
+                const document = parseTranscript(this.source);
+                const segment = document.segments.find(
+                  (item) => item.source.start === part.sourceStart,
+                );
+                const selected = segment ? selectedSourceSpan(text, document, segment) : null;
+                const menu = new Menu();
+                const cursor = segment
+                  ? cursorSourceOffset(
+                      text,
+                      document,
+                      segment,
+                      event.clientX || event.clientY
+                        ? { x: event.clientX, y: event.clientY }
+                        : undefined,
+                    )
+                  : null;
+                this.annotationPlacementItems(menu, part.sourceStart, selected, cursor);
+                menu.showAtMouseEvent(event);
               });
               text.tabIndex = 0;
               text.setAttribute(
@@ -1409,6 +1553,18 @@ class TranscriptView extends ItemView {
                 file.path,
                 component,
               );
+              await renderAnnotations(
+                this.app,
+                text,
+                part.annotations ?? [],
+                this.options,
+                file.path,
+                component,
+                (note) => this.openAnnotationEditor(note),
+                this.source,
+                () => this.pauseFollow(),
+                (note) => this.confirmAnnotationDeletion(note),
+              );
               if (revision !== this.revision) return;
               if (part.timestampEndMs !== undefined)
                 prependSegmentTimestamp(text, part.startMs, part.timestampEndMs, this.options);
@@ -1431,7 +1587,19 @@ class TranscriptView extends ItemView {
         () => this.updateScrollPastEnd(),
       );
     this.initializedFolds = true;
-    if (this.viewport) this.viewport.scrollTop = scrollTop;
+    if (this.viewport) {
+      this.viewport.scrollTop = scrollTop;
+      if (annotationScrollAnchor?.source === this.source) {
+        const target = [...this.segmentSources].find(
+          ([, start]) => start === annotationScrollAnchor.start,
+        )?.[0];
+        if (target)
+          this.viewport.scrollTop +=
+            target.getBoundingClientRect().top - annotationScrollAnchor.top;
+      }
+      this.expectedScrollTop = this.viewport.scrollTop;
+    }
+    if (this.annotationScrollAnchor === annotationScrollAnchor) this.annotationScrollAnchor = null;
     this.timedElements = timedElements.sort((a, b) => a.startMs - b.startMs);
     if (this.lastTimeMs !== null) this.updateActive(this.lastTimeMs);
     this.syncToolbar();
@@ -1440,10 +1608,12 @@ class TranscriptView extends ItemView {
   acceptSource(file: TFile, source: string): void {
     if (this.file !== file) return;
     this.source = source;
+    this.annotationBrowser?.updateSource(source);
     this.refresh();
   }
 
   private beginEditing(element: HTMLElement, sourceStart: number): void {
+    if (this.annotationEditor) return;
     if (this.editing) {
       if (!this.editing.editor.dirty) this.finishEditing();
       else this.editing.editor.focus();
@@ -1688,6 +1858,59 @@ class TranscriptView extends ItemView {
         run: () => this.setQuickDisplay({ collapsed: !this.options.collapsed }),
       },
       {
+        group: 'display',
+        icon: 'messages-square',
+        label: t('annotations.title'),
+        pressed: this.options.annotationMode !== 'hidden',
+        run: () => {
+          const menu = new Menu();
+          for (const mode of ['hidden', 'markers', 'compact', 'expanded'] as const)
+            menu.addItem((item) =>
+              item
+                .setTitle(t(`annotations.${mode}`))
+                .setChecked((this.options.annotationMode ?? 'markers') === mode)
+                .onClick(() => this.setQuickDisplay({ annotationMode: mode })),
+            );
+          menu.addSeparator();
+          menu.addItem((item) =>
+            item
+              .setTitle(t('annotations.compactLayout'))
+              .setChecked(this.options.annotationCompactLayout ?? false)
+              .onClick(() =>
+                this.setQuickDisplay({
+                  annotationCompactLayout: !this.options.annotationCompactLayout,
+                }),
+              ),
+          );
+          menu.addSeparator();
+          for (const [key, label] of [
+            ['annotationObsidian', 'obsidian'],
+            ['annotationHtml', 'html'],
+            ['annotationFootnotes', 'footnotes'],
+            ['annotationCallouts', 'callouts'],
+          ] as const)
+            menu.addItem((item) =>
+              item
+                .setTitle(t(`annotations.${label}`))
+                .setChecked(this.options[key] ?? true)
+                .onClick(() => this.setQuickDisplay({ [key]: !(this.options[key] ?? true) })),
+            );
+          menu.addSeparator();
+          const target = this.annotationCreationTarget();
+          if (target)
+            this.annotationPlacementItems(menu, target.sourceStart, target.span, target.offset);
+          menu.addItem((item) =>
+            item
+              .setTitle(t('annotations.browse'))
+              .setIcon('list')
+              .onClick(() => this.openAnnotationBrowser()),
+          );
+          const anchor = toolbar.querySelector<HTMLElement>('[data-icon="messages-square"]');
+          const bounds = anchor?.getBoundingClientRect();
+          if (bounds) menu.showAtPosition({ x: bounds.left, y: bounds.bottom });
+        },
+      },
+      {
         group: 'editing',
         icon: 'pencil',
         label: t('ui.editCurrentBlock'),
@@ -1729,6 +1952,320 @@ class TranscriptView extends ItemView {
     this.mediaHost?.toggleClass('is-pinned', this.pinned);
     this.positionFollowNotice();
     this.updateScrollPastEnd();
+  }
+
+  private annotationCreationTarget(): {
+    sourceStart: number;
+    span: TextSelection | null;
+    offset: number | null;
+  } | null {
+    const element = this.selected ?? this.active;
+    const sourceStart = element ? this.segmentSources.get(element) : undefined;
+    if (!element || sourceStart === undefined) return null;
+    const document = parseTranscript(this.source);
+    const segment = document.segments.find((item) => item.source.start === sourceStart);
+    return segment
+      ? {
+          sourceStart,
+          span: selectedSourceSpan(element, document, segment),
+          offset:
+            cursorSourceOffset(element, document, segment) ??
+            (this.annotationCursor?.source === this.source &&
+            this.annotationCursor.sourceStart === sourceStart
+              ? this.annotationCursor.offset
+              : null),
+        }
+      : null;
+  }
+  private annotationPlacementItems(
+    menu: Menu,
+    sourceStart: number,
+    selected: TextSelection | null,
+    cursor: number | null,
+  ): void {
+    const snapshot = this.source;
+    const segment = parseTranscript(snapshot).segments.find(
+      (item) => item.source.start === sourceStart,
+    );
+    if (!segment) return;
+    const placements = annotationPlacements(snapshot, segment, cursor, selected);
+    const placement = (position: AnnotationPosition) =>
+      placements.find((item) => item.position === position);
+    const entries = [
+      ['atCursor', 'cursor'],
+      ['startOfSegment', 'start'],
+      ['endOfSegment', 'end'],
+      ['selectedText', 'selection'],
+    ] as const;
+    for (const [label, position] of entries) {
+      const target = placement(position);
+      menu.addItem((item) =>
+        item
+          .setTitle(t(`annotations.${label}`))
+          .setIcon('message-square-plus')
+          .setDisabled(!target)
+          .onClick(() => {
+            if (target && snapshot === this.source)
+              this.openAnnotationEditor(
+                undefined,
+                sourceStart,
+                target.target,
+                target.offset,
+                position,
+              );
+          }),
+      );
+    }
+  }
+
+  addAnnotation(): void {
+    const target = this.annotationCreationTarget();
+    if (!target) {
+      new Notice(t('annotations.chooseSegment'));
+      return;
+    }
+    this.openAnnotationEditor(
+      undefined,
+      target.sourceStart,
+      target.span ?? undefined,
+      target.offset ?? undefined,
+      target.span ? 'selection' : target.offset === null ? 'end' : 'cursor',
+    );
+  }
+
+  openAnnotationBrowser(): void {
+    if (this.annotationBrowser || this.annotationEditor || this.editing) return;
+    const browser = new AnnotationBrowser(this.app, this.source, {
+      time: (timeMs) => displayTime(timeMs, true),
+      play: (timeMs) => this.play(timeMs),
+      playable: this.hasMedia(),
+      edit: (note) => this.openAnnotationEditor(note),
+      closed: () => {
+        this.annotationBrowser = null;
+      },
+      jump: (note) => {
+        this.followPausedByScroll = this.follow;
+        const element =
+          this.body?.querySelector<HTMLElement>(
+            `[data-annotation-marker-start~="${note.source.start}"]`,
+          ) ??
+          this.body?.querySelector<HTMLElement>(`[data-annotation-start="${note.source.start}"]`) ??
+          [...this.segmentSources].find(([, start]) => start === note.segmentStart)?.[0];
+        if (element) {
+          let parent: HTMLElement | null = element;
+          while (parent && parent !== this.body) {
+            if (parent instanceof HTMLDetailsElement) parent.open = true;
+            parent = parent.parentElement;
+          }
+          element.scrollIntoView({ block: 'center' });
+          element.tabIndex = -1;
+          element.focus({ preventScroll: true });
+        }
+        this.syncToolbar();
+      },
+    });
+    this.annotationBrowser = browser;
+    this.register(() => browser.close());
+    browser.open();
+  }
+
+  private confirmAnnotationDeletion(note: Annotation): void {
+    this.openAnnotationEditor(note, undefined, undefined, undefined, undefined, true);
+  }
+
+  private openAnnotationEditor(
+    note?: Annotation,
+    segmentStart?: number,
+    selected?: TextSelection,
+    insertionOffset?: number,
+    initialPosition?: AnnotationPosition,
+    confirmDelete = false,
+  ): void {
+    if (this.editing || this.annotationEditor || !this.file) return;
+    const file = this.file;
+    const source = this.source;
+    const document = parseTranscript(source);
+    const matches = note?.anchor
+      ? document.segments.filter((item) => item.startMs === note.anchor?.startMs)
+      : [];
+    const segment =
+      document.segments.find(
+        (item) => item.source.start === (segmentStart ?? note?.segmentStart),
+      ) ??
+      (matches.length === 1 ? matches[0] : undefined) ??
+      (note?.kind === 'callout' && !note.anchor
+        ? (document.segments.filter((item) => item.source.end <= note.source.start).at(-1) ??
+          document.segments.find((item) => item.source.start >= note.source.end))
+        : undefined);
+    if (!note && !segment) return;
+    const path = file.path;
+    const valid = (): boolean => this.file === file && file.path === path && this.source === source;
+    const previewQuote =
+      selected?.text ??
+      note?.targetText ??
+      (note?.anchor && note.anchor.scope !== 'segment' ? anchorQuote(note.anchor) : undefined);
+    const annotations = readAnnotations(document);
+    const excluded = annotations.flatMap((annotation) =>
+      annotation.definition ? [annotation.source, annotation.definition] : [annotation.source],
+    );
+    const placements = segment
+      ? annotationPlacements(source, segment, insertionOffset ?? null, selected ?? null)
+      : [];
+    const initialPlacement =
+      placements.find(
+        (placement) =>
+          placement.position ===
+          (initialPosition ??
+            (selected ? 'selection' : insertionOffset === undefined ? 'end' : 'cursor')),
+      ) ?? placements.find((placement) => placement.position === 'end');
+    const editorPlacements = segment
+      ? placements.map((placement) => ({
+          placement,
+          excerpt: placementExcerpt(source, segment, placement, excluded),
+        }))
+      : [];
+    const contextExcerpt = editorPlacements.find(
+      (item) => item.placement.position === initialPlacement?.position,
+    )?.excerpt;
+    const previousFollowPause = this.followPausedByScroll;
+    this.followPausedByScroll = this.follow;
+    let transientMarker: HTMLElement | null = null;
+    let transientHighlights: HTMLElement[] = [];
+    const clearTransientPlacement = (): void => {
+      transientMarker?.remove();
+      transientMarker = null;
+      for (const highlight of transientHighlights) highlight.replaceWith(...highlight.childNodes);
+      transientHighlights = [];
+    };
+    const showTransientPlacement = (
+      kind: AnnotationKind,
+      placement: (typeof placements)[number],
+    ): void => {
+      clearTransientPlacement();
+      if (!segment) return;
+      let host: HTMLElement | undefined;
+      for (const [element, start] of this.segmentSources)
+        if (start === segment.source.start) {
+          host = element;
+          break;
+        }
+      if (!host) return;
+      const previousTargets = new Set(host.querySelectorAll('.ts-annotation-target'));
+      const marker = host.ownerDocument.createElement('span');
+      marker.className = 'ts-annotation-marker ts-annotation-placement-transient';
+      marker.dataset.kind = kind;
+      marker.setAttribute('aria-hidden', 'true');
+      if (kind === 'footnote') marker.createEl('sup', { text: String(1) });
+      else setIcon(marker, kind === 'callout' ? 'sticky-note' : 'message-square-plus');
+      const target = placement.target ?? {
+        start: placement.offset,
+        end: placement.offset,
+      };
+      const placed = placeAnnotationMarker(host, marker, source, {
+        comment: { bodyOffset: 0 },
+        targetText: placement.target?.text ?? '',
+        anchorTarget: target,
+        kind: 'obsidian',
+        source: target,
+        body: target,
+        text: '',
+        segmentStart: segment.source.start,
+      });
+      if (!placed && placement.position === 'start') host.prepend(marker);
+      else if (!placed && placement.position === 'end') host.append(marker);
+      else if (!placed) return;
+      transientMarker = marker;
+      for (const highlight of host.querySelectorAll<HTMLElement>('.ts-annotation-target'))
+        if (!previousTargets.has(highlight)) {
+          highlight.addClass('ts-annotation-placement-transient-target');
+          transientHighlights.push(highlight);
+        }
+    };
+    const editor = new AnnotationEditor(this.app, {
+      confirmDelete,
+      workspace: this.contentEl,
+      anchor: () =>
+        transientMarker ??
+        (note ? annotationEditorAnchor(this.body, note.source.start) : null) ??
+        [...this.segmentSources].find(([, start]) => start === segment?.source.start)?.[0] ??
+        null,
+      text: note ? editableAnnotationText(note) : '',
+      kind:
+        note?.kind ??
+        (this.plugin.annotationFormat === 'html' ? 'obsidian' : this.plugin.annotationFormat),
+      editing: !!note,
+      path,
+      context: {
+        time: segment ? displayTime(segment.startMs, false) : '',
+        ...(segment?.speaker ? { speaker: segment.speaker } : {}),
+        text:
+          previewQuote ??
+          (contextExcerpt
+            ? `${contextExcerpt.before}${contextExcerpt.target}${contextExcerpt.after}`
+            : ''),
+      },
+      ...(!note
+        ? {
+            placements: editorPlacements,
+            ...(initialPlacement ? { initialPlacement } : {}),
+            placementChanged: showTransientPlacement,
+          }
+        : {}),
+      save: async (text, kind, callout, placement) => {
+        if (
+          !note &&
+          kind === 'callout' &&
+          (!placement || !placementAllowed(kind, placement.position))
+        )
+          throw new Error(t('annotations.invalidTarget'));
+        const change = note
+          ? editAnnotation(
+              source,
+              note,
+              kind === 'callout' ? writeCallout(text, callout) : text,
+              new Date().toISOString(),
+            )
+          : kind === 'callout' && placement
+            ? createCalloutAnnotation(
+                source,
+                segment?.source.start ?? -1,
+                placement.position === 'start' ? 'start' : 'end',
+                text,
+                callout,
+              )
+            : createAnnotation(
+                source,
+                segment?.source.start ?? -1,
+                placement?.offset ?? initialPlacement?.offset ?? -1,
+                kind,
+                text,
+                placement?.target,
+                this.plugin.newCommentMetadata(),
+              );
+        await this.plugin.saveTextEdit(file, change, valid);
+        this.plugin.annotationFormat = kind;
+        void this.plugin
+          .persistPreferences()
+          .catch((error: unknown) => this.plugin.diagnostics.report(error, 'settings'));
+      },
+      ...(note
+        ? {
+            remove: async () => {
+              await this.plugin.saveTextEdit(file, deleteAnnotation(source, note), valid);
+            },
+          }
+        : {}),
+      closed: () => {
+        clearTransientPlacement();
+        this.followPausedByScroll = previousFollowPause;
+        this.annotationEditor = null;
+        this.syncToolbar();
+      },
+    });
+    this.annotationEditor = editor;
+    this.register(() => editor.close());
+    editor.open();
+    this.syncToolbar();
   }
 
   private setQuickDisplay(patch: Partial<DisplaySettings>): void {
@@ -1795,6 +2332,7 @@ class TranscriptView extends ItemView {
     const selection = document?.getSelection();
     return (
       !!this.editing ||
+      !!this.annotationEditor ||
       !!(
         selection &&
         !selection.isCollapsed &&
@@ -1902,6 +2440,26 @@ export default class TranscriptStudioPlugin extends Plugin {
   private lastTextEdit: { file: TFile; path: string; change: TextChange } | null = null;
   private lastChapterImport: { file: TFile; path: string; before: string; after: string } | null =
     null;
+  annotationPreviewLayout: AnnotationPreviewLayout = 'replace';
+  annotationFormat: AnnotationKind = 'obsidian';
+  annotationMetadata = {
+    includeAuthor: false,
+    authorName: '',
+    includeDate: false,
+    dateTime: false,
+  };
+  newCommentMetadata(): CommentMetadata {
+    return {
+      ...(this.annotationMetadata.includeAuthor && this.annotationMetadata.authorName.trim()
+        ? { displayName: this.annotationMetadata.authorName.trim() }
+        : {}),
+      ...(this.annotationMetadata.includeDate
+        ? {
+            createdAt: formatCommentCreationDate(new Date(), this.annotationMetadata.dateTime),
+          }
+        : {}),
+    };
+  }
   displaySettings: DisplaySettings = { ...DEFAULT_DISPLAY_SETTINGS };
   updateDisplaySettings(settings: DisplaySettings): void {
     this.displaySettings = settings;
@@ -1950,6 +2508,9 @@ export default class TranscriptStudioPlugin extends Plugin {
         profiles: this.profiles,
         defaultProfile: this.defaultProfile,
         chapterSettings: this.chapterSettings,
+        annotationMetadata: this.annotationMetadata,
+        annotationFormat: this.annotationFormat,
+        annotationPreviewLayout: this.annotationPreviewLayout,
       });
     // Serialize settings writes; each caller still receives its own failure.
     this.preferencesWrite = this.preferencesWrite.then(write, write);
@@ -2196,6 +2757,41 @@ export default class TranscriptStudioPlugin extends Plugin {
     if (this.stopped) return;
     if (data && typeof data === 'object') {
       if (
+        'annotationFormat' in data &&
+        (data.annotationFormat === 'obsidian' ||
+          data.annotationFormat === 'html' ||
+          data.annotationFormat === 'footnote' ||
+          data.annotationFormat === 'callout')
+      )
+        this.annotationFormat = data.annotationFormat;
+      if (
+        'annotationMetadata' in data &&
+        data.annotationMetadata &&
+        typeof data.annotationMetadata === 'object'
+      ) {
+        const settings = data.annotationMetadata;
+        this.annotationMetadata = {
+          includeAuthor: Reflect.get(settings, 'includeAuthor') === true,
+          authorName:
+            typeof Reflect.get(settings, 'authorName') === 'string'
+              ? String(Reflect.get(settings, 'authorName'))
+                  .replace(/[\r\n]/g, '')
+                  .slice(0, 200)
+              : '',
+          includeDate: Reflect.get(settings, 'includeDate') === true,
+          dateTime: Reflect.get(settings, 'dateTime') === true,
+        };
+      }
+      if (
+        'annotationPreviewLayout' in data &&
+        (data.annotationPreviewLayout === 'replace' ||
+          data.annotationPreviewLayout === 'below' ||
+          data.annotationPreviewLayout === 'side')
+      ) {
+        this.annotationPreviewLayout = data.annotationPreviewLayout;
+      }
+
+      if (
         'interfaceLanguage' in data &&
         (data.interfaceLanguage === 'en' || data.interfaceLanguage === 'ru')
       )
@@ -2241,6 +2837,26 @@ export default class TranscriptStudioPlugin extends Plugin {
       id: 'report-an-issue',
       name: t('support.report'),
       callback: () => this.openReport(),
+    });
+    this.addCommand({
+      id: 'browse-annotations',
+      name: t('annotations.browse'),
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(TranscriptView);
+        if (!view?.file) return false;
+        if (!checking) view.openAnnotationBrowser();
+        return true;
+      },
+    });
+    this.addCommand({
+      id: 'add-annotation',
+      name: t('annotations.add'),
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(TranscriptView);
+        if (!view?.file) return false;
+        if (!checking) view.addAnnotation();
+        return true;
+      },
     });
     this.addCommand({
       id: 'export-transcript',
@@ -2536,6 +3152,39 @@ export default class TranscriptStudioPlugin extends Plugin {
               );
             }),
         );
+      new Setting(tab.containerEl).setName(t('annotations.title')).setHeading();
+      const saveAnnotationSettings = (): void => {
+        void this.persistPreferences().catch((error: unknown) =>
+          this.diagnostics.report(error, 'settings'),
+        );
+      };
+      new Setting(tab.containerEl).setName(t('annotations.includeAuthor')).addToggle((toggle) =>
+        toggle.setValue(this.annotationMetadata.includeAuthor).onChange((value) => {
+          this.annotationMetadata.includeAuthor = value;
+          saveAnnotationSettings();
+        }),
+      );
+      new Setting(tab.containerEl).setName(t('annotations.defaultAuthor')).addText((field) =>
+        field.setValue(this.annotationMetadata.authorName).onChange((value) => {
+          this.annotationMetadata.authorName = value.replace(/[\r\n]/g, '').slice(0, 200);
+          saveAnnotationSettings();
+        }),
+      );
+      new Setting(tab.containerEl).setName(t('annotations.includeDate')).addToggle((toggle) =>
+        toggle.setValue(this.annotationMetadata.includeDate).onChange((value) => {
+          this.annotationMetadata.includeDate = value;
+          saveAnnotationSettings();
+        }),
+      );
+      new Setting(tab.containerEl).setName(t('annotations.dateFormat')).addDropdown((dropdown) =>
+        dropdown
+          .addOptions({ date: t('annotations.dateOnly'), datetime: t('annotations.dateAndTime') })
+          .setValue(this.annotationMetadata.dateTime ? 'datetime' : 'date')
+          .onChange((value) => {
+            this.annotationMetadata.dateTime = value === 'datetime';
+            saveAnnotationSettings();
+          }),
+      );
       new Setting(tab.containerEl).setName(t('ui.warnAboutUnsupportedFormat')).addToggle((toggle) =>
         toggle.setValue(this.preferences.warn).onChange(async (value) => {
           this.preferences.warn = value;

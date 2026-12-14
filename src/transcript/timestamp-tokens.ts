@@ -75,6 +75,18 @@ export function maskTimestampMarkdown(source: string): string {
       i = end - 1;
       continue;
     }
+    if (source.startsWith('^[', i)) {
+      let depth = 1;
+      let end = i + 2;
+      for (; end < source.length && depth > 0; end++) {
+        if (source[end] === '\\') end++;
+        else if (source[end] === '[') depth++;
+        else if (source[end] === ']') depth--;
+      }
+      hide(i, end);
+      i = end - 1;
+      continue;
+    }
     if (char === '\\') {
       hide(i, i + 2);
       i++;

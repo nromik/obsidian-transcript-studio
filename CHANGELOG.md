@@ -10,7 +10,36 @@ Changes collected for the first `0.1.0` release. No release date has been assign
 
 ### Fixed
 
+- Rebuilt Annotation Editor spacing and compact Callout controls against the layout reference. Removed obsolete Setting-row styles, kept preview controls inside
+  the content field, restored the Delete label, and confined confirmations to the footer. Fixed hidden Callout options occupying space, missing plain-callout
+  context, and save errors disappearing when controls re-enabled. Added Callout field/preview regression coverage and keyboard save protection.
+
+- Fixed doubled multiline annotation spacing caused by Markdown hard breaks combined with `pre-wrap`. Shared preview/Expanded rendering preserves single line
+  breaks and paragraph boundaries; anonymous comments align their icon/actions with the first text line instead of a separate header. Tightened annotation-only
+  paragraph and callout spacing.
+
 - Corrected Follow positioning below pinned video, retried interrupted playback scrolls without adding scroll space around the document.
+
+### Changed
+
+- Simplified Annotation Editor preview controls: the eye switches editor/preview, and the chevron directly opens or collapses live preview below without a menu.
+  The eye is hidden while preview below is open. Stacked controls reclaim text width, and the dialog has less padding below its actions.
+
+- Added an independent Compact layout checkbox for annotation density. Expanded comments share one segment rule, retain individual metadata/actions and link to
+  their markers/ranges on hover, focus or mobile tap. Footnotes and native callouts share spacing tokens; density changes do not remount content or modify
+  Markdown.
+
+- Callouts use a single native disclosure without the outer Callouts container or duplicate edit button. A shared Compact mode shows a local expandable title;
+  Icons and Expanded retain their respective preview/full-content behavior. Edit and confirmed Delete use a compact menu; saved display settings and Markdown
+  fold flags are preserved.
+
+- New comments use native Obsidian `%%...%%`, optional author/ISO date prefixes and `ts:N` ranges. Add at a captured click/caret, segment boundary or selection;
+  a point inside a word is stored after that word, and speech edits adjust affected ranges. Multiline native bodies use escaped line breaks on one physical
+  Markdown line and decode in previews/editors. Existing physically multiline and HTML/JSON-managed annotations remain readable/editable without automatic
+  migration.
+- Annotation creation now shows clean segment context and a live position preview in both the dialog and transcript. Formats share explicit Start/Cursor/End/
+  Selection placement; callout creation is limited to safe Start/End block positions, writes plain Markdown without JSON anchors and reuses blank-line
+  boundaries. Editing preserves block separation; deletion retains surrounding paragraphs and whitespace. Legacy metadata remains supported.
 
 ### Added
 

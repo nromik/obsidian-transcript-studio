@@ -208,3 +208,38 @@ lifecycle and platform regression verification remain pending.
 Scroll past end is a UI-only `::after` block on the transcript body. Its CSS variable is half the scroll viewport's client height after subtracting pinned
 inline media and sticky speaker height. Existing resize/layout events and sticky speaker layout callbacks update it with an unchanged-value guard; they never
 assign scrollTop. It is independent of Follow and is absent from projection, timing, editing and source persistence.
+
+## Native annotation storage
+
+The pure annotation reader supports native %% headers and legacy JSON anchors. Native ranges and DOM selection/caret capture share a conservative visible-text
+source map; positions and derived text stay transient. The writer inserts native comments/footnotes at an explicit source offset, without generating UUID or
+quote/context metadata. Plugin settings hold only opt-in author/date defaults. The existing source-write boundary still owns revision/dirty-buffer protection.
+Native comment bodies encode backslashes and line breaks at the writer boundary and decode once at the reader boundary, keeping new comments on one physical
+line while accepting old physical line breaks. Speech editing rebases preserved native range tokens between unchanged comment envelopes, with source structure
+checks after patching. Legacy anchor validation and guarded edits remain separate; there is no automatic migration or alternate annotation store. Creation
+placement is a shared source-offset model used by the menu, editor preview and writer. The dialog derives bounded visible-text excerpts and transient DOM
+markers from that model; cleanup unwraps only its own highlights and never writes or scrolls the source view. Callout creation writes plain Markdown without
+JSON metadata, restricts insertion to segment Start/End, reuses blank-line boundaries, reparses the result and rejects segment time/speaker changes. Legacy
+envelopes remain supported. Plain callouts use physical position for context and participate in annotation projection; whitespace-only derived blocks do not
+produce chunks.
+
+Callout rendering delegates Markdown to the host renderer and promotes its native callout element without an outer annotation disclosure. Its single title
+controls view-local collapse state; a derived copy omits the saved fold flag, while source stays untouched. Shared `annotationMode` validation accepts `compact`
+alongside existing values without changing defaults or migrating preferences. Icons reuse the annotation preview; Compact keeps ordinary comment/footnote
+markers. Shared pencil/trash icon buttons route callout and expanded-note editing to AnnotationEditor and deletion through captured-source guards and the local
+editor confirmation. Theme colors/icons come from the renderer's native callout attributes and Obsidian CSS variables.
+
+Expanded comments use `expanded-view.ts` for visual segment grouping and anchor-position ordering, while source identities, source spans and guarded actions
+remain independent. Footnote numbering still comes from the document-wide reference map. Bidirectional pointer/focus/touch highlighting uses note-local DOM
+references; it does not scroll or mutate source. Icons/Compact continue to use the existing preview without constructing hidden expanded cards.
+`annotationCompactLayout` is a validated boolean display preference, independent of annotation visibility and defaulting false. A density-only change updates
+the body class and view state without remounting content or changing playback following. Existing profile and global/view override plumbing persists it.
+
+`annotations/markdown.ts` delegates parsing to Obsidian MarkdownRenderer, then normalizes residual prose soft-break text nodes to DOM line breaks. It skips
+code/math and block structure and avoids duplicate native `<br>` breaks; no Markdown is rewritten or reparsed by a custom grammar. Expanded, click preview,
+editor preview and callouts share this path. Annotation-only CSS uses normal whitespace and scoped paragraph density, while anonymous expanded rows omit the
+metadata header and use one icon/body/action grid row. Plain-text hover shortening preserves bounded newlines.
+
+Annotation destructive confirmations share `annotations/confirmation.ts` and replace actions within AnnotationEditor's footer. Delete from transcript menus
+opens the editor with that local confirmation; no annotation delete/discard action creates a second host Modal. The confirmation stays in the editor's scrolling
+region, makes the replaced actions inert and restores focus on cancellation. Source deletion still uses the captured note and guarded writer.
