@@ -112,3 +112,7 @@ Display settings start with a native Only this tab toggle and a short immediate-
 separate scope panel or nested scope scrollbar. The toggle remains mounted when settings rerender. Global changes affect views inheriting the changed fields;
 retained local overrides are preserved. Switching scope retains inactive overrides and does not copy them into global settings. The side toolbar continues to
 change only the current view.
+
+Transcript width is a display setting with global defaults and per-view overrides: Obsidian theme `--file-line-width` (700px fallback), custom 400–1400px in
+50px steps (700px default), or full width. The shared text column includes sticky speakers and annotations; media and toolbar remain outside. Width changes
+preserve mounted content and adjust the visible segment position. Native visual acceptance remains pending.

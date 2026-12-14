@@ -1934,3 +1934,10 @@
     flex-wrap: wrap;
   }
 }
+
+.transcript-studio .transcript-studio-body {
+  width: 100%;
+  max-width: var(--ts-transcript-width, var(--file-line-width, 700px));
+  margin-inline: auto;
+  box-sizing: border-box;
+}

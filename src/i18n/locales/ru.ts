@@ -1,6 +1,13 @@
 import type { Locale } from '../types';
 
 export const ru = {
+  'ui.widthPixels': '{width} px',
+  'ui.transcriptWidth': 'Ширина транскрипции',
+  'ui.transcriptWidthDescription': 'Ограничение максимальной ширины содержимого транскрипции.',
+  'ui.maximumWidth': 'Максимальная ширина',
+  'ui.widthObsidian': 'Obsidian (по умолчанию)',
+  'ui.widthCustom': 'Пользовательская',
+  'ui.widthFull': 'На всю ширину',
   'annotations.chooseSegment':
     'Выделите текст или выберите сегмент транскрипции перед добавлением аннотации.',
   'annotations.comments': 'Комментарии',

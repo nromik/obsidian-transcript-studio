@@ -9,6 +9,8 @@ export type DisplaySettings = ViewOptions &
   TimestampAppearance &
   SpeakerAppearance & {
     readonly followByDefault: boolean;
+    transcriptWidth: 'obsidian' | 'custom' | 'full';
+    transcriptMaxWidth: number;
     showTimestamps: boolean;
     timestampFormat: string;
     chapterTimestamps: boolean;
@@ -17,6 +19,8 @@ export type DisplaySettings = ViewOptions &
   };
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   ...PROFILES.Reading,
+  transcriptWidth: 'obsidian',
+  transcriptMaxWidth: 700,
   annotationMode: 'markers',
   annotationCompactLayout: false,
   annotationObsidian: true,
@@ -50,6 +54,13 @@ export function readDisplayOverrides(value: unknown): Partial<DisplaySettings> {
       continue;
     }
     if (
+      (key === 'transcriptWidth' && ['obsidian', 'custom', 'full'].includes(String(entry))) ||
+      (key === 'transcriptMaxWidth' &&
+        typeof entry === 'number' &&
+        Number.isInteger(entry) &&
+        entry >= 400 &&
+        entry <= 1400 &&
+        entry % 50 === 0) ||
       (typeof fallback === 'boolean' && typeof entry === 'boolean') ||
       (key === 'speakerDisplayMode' &&
         ['markdown', 'grouped', 'paragraph'].includes(String(entry))) ||

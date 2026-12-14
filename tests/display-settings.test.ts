@@ -70,3 +70,16 @@ it('persists annotation density independently of visibility and rejects non-bool
   const options = { ...PROFILES.Reading, annotationCompactLayout: true };
   expect(readProfiles([{ name: 'Dense', options }])).toEqual([{ name: 'Dense', options }]);
 });
+
+it('validates transcript width settings and preserves defaults for old data', () => {
+  expect(DEFAULT_DISPLAY_SETTINGS).toMatchObject({
+    transcriptWidth: 'obsidian',
+    transcriptMaxWidth: 700,
+  });
+  for (const transcriptWidth of ['obsidian', 'custom', 'full'])
+    expect(readDisplayOverrides({ transcriptWidth })).toEqual({ transcriptWidth });
+  for (const transcriptMaxWidth of [400, 700, 1400])
+    expect(readDisplayOverrides({ transcriptMaxWidth })).toEqual({ transcriptMaxWidth });
+  for (const transcriptMaxWidth of [399, 725, 1450, NaN, '700'])
+    expect(readDisplayOverrides({ transcriptWidth: 'invalid', transcriptMaxWidth })).toEqual({});
+});

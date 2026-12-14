@@ -28,6 +28,19 @@ earlier local validation used Node 25.8.1/npm 11.11.0. These are historical resu
 
 2026-12-03: user confirmed Check installation (host version unspecified) and completion of TS-002/003. This does not establish every listed host criterion.
 
+### Transcript width description placement — 2026-12-14
+
+The description uses native `Setting.setDesc()` inside the name/info block. It no longer becomes a third flex item beside the name and dropdown. Local overrides
+retain both the description and the existing override notice.
+
+Automated: `npm run check` passed lint, formatting, 643 tests in 64 files, typecheck and production build. The focused dialog regression switches all three
+width modes in global and local scope and checks the native description structure. Manual code review found no additional layout mechanism necessary.
+
+Rendered: isolated Obsidian 1.12.4, Electron 39.7.0, macOS, disposable vault, 1024×800 window. Captured and inspected before/after screenshots at 760px and
+360px dialog widths in light/dark themes for Obsidian, Custom and Full width, plus Custom with a local override. Description coordinates remain identical across
+mode changes at each width; the Appearance card has no horizontal overflow. Temporary evidence: `/tmp/transcript-width-ui-d0oDul/after-*.png`. These checks
+cover the settings-row correction; native Mobile, custom themes, playback and annotation behavior were not retested.
+
 ### Video status spacing
 
 Empty inline video status paragraphs no longer reserve space above the player. Loading, playback hints and errors keep their text with no top margin and the

@@ -113,7 +113,7 @@ class TranscriptView extends ItemView {
   private overrides: Partial<DisplaySettings> = {};
   private displayButton: HTMLElement | null = null;
   private initializedFolds = false;
-  private options: ViewOptions = PROFILES.Reading;
+  private options: DisplaySettings = DEFAULT_DISPLAY_SETTINGS;
   private rendered: Component | null = null;
   private body: HTMLElement | null = null;
   private viewport: HTMLElement | null = null;
@@ -276,6 +276,7 @@ class TranscriptView extends ItemView {
       if (this.manualScrolling) this.beginManualScroll();
     });
     this.body = this.viewport.createDiv({ cls: 'transcript-studio-body' });
+    this.applyTranscriptWidth(this.effectiveDisplaySettings());
     this.registerDomEvent(this.viewport, 'wheel', () => this.beginManualScroll(), {
       passive: true,
     });
@@ -347,6 +348,7 @@ class TranscriptView extends ItemView {
       );
       this.overrideEnabled = 'overrideEnabled' in state && state.overrideEnabled === true;
       this.options = this.effectiveDisplaySettings();
+      this.applyTranscriptWidth(this.options);
       this.syncDisplayButton();
       if ('folded' in state && Array.isArray(state.folded)) {
         this.folded = new Set(
@@ -422,13 +424,37 @@ class TranscriptView extends ItemView {
     );
     // Display settings opens a dialog; it is an action, not a toggle.
   }
+  private applyTranscriptWidth(settings: DisplaySettings): void {
+    if (!this.body?.style) return;
+    const bounds = this.readingBounds();
+    const anchor = bounds
+      ? [...this.segmentSources.keys()].find(
+          (element) => element.getBoundingClientRect().bottom > bounds.top,
+        )
+      : undefined;
+    const top = anchor?.getBoundingClientRect().top;
+    this.body.style.setProperty(
+      '--ts-transcript-width',
+      settings.transcriptWidth === 'full'
+        ? '100%'
+        : settings.transcriptWidth === 'custom'
+          ? `${settings.transcriptMaxWidth}px`
+          : 'var(--file-line-width, 700px)',
+    );
+    if (anchor && top !== undefined && this.viewport)
+      this.viewport.scrollTop += anchor.getBoundingClientRect().top - top;
+  }
+
   applyDisplaySettings(): void {
     const settings = this.effectiveDisplaySettings();
+    this.applyTranscriptWidth(settings);
     const densityOnly =
-      settings.annotationCompactLayout !== this.options.annotationCompactLayout &&
+      (settings.annotationCompactLayout !== this.options.annotationCompactLayout ||
+        settings.transcriptWidth !== this.options.transcriptWidth ||
+        settings.transcriptMaxWidth !== this.options.transcriptMaxWidth) &&
       Object.keys(settings).every(
         (key) =>
-          key === 'annotationCompactLayout' ||
+          ['annotationCompactLayout', 'transcriptWidth', 'transcriptMaxWidth'].includes(key) ||
           Reflect.get(settings, key) === Reflect.get(this.options, key),
       );
     this.body?.toggleClass('ts-annotations-compact', settings.annotationCompactLayout ?? false);
@@ -541,8 +567,10 @@ class TranscriptView extends ItemView {
         key: K,
         label: string,
         choices?: Record<string, string>,
+        description?: string,
       ): void => {
         const setting = new Setting(section).setName(label);
+        if (description) setting.setDesc(description);
         if (key === 'showTimestamps' || key === 'speakers') {
           setting.settingEl.addClass('ts-display-master');
           const glyph = setting.nameEl.createSpan();
@@ -625,7 +653,7 @@ class TranscriptView extends ItemView {
               .onChange((value) => change(value as DisplaySettings[K])),
           );
         if (this.overrideEnabled && Object.hasOwn(this.overrides, key)) {
-          setting.setDesc(t('ui.overriddenForThisView'));
+          setting.setDesc([description, t('ui.overriddenForThisView')].filter(Boolean).join(' '));
           setting.addExtraButton((button) =>
             button
               .setIcon('rotate-ccw')
@@ -670,6 +698,34 @@ class TranscriptView extends ItemView {
               this.app.workspace.requestSaveLayout();
             }),
         );
+      card(t('ui.appearance'), 'palette');
+      row(
+        'transcriptWidth',
+        t('ui.transcriptWidth'),
+        {
+          obsidian: t('ui.widthObsidian'),
+          custom: t('ui.widthCustom'),
+          full: t('ui.widthFull'),
+        },
+        t('ui.transcriptWidthDescription'),
+      );
+      if (settings.transcriptWidth === 'custom') {
+        const widthSetting = new Setting(section).setName(t('ui.maximumWidth'));
+        const value = widthSetting.controlEl.createSpan({
+          text: t('ui.widthPixels', { width: settings.transcriptMaxWidth }),
+        });
+        widthSetting.addSlider((slider) =>
+          slider
+            .setLimits(400, 1400, 50)
+            .setValue(settings.transcriptMaxWidth)
+            .onChange((width) => {
+              value.setText(t('ui.widthPixels', { width }));
+              saveSetting('transcriptMaxWidth', width);
+              this.applyDisplaySettings();
+              this.app.workspace.requestSaveLayout();
+            }),
+        );
+      }
       card(t('ui.layout'), 'layers');
       row('mode', t('ui.grouping'), {
         paragraph: t('ui.paragraph'),

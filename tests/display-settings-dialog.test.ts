@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { App, WorkspaceLeaf, View } from 'obsidian';
 
 const host = vi.hoisted(() => {
@@ -48,7 +48,7 @@ const host = vi.hoisted(() => {
   }
   class Control {
     toggleEl = new Element();
-    change: (value: boolean) => void = () => {};
+    change: (value: boolean | string) => void = () => {};
     setValue(): this {
       return this;
     }
@@ -76,18 +76,25 @@ const host = vi.hoisted(() => {
     onClick(): this {
       return this;
     }
-    onChange(callback: (value: boolean) => void): this {
+    onChange(callback: (value: boolean | string) => void): this {
       this.change = callback;
       return this;
     }
   }
   const modals: Element[] = [];
   const toggles: Control[] = [];
+  const dropdowns: {
+    settingEl: Element;
+    nameEl: Element;
+    descEl: Element;
+    control: Control;
+  }[] = [];
   return {
     Element,
     Control,
     modals,
     toggles,
+    dropdowns,
     views: new Map<string, (leaf: WorkspaceLeaf) => View>(),
   };
 });
@@ -112,6 +119,7 @@ vi.mock('obsidian', () => ({
   Plugin: class {
     constructor(public app: unknown) {}
     loadData = async () => null;
+    saveData = vi.fn(async () => {});
     registerView(type: string, factory: (leaf: WorkspaceLeaf) => View): void {
       host.views.set(type, factory);
     }
@@ -135,22 +143,34 @@ vi.mock('obsidian', () => ({
   },
   Setting: class {
     settingEl: InstanceType<typeof host.Element>;
-    controlEl = new host.Element();
-    nameEl = new host.Element();
+    controlEl: InstanceType<typeof host.Element>;
+    nameEl: InstanceType<typeof host.Element>;
+    descEl: InstanceType<typeof host.Element>;
     constructor(parent: InstanceType<typeof host.Element>) {
       this.settingEl = parent.createDiv({ cls: 'setting-item' });
+      const info = this.settingEl.createDiv({ cls: 'setting-item-info' });
+      this.nameEl = info.createDiv({ cls: 'setting-item-name' });
+      this.descEl = info.createDiv({ cls: 'setting-item-description' });
+      this.controlEl = this.settingEl.createDiv({ cls: 'setting-item-control' });
     }
-    setName(): this {
+    setName(name: string): this {
+      this.nameEl.setText(name);
       return this;
     }
-    setDesc(): this {
+    setDesc(description: string): this {
+      this.descEl.setText(description);
       return this;
     }
     addToggle(callback: (control: InstanceType<typeof host.Control>) => void): this {
       callback(new host.Control());
       return this;
     }
-    addDropdown = this.addToggle;
+    addDropdown(callback: (control: InstanceType<typeof host.Control>) => void): this {
+      const control = new host.Control();
+      host.dropdowns.push({ ...this, control });
+      callback(control);
+      return this;
+    }
     addText = this.addToggle;
     addSlider = this.addToggle;
     addButton = this.addToggle;
@@ -160,9 +180,21 @@ vi.mock('obsidian', () => ({
 }));
 import TranscriptStudioPlugin from '../src/main';
 
-it('replaces all settings sections and footer instead of accumulating them when scope changes', async () => {
+beforeEach(() => {
+  host.modals.length = 0;
+  host.toggles.length = 0;
+  host.dropdowns.length = 0;
+  host.views.clear();
+});
+
+async function openSettings() {
   const app = {
-    workspace: { on: vi.fn(), onLayoutReady: vi.fn(), requestSaveLayout: vi.fn() },
+    workspace: {
+      on: vi.fn(),
+      onLayoutReady: vi.fn(),
+      requestSaveLayout: vi.fn(),
+      getLeavesOfType: () => [],
+    },
     vault: { on: vi.fn() },
     metadataCache: { on: vi.fn() },
   };
@@ -183,11 +215,15 @@ it('replaces all settings sections and footer instead of accumulating them when 
   view.app = app;
   view.applyDisplaySettings = vi.fn();
   view.openDisplaySettings();
-  const root = host.modals[0];
+  return host.modals[0];
+}
+
+it('replaces all settings sections and footer instead of accumulating them when scope changes', async () => {
+  const root = await openSettings();
   const toggle = host.toggles[0];
   expect(root).toBeDefined();
   const count = root?.count('ts-display-card');
-  expect(count).toBe(6);
+  expect(count).toBe(7);
   for (const local of [true, false, true, false, true, false]) {
     toggle?.change(local);
     expect(root?.count('ts-display-card')).toBe(count);
@@ -195,4 +231,26 @@ it('replaces all settings sections and footer instead of accumulating them when 
     expect(root?.count('ts-display-scope-toggle')).toBe(1);
   }
   expect(host.toggles).toHaveLength(1);
+});
+
+it('keeps the width description below its name through mode and scope changes', async () => {
+  await openSettings();
+  for (const local of [false, true]) {
+    host.toggles[0]?.change(local);
+    for (const mode of ['custom', 'full', 'obsidian']) {
+      const current = () =>
+        host.dropdowns.filter((row) => row.nameEl.textContent === 'Transcript width').at(-1);
+      const dropdown = current();
+      expect(dropdown).toBeDefined();
+      dropdown?.control.change(mode);
+      const row = current();
+      expect(row?.descEl.textContent).toBe(
+        'Control the maximum width of transcript content.' +
+          (local ? ' Overridden for this view' : ''),
+      );
+      expect(row?.settingEl.children).toHaveLength(2);
+      expect(row?.settingEl.children[0]?.classes.has('setting-item-info')).toBe(true);
+      expect(row?.settingEl.children[0]?.children).toEqual([row?.nameEl, row?.descEl]);
+    }
+  }
 });

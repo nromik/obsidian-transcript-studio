@@ -1,4 +1,11 @@
 export const en = {
+  'ui.widthPixels': '{width} px',
+  'ui.transcriptWidth': 'Transcript width',
+  'ui.transcriptWidthDescription': 'Control the maximum width of transcript content.',
+  'ui.maximumWidth': 'Maximum width',
+  'ui.widthObsidian': 'Obsidian (default)',
+  'ui.widthCustom': 'Custom',
+  'ui.widthFull': 'Full width',
   'annotations.chooseSegment':
     'Select text or focus a transcript segment before adding an annotation.',
   'annotations.comments': 'Comments',
