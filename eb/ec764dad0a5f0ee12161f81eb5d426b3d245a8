@@ -1,0 +1,207 @@
+src/annotations/editor.ts
+  s_85bac9db2a94b9::t_a29102a8be5952 289
+  s_5e09bca359b5a1::t_f136f10cac63e2 515
+  s_e0e60f4c7c9251::t_ec165d27633456 367-370,379-382
+.agents/skills/obsidian-release-review/SKILL.md
+  s_e0e60f4c7c9251::t_a8b5319ced3d2a 1-47,67-68,81-140
+  s_e0e60f4c7c9251::t_410df44c4cdee5 48-51,69-80
+  s_e0e60f4c7c9251::t_bf3e3a0a453c5c 52-57
+  s_e0e60f4c7c9251::t_c642ed307ca1e8 58-60
+  s_e0e60f4c7c9251::t_9c66766622d03a 61-66
+.github/workflows/ci.yml
+  s_26a132b5a40863::t_8bece04aa0626f 13
+.github/workflows/player-pages.yml
+  s_26a132b5a40863::t_bfc1e7588e5a6c 35
+.github/workflows/release-dev.yml
+  s_26a132b5a40863::t_27dcf5df743ecb 15-16,35,69-78
+.github/workflows/release.yml
+  s_26a132b5a40863::t_dd6265692eb8ce 11-12,26,32-39
+.npmrc
+  s_26a132b5a40863::t_6e46621c8ec637 1
+AGENTS.md
+  s_26a132b5a40863::t_312027fb6fff59 43-48,52-57
+CHANGELOG.md
+  s_26a132b5a40863::t_706fdba4f57d0d 7-16
+README.md
+  s_26a132b5a40863::t_b6661fb3afa8f0 211-213
+development/ARCHITECTURE.md
+  s_26a132b5a40863::t_04ba849a168216 45-47
+development/CONTRIBUTING.md
+  s_26a132b5a40863::t_1a1d41555922c2 7-11
+development/RELEASE-CHECKLIST.md
+  s_26a132b5a40863::t_691e4b5dae0492 1-52
+development/RELEASE-REVIEW.md
+  s_26a132b5a40863::t_43114089cd13fe 1-167
+development/RELEASE.md
+  s_26a132b5a40863::t_7ff0e11e1e7072 45-62
+development/VERIFICATION.md
+  s_26a132b5a40863::t_0002a847f9ff5e 3-21
+  s_e0e60f4c7c9251::t_8ff448912cf0e4 912-934
+  s_e0e60f4c7c9251::t_14a4dc65cbecba 935-947
+development/YOUTUBE-PLAYER.md
+  s_26a132b5a40863::t_3711ce7eb17ba8 69-76
+eslint.config.mjs
+  s_26a132b5a40863::t_617f9404ee5f07 5-14,19-25
+package-lock.json
+  s_26a132b5a40863::t_ca1e0a22f79886 14,22,50-52,67-69,84-86,101-103,118-120,135-137,152-154,169-171,186-188,203-205,220-222,237-239,254-256,271-273,288-290,305-307,322-324,339-341,356-358,373-375,390-392,407-409,424-426,441-443,458-460,475-477,493,513,638,654,667,745,767-768,774-775,787,803-806,809-811,813-816,818,825-828,830-833,835,842-845,847-850,859-862,864-867,877-879,881-884,894-896,898-901,911-913,915-918,930-933,935-938,940,951-953,955-958,971-973,975-978,990-993,995-998,1010-1013,1015-1018,1031-1033,1035-1038,1047-1050,1052-1055,1057,1062-1067,1069-1072,1074,1081-1084,1086-1089,1099-1108,1112,1117-1123,1126-1127,1145-1146,1162,1184-1186,1191-1194,1207,1213-1215,1223-1225,1229-1232,1248-1250,1254-1255,1270-1272,1276-1277,1288-1290,1305-1307,1311-1313,1330-1332,1344-1346,1350-1353,1369,1375-1377,1383-1384,1392-1394,1405-1407,1422-1424,1429-1431,1446-1448,1452,1465-1466,1477-1479,1483,1485-1488,1495-1497,1501,1508-1510,1514-1515,1522-1524,1528-1530,1538-1540,1548-1550,1554-1556,1617,1634,1657,1678,1700,1719,1738,1755,1777-1778,1787,1797,1827,1846,1860,1884-1886,1929-1935,1957,1975,1993,2032,2050,2066-2075,2078,2091,2106,2116,2130,2199,2218,2228,2238,2265-2267,2273,2286,2302,2315,2335-2337,2348-2373,2447,2463,2475,2485,2503,2513,2528,2550,2584,2594,2603-2605,2609-2617,2631,2644,2654,2684,2697,2710,2724,2737,2770,2780,2862-2863,2962,2993,3003,3027,3037,3047,3072,3086,3104,3139,3154-3160,3163,3176,3183,3204,3217,3233,3246,3262,3306,3321,3339,3359,3375,3392,3405,3421,3439,3456,3480,3496,3527,3540,3553,3570,3589,3602,3618,3635,3653,3669,3682,3698,3715,3727,3781,3794,3828-3831,3833,3835,3838,3841-3842,3844-3864,3866-3876,3879-3885,3887-3891,3893-3897,3900-3906,3908-3912,3914-3918,3921-3927,3929-3936,3938-3939,3942-3948,3950-3954,3956-3960,3963-4196,4203-4204,4220-4237,4245,4264,4274,4284,4297,4307,4328,4344,4363,4378,4408-4421,4440,4514,4521-4522,4528-4529,4546,4555-4557,4577,4607,4627,4634,4657,4678,4710,4720,4728-4731,4735-4736,4739,4742,4745-4760,4765,4785,4802,4812,4841,4859,4875,4909,4929,4946,4965,4990-4991,5004-5006,5012,5026,5054,5065,5088,5107,5125,5163,5176,5194-5196,5198-5201,5219-5221,5239-5242,5244-5272,5288,5303,5323,5344,5376-5378,5382-5385,5401,5431-5524,5528-5559,5571-5572,5576-5577,5592,5595,5598-5601,5649,5669,5697,5716
+src/annotations/browser.ts
+  s_26a132b5a40863::t_e73b4e360270ec 71,83
+src/annotations/confirmation.ts
+  s_26a132b5a40863::t_625e2e8fc4d97e 32,98
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 3,60
+  s_e0e60f4c7c9251::t_bf3e3a0a453c5c 26
+  s_e0e60f4c7c9251::t_a81c3427bb1550 24-25,27
+src/annotations/expanded-view.ts
+  s_26a132b5a40863::t_a1698f8d2cbbad 101
+src/annotations/markdown.ts
+  s_26a132b5a40863::t_e49762e23c78c0 30,45
+src/annotations/marker.ts
+  s_26a132b5a40863::t_4ecbe4bc5aa469 126
+src/annotations/preview.ts
+  s_26a132b5a40863::t_6d8b2c6c27fe24 27
+src/annotations/reader.ts
+  s_26a132b5a40863::t_bb84299510bc55 227
+src/annotations/render.ts
+  s_26a132b5a40863::t_96bbf4ef6363bb 91
+src/main.ts
+  s_e0e60f4c7c9251::t_64358bc4eaff84 1,67-73,109-110,149,265-266,509,646,1124,1411,1450,1734-1737,2221,2377-2378,2443-2467,2680,2684,2692,2816-2817,3144-3148,3150-3230,3232-3243,3245-3357,3493-3494
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 2,534,688,690,697,1991
+  s_e0e60f4c7c9251::t_a2d8b4bdfcc054 1992-1995
+  s_e0e60f4c7c9251::t_a81c3427bb1550 2124
+src/media/hosted-page.ts
+  s_26a132b5a40863::t_8bf2e9388f7c4c 151
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 135-141,146
+src/media/video-session.ts
+  s_26a132b5a40863::t_762a2755a5ca6a 25,170,175,253-254,258-259,261,264-267
+src/media/youtube.ts
+  s_26a132b5a40863::t_540b00bc7759ec 44
+src/proofreading/inline-editor.ts
+  s_26a132b5a40863::t_1c9db1527cb3c3 117-118
+src/views/segment-actions.ts
+  s_26a132b5a40863::t_14f26702198e10 25-27
+src/views/speaker-picker-color.ts
+  s_26a132b5a40863::t_a4aa538ef3c198 12,18
+src/views/sticky-speaker.ts
+  s_26a132b5a40863::t_1df97d49f92249 47-48
+styles.css
+  s_26a132b5a40863::t_aae0f04f929728 1-4,267,778,818-824,1172,1176,1193,1203,1589,1629,1740,1809,1883
+tests/annotation-editor.test.ts
+  s_e0e60f4c7c9251::t_76fbf38807c37e 14-22,78-84,278-279,458,463-464,467,519-520,525-526
+  s_e0e60f4c7c9251::t_9b7a1eb98f07c5 247
+  s_e0e60f4c7c9251::t_a81c3427bb1550 6,260
+  s_e0e60f4c7c9251::t_bf3e3a0a453c5c 673-702
+tests/annotation-markdown.test.ts
+  s_26a132b5a40863::t_8b88982bfeb772 1,96-100,111
+tests/annotation-render.test.ts
+  s_26a132b5a40863::t_9f7a8591b8428e 21,28-31,34,107-109
+tests/bump-version.test.ts
+  s_26a132b5a40863::t_8258eab307e6b3 28
+tests/chapter-removal.test.ts
+  s_26a132b5a40863::t_48ff6fde5448c5 77,137-138
+tests/display-settings-dialog.test.ts
+  s_e0e60f4c7c9251::t_f77cd4eb5d10f5 2,6,16,19-26,109,127,142-144,147-149,173-175,194,201-203,214,217,237-241,289-347
+  s_e0e60f4c7c9251::t_0c125554f6fe22 60,88,93,106,195-200,210,348-356
+tests/hosted-player.test.ts
+  s_26a132b5a40863::t_3d191d365b1339 5,7,108
+  s_e0e60f4c7c9251::t_efe6820fe2478e 240-241,247,252-259
+  s_e0e60f4c7c9251::t_9b7a1eb98f07c5 178,200,202
+  s_e0e60f4c7c9251::t_6735146e93ab49 182,232-239,242-246,248-251,260-267
+  s_e0e60f4c7c9251::t_7f4019283df67f 268-269
+tests/i18n.test.ts
+  s_26a132b5a40863::t_63cef490c39fd5 60-65
+tests/inline-editor.test.ts
+  s_26a132b5a40863::t_72fd05ac9ff6d3 8-10
+tests/local-diagnostics.test.ts
+  s_26a132b5a40863::t_3af037dd4cfb3e 22-23
+tests/source-write.test.ts
+  s_26a132b5a40863::t_4ab4a9c4d69161 75,115
+tests/speaker-picker-color.test.ts
+  s_26a132b5a40863::t_49cf48a3c553fc 1,5-6,39-40
+tests/timestamp-renderer.test.ts
+  s_26a132b5a40863::t_411aca19f12f2f 16
+tests/video-session.test.ts
+  s_26a132b5a40863::t_96b4d14fe4cff4 303-338
+tests/view-opening.test.ts
+  s_26a132b5a40863::t_2bcd3be5b91e27 5-36,345,405-407,468,522,527,585,589,715-716,753-757,843,845,912-915,930,1035-1038,1151,1328,1381,1435,1573-1608
+  s_e0e60f4c7c9251::t_9b7a1eb98f07c5 459
+vitest.config.ts
+  s_26a132b5a40863::t_258f3a04e90180 10-13
+src/i18n/locales/en.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 335
+src/annotations/selection.ts
+  s_e0e60f4c7c9251::t_5a1aaeccf964e2 5,57-59
+  s_e0e60f4c7c9251::t_18e45dc6adb5c2 60-61
+src/annotations/caret.ts
+  s_e0e60f4c7c9251::t_2c73e9489447b9 18-19,28,30-32
+  s_e0e60f4c7c9251::t_5a1aaeccf964e2 1-17,20-27,29,33-40
+player/index.html
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 13
+tests/annotation-caret.test.ts
+  s_e0e60f4c7c9251::t_041c1113052f36 1-10,12-48,50-66
+  s_e0e60f4c7c9251::t_2c73e9489447b9 67-75,77-83
+  s_e0e60f4c7c9251::t_f31b0f8f3b3949 11,49,76
+src/i18n/locales/ru.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 344
+src/views/destructive-button.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 1-9
+tests/destructive-button.test.ts
+  s_e0e60f4c7c9251::t_041c1113052f36 1-27
+player-dist/index.html
+  s_e0e60f4c7c9251::t_37ddc7e8b4f4d9 13
+player-dist/player.js
+  s_e0e60f4c7c9251::t_b54aaddd42029b 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "ebec764dad0a5f0ee12161f81eb5d426b3d245a8",
+  "prompts": {},
+  "sessions": {
+    "s_26a132b5a40863": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27941-a00f-76f0-a16a-658b438c5a5e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_5e09bca359b5a1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26af7-72bc-7620-b065-696128d0d291",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 133365,
+        "output_tokens": 14306,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 2521216
+      },
+      "billing_source": "subscription"
+    },
+    "s_85bac9db2a94b9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f41-81a8-7a40-b0da-81f1d3f5edba",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 40907,
+        "output_tokens": 13740,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 6781824
+      },
+      "billing_source": "subscription"
+    },
+    "s_e0e60f4c7c9251": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279bf-520f-7d12-835f-933287c3b325",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    }
+  }
+}
