@@ -1,0 +1,32 @@
+src/main.ts
+  s_36e5c3ddfaf67d::t_fdcc152cc86aaf 218
+development/VERIFICATION.md
+  s_36e5c3ddfaf67d::t_b2de7d9defcaf8 51-59
+tests/view-opening.test.ts
+  s_36e5c3ddfaf67d::t_fdcc152cc86aaf 772,822-823,831,898,903,907
+CHANGELOG.md
+  s_36e5c3ddfaf67d::t_a8b3eb6f051422 3,9,13-16,20-31,35-38,42-43,45-46,54-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "43067f7700e5ba1b6bfcb219db3ec1cebf2743b0",
+  "prompts": {},
+  "sessions": {
+    "s_36e5c3ddfaf67d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278f5-c9fb-79a2-a819-fd237b03c424",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 67209,
+        "output_tokens": 16720,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 3314723
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
