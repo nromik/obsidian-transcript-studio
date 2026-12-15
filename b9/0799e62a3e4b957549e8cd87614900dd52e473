@@ -1,0 +1,102 @@
+AGENTS.md
+  s_26a132b5a40863::t_df7ffe98d1fe3e 49-51
+  s_26a132b5a40863::t_4fbbb034d61c7f 46-48
+README.md
+  s_26a132b5a40863::t_df7ffe98d1fe3e 211-213
+tests/view-opening.test.ts
+  s_26a132b5a40863::t_7ba6541a9c5f80 15-16
+  s_26a132b5a40863::t_2e94fdeb124600 5-14,17-36,345,405-407,467,521,526,584,588,714-715,752-756,842,844,911-914,929,1034-1037,1150,1327,1380,1434,1572-1607
+development/RELEASE-CHECKLIST.md
+  s_26a132b5a40863::t_df7ffe98d1fe3e 45-46
+  s_26a132b5a40863::t_2fc462b0976fe4 1-44,47-52
+src/annotations/confirmation.ts
+  s_26a132b5a40863::t_7ba6541a9c5f80 25-26
+  s_26a132b5a40863::t_4cec9b9da1863b 24
+development/RELEASE-REVIEW.md
+  s_26a132b5a40863::t_2350df11928c6f 1-48,57-75
+  s_26a132b5a40863::t_c8f09d69b3e16a 49-56
+development/YOUTUBE-PLAYER.md
+  s_26a132b5a40863::t_df7ffe98d1fe3e 75-76
+  s_26a132b5a40863::t_90bf58c905747c 69-74
+development/ARCHITECTURE.md
+  s_26a132b5a40863::t_df7ffe98d1fe3e 45-47
+src/main.ts
+  s_26a132b5a40863::t_7ba6541a9c5f80 1400,1439,1723-1726,1980-1982,2111,2364-2365,2430-2454,2667
+  s_26a132b5a40863::t_57f4f449531087 139,255-256,636,2671,2679,2803-2804,3385-3386
+src/annotations/browser.ts
+  s_26a132b5a40863::t_7ba6541a9c5f80 71,83
+.agents/skills/obsidian-release-review/SKILL.md
+  s_26a132b5a40863::t_df7ffe98d1fe3e 3-83
+  s_26a132b5a40863::t_fa0884ed2e81ab 1-2
+.github/workflows/release-dev.yml
+  s_26a132b5a40863::t_319916f37f9ef8 15-16,69-78
+.github/workflows/release.yml
+  s_26a132b5a40863::t_b61a3e5a0ed1f5 11-12,32-39
+development/RELEASE.md
+  s_26a132b5a40863::t_36812502839f45 45-55
+development/VERIFICATION.md
+  s_26a132b5a40863::t_2403cff5d3965f 3-9
+eslint.config.mjs
+  s_26a132b5a40863::t_afcb92f7b990a9 5-14,19-25
+src/annotations/editor.ts
+  s_26a132b5a40863::t_f17e8f2417af18 367-370
+src/annotations/reader.ts
+  s_26a132b5a40863::t_b2a8173bc2902f 227
+src/media/video-session.ts
+  s_26a132b5a40863::t_b619b7aa479c80 25,170,175,253-254,258-259,261,264-267
+src/proofreading/inline-editor.ts
+  s_26a132b5a40863::t_8b268da8e65b88 117-118
+src/views/segment-actions.ts
+  s_26a132b5a40863::t_ffd6e4bd72898c 25-27
+styles.css
+  s_26a132b5a40863::t_95dc15b84998d7 265,1810
+tests/annotation-editor.test.ts
+  s_26a132b5a40863::t_f8705493ac7a44 13-18
+tests/annotation-markdown.test.ts
+  s_26a132b5a40863::t_3d2a8bbfeb5071 106
+tests/bump-version.test.ts
+  s_26a132b5a40863::t_137a4b76a14e0a 28
+tests/chapter-removal.test.ts
+  s_26a132b5a40863::t_5e903210b0649c 77,137-138
+tests/display-settings-dialog.test.ts
+  s_26a132b5a40863::t_c4ebe2085dbc44 174-178
+tests/hosted-player.test.ts
+  s_26a132b5a40863::t_4a0a9e47b11ca2 5,7,108
+tests/i18n.test.ts
+  s_26a132b5a40863::t_cddf0fcd838359 60-65
+tests/inline-editor.test.ts
+  s_26a132b5a40863::t_3ed61655213711 8-10
+tests/local-diagnostics.test.ts
+  s_26a132b5a40863::t_6fb266fe2f65ce 22-23
+tests/source-write.test.ts
+  s_26a132b5a40863::t_fca0868ba639df 75,115
+tests/timestamp-renderer.test.ts
+  s_26a132b5a40863::t_438cf1159d4263 16
+tests/video-session.test.ts
+  s_26a132b5a40863::t_9580eab9a95c74 303-338
+vitest.config.ts
+  s_26a132b5a40863::t_051889d60437e5 10-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "b90799e62a3e4b957549e8cd87614900dd52e473",
+  "prompts": {},
+  "sessions": {
+    "s_26a132b5a40863": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27941-a00f-76f0-a16a-658b438c5a5e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 231942,
+        "output_tokens": 44638,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 15613322
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
