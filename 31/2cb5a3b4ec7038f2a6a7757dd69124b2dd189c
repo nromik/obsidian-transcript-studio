@@ -1,0 +1,46 @@
+versions.json
+  s_e0e60f4c7c9251::t_70e330ae9c2bda 2
+tests/bump-version.test.ts
+  s_e0e60f4c7c9251::t_1f186dfd0d6508 49-75
+.agents/skills/obsidian-release-review/SKILL.md
+  s_e0e60f4c7c9251::t_70e330ae9c2bda 41-42
+  s_e0e60f4c7c9251::t_f52ef5b1441d0c 43-46
+development/VERIFICATION.md
+  s_e0e60f4c7c9251::t_6f7539e328d104 948-958
+development/RELEASE-CHECKLIST.md
+  s_e0e60f4c7c9251::t_1f186dfd0d6508 13-14
+development/RELEASE.md
+  s_e0e60f4c7c9251::t_70e330ae9c2bda 21-23
+  s_e0e60f4c7c9251::t_f52ef5b1441d0c 25-26
+scripts/check-release.mjs
+  s_e0e60f4c7c9251::t_70e330ae9c2bda 5,10-11,16,19-20
+package.json
+  s_e0e60f4c7c9251::t_70e330ae9c2bda 9,18
+manifest.json
+  s_e0e60f4c7c9251::t_70e330ae9c2bda 4
+.github/workflows/release-dev.yml
+  s_e0e60f4c7c9251::t_f52ef5b1441d0c 51-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "312cb5a3b4ec7038f2a6a7757dd69124b2dd189c",
+  "prompts": {},
+  "sessions": {
+    "s_e0e60f4c7c9251": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279bf-520f-7d12-835f-933287c3b325",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 76193,
+        "output_tokens": 13650,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 4852378
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
