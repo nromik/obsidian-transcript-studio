@@ -1,0 +1,95 @@
+README.md
+  s_44e9fa9aa7fd29::t_e0943ac0dd73f6 1,20-28
+  s_44e9fa9aa7fd29::t_01616add28d768 209
+package.json
+  s_44e9fa9aa7fd29::t_4941f37f1b8196 22-25
+  s_44e9fa9aa7fd29::t_abe67e74d46c4b 39,41
+development/RELEASE.md
+  s_44e9fa9aa7fd29::t_eb5acbdaa43223 30-31
+  s_44e9fa9aa7fd29::t_363cbc5be2dc76 28-29,32-42
+scripts/screenshots/network.mjs
+  s_44e9fa9aa7fd29::t_719fb5127cf613 1-18
+scripts/screenshots/demo/Studio.md
+  s_a67970a1a2125c::t_962ac399e0c7a8 1-5,7-8,11-12,19,21-23,25,32-33
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 15-16,30-31,35
+  s_44e9fa9aa7fd29::t_93a4e7f7935e57 9-10,13-14,17-18,20,24,26-29,34
+  s_a67970a1a2125c::t_4278bfdf23aca0 6
+scripts/screenshots/demo/Meaning.md
+  s_44e9fa9aa7fd29::t_aed92d38b282dd 10-23
+  s_44e9fa9aa7fd29::t_1701df8b198bd8 1-9,24-108
+scripts/screenshots/run.mjs
+  s_44e9fa9aa7fd29::t_719fb5127cf613 1,104-106
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 14,17-23,25-26,30-32,35-39,60-66,68-79,81-89,94-99,114-116,121-133,140-143,148-150,153,160-162,183-190
+  s_44e9fa9aa7fd29::t_93a4e7f7935e57 3-13,15-16,24,27-29,34,40-41,45-50,80,90-93,100-103,107-113,117-119,134,137-139,144-147,151-152,154-159,163-166,170-172,177,180-182,191-194
+  s_44e9fa9aa7fd29::t_8a5caed4a399f6 42-44
+  s_44e9fa9aa7fd29::t_e7a59d69b389ad 51-59,67,167-169,173-176,178-179
+  s_44e9fa9aa7fd29::t_c35215832e5e49 2,33,120,135-136
+development/SCREENSHOTS.md
+  s_44e9fa9aa7fd29::t_8a5caed4a399f6 61-62
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 1-28,33-60,65-85
+  s_44e9fa9aa7fd29::t_735f47ccb71469 100-115
+  s_44e9fa9aa7fd29::t_e7a59d69b389ad 29-30
+  s_44e9fa9aa7fd29::t_b0d98d941ce6e1 31-32,63-64,86-99
+tests/screenshot-network.test.mjs
+  s_44e9fa9aa7fd29::t_719fb5127cf613 1-17
+scripts/screenshots/prepare.mjs
+  s_44e9fa9aa7fd29::t_e7a59d69b389ad 1,10,21-24,57,69-72
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 9,11-19,25-56,58-68
+  s_44e9fa9aa7fd29::t_0d14c4f6995476 8,73
+  s_a67970a1a2125c::t_962ac399e0c7a8 2-7
+  s_44e9fa9aa7fd29::t_6377916fc22a39 20
+scripts/screenshots/scenarios.mjs
+  s_44e9fa9aa7fd29::t_958e0cc5e2cf9b 30-34,64-74,76,111
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 3-4,78,81,120,124-131,140-147,156-161,166-169
+  s_44e9fa9aa7fd29::t_de303e6714bc6c 19-24
+  s_44e9fa9aa7fd29::t_3049500a48f698 151-155
+  s_44e9fa9aa7fd29::t_860544978d1de0 43-46,63,80
+  s_44e9fa9aa7fd29::t_e7a59d69b389ad 115-119,132-136
+  s_44e9fa9aa7fd29::t_93a4e7f7935e57 1-2,5-12,25-28,35,112-114,121-123,137-139,148-150,162-165,170-176
+  s_44e9fa9aa7fd29::t_735f47ccb71469 51-55,75,77,99,101
+  s_44e9fa9aa7fd29::t_8ecca269822246 85-97
+  s_44e9fa9aa7fd29::t_f26d0a98b58fde 13-18,29,36-42,47-50,56-62,79,82-84,98,100,102-110
+.github/workflows/screenshots.yml
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 1-49
+tests/screenshots.test.mjs
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 1-23
+scripts/screenshots/validate.mjs
+  s_44e9fa9aa7fd29::t_4530bf69ffddf5 1-10
+package-lock.json
+  s_44e9fa9aa7fd29::t_ba28304128e24a 19,21,51-61,778-1352,5132-5160,5505-5554,5942-5949
+scripts/screenshots/report.mjs
+  s_44e9fa9aa7fd29::t_cdfec6d7ff6a0d 1-21
+tests/screenshot-report.test.mjs
+  s_44e9fa9aa7fd29::t_c9f26f77944144 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "0c0e3d6d555b981a55360e557a7fa22423b97528",
+  "prompts": {},
+  "sessions": {
+    "s_44e9fa9aa7fd29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27a6d-4880-7f01-b67d-011b067f7a7f",
+        "model": "unknown"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 9794,
+        "output_tokens": 2251,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 1586825
+      }
+    },
+    "s_a67970a1a2125c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27a18-0120-7a43-9fc8-860cb5f4a1b0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "billing_source": "subscription"
+    }
+  }
+}
