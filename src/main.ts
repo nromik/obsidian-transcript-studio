@@ -197,15 +197,6 @@ class TranscriptView extends ItemView {
           },
         },
         {
-          icon: 'upload',
-          title: t('import.title'),
-          group: 'document',
-          secondary: true,
-          run: () => {
-            if (this.file) this.plugin.openImportDialog();
-          },
-        },
-        {
           icon: 'download',
           title: t('command.export'),
           command: 'transcript-studio:export-transcript',
@@ -224,7 +215,7 @@ class TranscriptView extends ItemView {
       ],
       (cleanup) => this.register(cleanup),
     );
-    this.displayButton = header.buttons[5] ?? null;
+    this.displayButton = header.buttons[4] ?? null;
     this.syncDisplayButton();
     this.contentEl.addClass('transcript-studio');
     this.toolbar = this.contentEl.createDiv({
@@ -2759,13 +2750,6 @@ export default class TranscriptStudioPlugin extends Plugin {
             run: withFile((file) => {
               void this.switchView(file, view.leaf, VIEW, false);
             }),
-          },
-          {
-            icon: 'upload',
-            title: t('import.title'),
-            group: 'document',
-            secondary: true,
-            run: () => this.openImportDialog(),
           },
           {
             icon: 'download',

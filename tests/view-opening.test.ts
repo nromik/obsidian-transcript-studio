@@ -769,7 +769,7 @@ it('serializes requests in a leaf and abandons replacement if navigation occurs 
   expect(host.leaf.setViewState).not.toHaveBeenCalled();
 });
 
-it('keeps Chapters in the workspace group and Import/Export before Display settings in Studio', async () => {
+it('keeps Export before Display settings in Studio without the unavailable Import action', async () => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -815,13 +815,12 @@ it('keeps Chapters in the workspace group and Import/Export before Display setti
       'list-tree',
       'columns-2',
       'file-text',
-      'upload',
       'download',
       'ellipsis',
       'sliders-horizontal',
     ]);
-    expect(buttons[3]?.label).toBe('Import');
-    expect(view.displayButton).toBe(buttons[6]?.element);
+    expect(buttons.some((button) => button.label === 'Import')).toBe(false);
+    expect(view.displayButton).toBe(buttons[5]?.element);
     expect(
       buttons.map(
         (button) =>
@@ -829,7 +828,7 @@ it('keeps Chapters in the workspace group and Import/Export before Display setti
             ([name]) => name === 'is-group-start',
           )?.[1],
       ),
-    ).toEqual([false, true, false, true, false, false, true]);
+    ).toEqual([false, true, false, true, false, true]);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -886,7 +885,6 @@ it('offers a one-click pair, Chapters and Export in Markdown without duplicating
     'Chapters',
     'Open Markdown and Transcript Studio',
     'Open in Transcript Studio',
-    'Import',
     'Export transcript',
     'More transcript actions',
   ]);
@@ -897,16 +895,16 @@ it('offers a one-click pair, Chapters and Export in Markdown without duplicating
       (button) =>
         button.element.classList.toggle.mock.calls.find(([name]) => name === 'is-group-start')?.[1],
     ),
-  ).toEqual([false, true, false, true, false, false]);
+  ).toEqual([false, true, false, true, false]);
   const chapters = vi.spyOn(plugin, 'openChapterDialog').mockImplementation(() => {});
   const exports = vi.spyOn(plugin, 'openExportDialog').mockImplementation(() => {});
   const imports = vi.spyOn(plugin, 'openImportDialog').mockImplementation(() => {});
   buttons.find((button) => button.label === 'Chapters')?.click();
-  buttons.find((button) => button.label === 'Import')?.click();
+  expect(buttons.some((button) => button.label === 'Import')).toBe(false);
   buttons.find((button) => button.label === 'Export transcript')?.click();
   expect(chapters).toHaveBeenCalledWith(file);
   expect(chapters).toHaveBeenCalledOnce();
-  expect(imports).toHaveBeenCalledOnce();
+  expect(imports).not.toHaveBeenCalled();
   expect(exports).toHaveBeenCalledWith(file);
   buttons.find((button) => button.label === 'Open Markdown and Transcript Studio')?.click();
   await vi.waitFor(() =>

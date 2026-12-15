@@ -48,6 +48,15 @@ standard small gap below. Playback and status transitions are unchanged. Rendere
 
 ### Header toolbar reorganization
 
+Update 2026-12-15: the unavailable transcript-file Import action is hidden from Studio and Markdown headers and their narrow-pane overflow menus. The earlier
+placeholder behavior described below is historical; chapter import remains available through Chapters. The Display settings button reference was adjusted after
+removing the Studio action.
+
+Verification: 50 focused header/view-opening tests and all 644 tests in 65 files passed, as did TypeScript, production build and formatting. `npm run check`
+stopped at the existing 56 lint errors and 23 warnings. The Impeccable changed-file detector returned no findings. The modified bundle loaded in an isolated
+Obsidian 1.12.4 Desktop process on macOS with a disposable vault; Studio header DOM showed no Import and retained Export and Display settings. Screenshot and
+viewport-check attempts timed out, so rendered light/dark, narrow-pane overflow and keyboard acceptance remain unverified. Native Mobile was not tested.
+
 The Studio header groups Chapters navigation, paired view / Markdown, Import / Export and Display settings with the same 8 px additional spacing between groups.
 Markdown headers retain the same relative workspace and import/export order. Import opens a movable/resizable placeholder with a localized development notice
 and does not read or write files. Chapters keeps its existing dialog. Narrow panes use the existing native plugin overflow before Display settings, which
