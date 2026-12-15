@@ -1,0 +1,67 @@
+development/VERIFICATION.md
+  s_26a132b5a40863::t_d16c4ccb2187b2 7-8
+  s_26a132b5a40863::t_e7eec518b3f0ec 3-6,9
+.github/workflows/player-pages.yml
+  s_26a132b5a40863::t_25410ca4b64fd9 35
+.agents/skills/obsidian-release-review/SKILL.md
+  s_26a132b5a40863::t_25410ca4b64fd9 28-30
+  s_26a132b5a40863::t_d16c4ccb2187b2 63-66
+  s_26a132b5a40863::t_7cd04fb8f814bc 60-62,67-70
+.github/workflows/ci.yml
+  s_26a132b5a40863::t_25410ca4b64fd9 13
+.github/workflows/release.yml
+  s_26a132b5a40863::t_25410ca4b64fd9 26
+AGENTS.md
+  s_26a132b5a40863::t_25410ca4b64fd9 45-47
+  s_26a132b5a40863::t_d7d0dbadf01b15 43-44,48
+development/CONTRIBUTING.md
+  s_26a132b5a40863::t_25410ca4b64fd9 7-11
+CHANGELOG.md
+  s_26a132b5a40863::t_7cd04fb8f814bc 7-8
+development/RELEASE-REVIEW.md
+  s_26a132b5a40863::t_e7eec518b3f0ec 129-142,149-156,162-163
+  s_26a132b5a40863::t_d16c4ccb2187b2 143-148,157-161,164-167
+.github/workflows/release-dev.yml
+  s_26a132b5a40863::t_25410ca4b64fd9 35
+src/annotations/confirmation.ts
+  s_26a132b5a40863::t_a7f3765dc4b065 32,99
+src/annotations/expanded-view.ts
+  s_26a132b5a40863::t_19c5357a34f73e 101
+src/annotations/render.ts
+  s_26a132b5a40863::t_34d30a293a6b75 91
+src/main.ts
+  s_26a132b5a40863::t_ef7ff467624c3a 507,1123
+src/views/sticky-speaker.ts
+  s_26a132b5a40863::t_4f8bcdc48580fa 47-48
+styles.css
+  s_26a132b5a40863::t_5701403b710809 778,818-824,1172,1176,1193,1203,1589,1629,1740,1883
+tests/annotation-editor.test.ts
+  s_26a132b5a40863::t_848980114dc6f4 77-83,453,458-459,462
+tests/annotation-render.test.ts
+  s_26a132b5a40863::t_2927d5eabc2bcb 21,28-31,34,107-109
+tests/display-settings-dialog.test.ts
+  s_26a132b5a40863::t_0073d0f07ba25f 6,16,19-26,327-338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "647b56fb80bd114e13a691ab5f03971f23428aef",
+  "prompts": {},
+  "sessions": {
+    "s_26a132b5a40863": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27941-a00f-76f0-a16a-658b438c5a5e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 232620,
+        "output_tokens": 46123,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 14060209
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
