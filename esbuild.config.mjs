@@ -1,4 +1,5 @@
 import * as esbuild from 'esbuild';
+import { copyFile, mkdir } from 'node:fs/promises';
 const production = process.argv.includes('production');
 const context = await esbuild.context({
   entryPoints: ['src/main.ts'],
@@ -20,6 +21,19 @@ const context = await esbuild.context({
   sourcemap: production ? false : 'inline',
   minify: production,
   logLevel: 'info',
+  plugins: [
+    {
+      name: 'copy-plugin-build',
+      setup(build) {
+        build.onEnd(async (result) => {
+          if (result.errors.length) return;
+          await mkdir('dist', { recursive: true });
+          for (const name of ['main.js', 'manifest.json', 'styles.css'])
+            await copyFile(name, `dist/${name}`);
+        });
+      },
+    },
+  ],
 });
 if (production) {
   try {

@@ -2,6 +2,26 @@
 
 Serve Transcript Studio builds to mobile devices without Nginx, Docker, or GitHub Releases.
 
+## Build the plugin
+
+From the repository root:
+
+```bash
+npm run build
+```
+
+The build keeps `main.js` in the repository root for the existing Obsidian development installation and copies the complete plugin into `dist/`:
+
+```text
+dist/
+  main.js
+  manifest.json
+  styles.css
+```
+
+Only these three files are copied; source files, `.env` and plugin settings (`data.json`) are not included. `dist/` is ignored by Git. Successful `npm run dev`
+rebuilds refresh the same directory; standalone CSS or manifest edits require another build to refresh their copies.
+
 ## 1. Check Python
 
 ```bash
@@ -16,16 +36,16 @@ brew install python
 
 ## 2. Start the HTTP server
 
-From the plugin build directory:
+From the repository root, serve only `dist/`:
 
 ```bash
-python3 -m http.server 7080 --bind 0.0.0.0
+python3 -m http.server 7080 --bind 0.0.0.0 --directory dist
 ```
 
 Or specify the build directory explicitly:
 
 ```bash
-python3 -m http.server 7080 --bind 0.0.0.0 --directory /path/to/build
+python3 -m http.server 7080 --bind 0.0.0.0 --directory /path/to/obsidian-transcript-studio/dist
 ```
 
 The directory should contain:
@@ -63,7 +83,7 @@ http://192.168.1.2:7080/styles.css
 ```bash
 nohup python3 -m http.server 7080 \
   --bind 0.0.0.0 \
-  --directory /path/to/build \
+  --directory dist \
   > /tmp/transcript-dev.log 2>&1 &
 echo $! > /tmp/transcript-dev.pid
 ```

@@ -15,3 +15,5 @@ node_modules/
 /main.js.map
 
 /player-dist/
+/dist/
+*.ru.md

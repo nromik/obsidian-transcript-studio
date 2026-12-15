@@ -18,6 +18,10 @@ Install [Hot Reload](https://github.com/pjeby/hot-reload) manually from its rele
 emits inline source maps. Hot Reload reloads on build output changes. Production `npm run build` minifies and omits source maps. `npm run test:watch` watches
 tests. `npm run lint:fix` applies ESLint fixes and formats supported files; `npm run check` runs the full gate.
 
+Successful `npm run build` and `npm run dev` rebuilds also copy `main.js`, `manifest.json` and `styles.css` into ignored `dist/`, while keeping root outputs for
+the existing vault link and release scripts. For standalone CSS or manifest edits, rerun `npm run build` to refresh the copy. Serve `dist/` using the
+[local development server guide](help/obsidian-local-dev-server.md).
+
 ## Debugging
 
 Developer Tools: Cmd+Option+I on macOS, Ctrl+Shift+I on Windows/Linux. Open Sources, find `src/main.ts`, set a breakpoint and invoke a command. Inline
