@@ -1,0 +1,49 @@
+name: UI screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Output profile
+        type: choice
+        options: [all, readme, community]
+        default: all
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OBSIDIAN_VERSION: 1.12.4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --registry=https://registry.npmjs.org/ --no-audit --no-fund
+      - name: Install native Obsidian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libnss3 libatk-bridge2.0-0 libdrm2 libgtk-3-0 libgbm1 libasound2t64 fonts-liberation
+          curl --fail --location --retry 3 "https://github.com/obsidianmd/obsidian-releases/releases/download/v${OBSIDIAN_VERSION}/Obsidian-${OBSIDIAN_VERSION}.AppImage" -o "$RUNNER_TEMP/Obsidian.AppImage"
+          chmod +x "$RUNNER_TEMP/Obsidian.AppImage"
+          cd "$RUNNER_TEMP"
+          ./Obsidian.AppImage --appimage-extract > /dev/null
+          echo "OBSIDIAN_EXECUTABLE=$RUNNER_TEMP/squashfs-root/obsidian" >> "$GITHUB_ENV"
+      - name: Build plugin
+        run: npm run build
+      - name: Capture and validate
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          if [ "$PROFILE" = all ]; then
+            xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/screenshots/run.mjs
+          else
+            xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/screenshots/run.mjs --profile "$PROFILE"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transcript-studio-screenshots
+          path: _exports/screenshots/
+          if-no-files-found: warn

@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="assets/branding/banner.webp" alt="Transcript Studio — Where media meets Markdown." width="100%">
-</p>
+![Transcript Studio — Where media meets Markdown.](https://raw.githubusercontent.com/nromik/obsidian-transcript-studio/main/assets/branding/banner.webp)
 
 # Transcript Studio
 
@@ -19,11 +17,15 @@ synchronization remain incomplete. See [verification status](development/VERIFIC
 Transcript Studio brings media playback and timestamped transcripts together inside Obsidian. Read, listen, navigate and correct text in a single workspace,
 while keeping the original Markdown note available in the native editor.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/workspace-dark.webp">
-  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/workspace-light.webp">
-  <img alt="Transcript Studio workspace" src="assets/screenshots/workspace-light.webp" width="100%">
-</picture>
+**Light theme**
+
+![Transcript Studio workspace in the light theme](https://raw.githubusercontent.com/nromik/obsidian-transcript-studio/main/assets/screenshots/meaning-of-life-light.webp)
+
+**Dark theme**
+
+![Transcript Studio workspace in the dark theme](https://raw.githubusercontent.com/nromik/obsidian-transcript-studio/main/assets/screenshots/meaning-of-life-dark.webp)
+
+Both theme variants are shown explicitly for Markdown renderer compatibility; screenshots do not switch automatically with the reader's theme.
 
 ## Why Transcript Studio?
 
@@ -204,6 +206,7 @@ Development:
 - [Roadmap](development/ROADMAP.md), [backlog](development/BACKLOG.md) and [verification](development/VERIFICATION.md)
 - [Release preparation](development/RELEASE.md)
 - [Brand assets](assets/branding/README.md)
+- [Automated UI screenshots](development/SCREENSHOTS.md)
 
 ## Privacy and data ownership
 

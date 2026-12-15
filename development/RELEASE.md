@@ -25,6 +25,21 @@ For a development build, manually run `release-dev.yml` and set **Branch to buil
 manifest, validates/builds the consistent source version, then updates only the CI copy of `manifest.json`. It publishes a prerelease without changing source
 files in the branch.
 
+## Screenshot reminder
+
+When preparing release notes, consider refreshing the README, Community Directory and documentation screenshots if the visible interface has changed. This is an
+optional manual step, separate from release workflows.
+
+- Run `npm run screenshots:readme -- --scenario meaning-of-life` for the transcript example in light and dark themes (1280 × 720 WebP). This explicitly selected
+  scenario requires internet access, loads real YouTube video at 00:05 and hides the file sidebars.
+- Run `npm run screenshots:community -- --scenario meaning-of-life` for the Community Directory profile (1200 × 800 WebP, maximum 5 MB).
+- Use `npm run screenshots` to capture all available scenarios and both profiles; unsupported playback scenarios are reported as blocked.
+- Inspect the generated `README.md` gallery in `_exports/screenshots/run-*/`. Review both themes, text, comments and controls before choosing images.
+- Manually copy approved images into the appropriate `assets/screenshots/` directory and update README/documentation references in the release change.
+  Generation does not overwrite published assets, commit images or publish them automatically.
+
+See [Automated UI screenshots](SCREENSHOTS.md) for prerequisites, individual scenarios and known platform limitations.
+
 ## Feedback repository at build time
 
 The default is `https://github.com/nromik/obsidian-transcript-studio`, matching the project's origin. Set a separate public feedback repository for
