@@ -1,11 +1,12 @@
 {
   "name": "obsidian-transcript-studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "main": "main.js",
   "scripts": {
     "version:bump": "node scripts/bump-version.mjs",
+    "version:check": "node scripts/check-release.mjs",
     "dev": "node esbuild.config.mjs",
     "build:player": "node scripts/build-player.mjs",
     "build": "npm run typecheck && node esbuild.config.mjs production",
@@ -14,7 +15,7 @@
     "lint": "eslint .",
     "format": "prettier --write src tests scripts esbuild.config.mjs vitest.config.ts \"**/*.md\"",
     "format:check": "prettier --check src tests scripts esbuild.config.mjs vitest.config.ts \"**/*.md\"",
-    "check": "npm run lint && npm run format:check && npm test && npm run build",
+    "check": "npm run version:check && npm run lint && npm run format:check && npm test && npm run build",
     "vault:link": "node scripts/link-vault.mjs",
     "vault:unlink": "node scripts/unlink-vault.mjs",
     "test:watch": "vitest",

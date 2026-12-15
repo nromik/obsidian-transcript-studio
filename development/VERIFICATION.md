@@ -945,3 +945,14 @@ Chrome 159 browser checks passed for foreign-window and adopted-node focus resto
 opening. The production confirmation component and stylesheet were rendered with the existing lightweight host shim; wide/light and narrow/dark screenshots were
 captured and inspected in ignored `_exports/cross-window-review/`. No layout, labels, new windows or dialogs changed. Native Obsidian Desktop/Mobile and
 external scanner verification remain outstanding; browser checks do not establish native host acceptance.
+
+### Version 0.2.1 consistency gate (2026-12-15)
+
+Completed the partial 0.2.1 metadata update: manifest and compatibility history now match package.json and both lockfile version entries, retaining the 1.8.0
+minimum. `npm run check` now starts with `version:check`; the shared release validator also checks both lockfile entries and still accepts an explicit target.
+The dev-release workflow validates/builds source before applying its temporary prerelease manifest override. Release documentation and the review skill require
+checking the requested version explicitly rather than accepting matching files with the wrong target.
+
+`node scripts/check-release.mjs 0.2.1` passed. `npm run check` passed: 67 files, 675 tests, lint, formatting, typecheck and production build. Added regressions
+cover untagged validation, inconsistent package/manifest/lockfile/compatibility-map values and the wrong requested target. The workflow step order was reviewed
+locally; GitHub Actions execution and publication were not performed. No application UI changed.

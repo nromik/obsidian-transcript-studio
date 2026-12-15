@@ -18,8 +18,12 @@ notes.
 The stable `release.yml` checks metadata from the tagged commit, not the latest branch contents. A mismatch prints the tag and metadata values; fix the metadata
 before creating the release tag. Rerunning an existing tag still checks the same commit.
 
+Every `npm run check` starts with `npm run version:check`, which verifies package, both lockfile version entries, manifest and compatibility-map consistency.
+Also run `npm run version:check -- 0.2.1` when validating that specific target; matching files must still agree with the requested release version.
+
 For a development build, manually run `release-dev.yml` and set **Branch to build**. It derives a unique `<base>-dev.<run>.<attempt>` version from that branch's
-manifest and updates only the CI copy of `manifest.json`. It publishes a prerelease without changing source files in the branch.
+manifest, validates/builds the consistent source version, then updates only the CI copy of `manifest.json`. It publishes a prerelease without changing source
+files in the branch.
 
 ## Feedback repository at build time
 

@@ -48,6 +48,9 @@ jobs:
           echo "Dev version: $VERSION"
           echo "Source commit: $COMMIT"
 
+      - name: Validate and build source version
+        run: npm run check
+
       - name: Update manifest version
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -65,9 +68,6 @@ jobs:
             JSON.stringify(manifest, null, 2) + '\n'
           );
           NODE
-
-      - name: Validate and build plugin
-        run: npm run check
 
       - name: Attest release assets
         uses: actions/attest-build-provenance@v3

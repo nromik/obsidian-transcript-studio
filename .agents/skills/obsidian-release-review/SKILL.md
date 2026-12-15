@@ -38,6 +38,12 @@ explicit authorization. Preserve unrelated changes. Do not claim official approv
   feasible.
 - Verify official Obsidian ESLint rules are enabled and applicable source files are covered. Review exclusions and suppressions. Do not silently weaken checks.
   Report missing automation separately.
+- Always check the user's requested target version explicitly with `node scripts/check-release.mjs <target-version>`; agreement among files alone is
+  insufficient if they all contain the wrong version. Verify `package.json`, both lockfile version entries, `manifest.json`, the `versions.json` minimum-host
+  mapping and any release tag. Keep the consistency check in `npm run check`, including non-release work, so partial bumps fail immediately. Do not hardcode the
+  current target into the validator or change the requested version to make checks pass; preserve version history and `minAppVersion`.
+- Validate consistent source metadata before development-release workflows apply their temporary prerelease manifest version. Keep attestation and publication
+  after that override; do not weaken the normal version check to accommodate CI-only asset metadata.
 
 ## 3. Source and CSS review
 

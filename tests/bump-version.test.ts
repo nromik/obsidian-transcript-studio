@@ -46,3 +46,30 @@ test.each(['v0.1.3', '01.1.3', '0.1.3-beta', '0.1.2', '0.1.1', ''])(
     }
   },
 );
+
+test('validates consistent metadata without requiring a release tag', () => {
+  execFileSync(process.execPath, [check], { cwd });
+});
+
+test.each([
+  { path: 'package.json', value: { ...fixtures['package.json'], version: '0.2.1' } },
+  { path: 'manifest.json', value: { ...fixtures['manifest.json'], version: '0.2.1' } },
+  { path: 'package-lock.json', value: { ...fixtures['package-lock.json'], version: '0.2.1' } },
+  {
+    path: 'package-lock.json',
+    value: { version: '0.1.2', packages: { '': { version: '0.2.1' } } },
+  },
+  { path: 'versions.json', value: { '0.1.2': '1.9.0' } },
+])('rejects inconsistent release metadata in $path: $value', ({ path, value }) => {
+  writeFileSync(join(cwd, path), JSON.stringify(value));
+  const result = spawnSync(process.execPath, [check], { cwd, encoding: 'utf8' });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('must agree');
+  expect(readFileSync(join(cwd, path), 'utf8')).toBe(JSON.stringify(value));
+});
+
+test('rejects a requested target even when all metadata agrees on another version', () => {
+  const result = spawnSync(process.execPath, [check, '0.2.1'], { cwd, encoding: 'utf8' });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('Tag: "0.2.1"');
+});

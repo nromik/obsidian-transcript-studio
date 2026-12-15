@@ -10,7 +10,8 @@ Perform a full pre-release audit.
 ```
 
 - [ ] Resolve blocking review findings; document remaining warnings.
-- [ ] Verify version consistency in `manifest.json`, `package.json` and `versions.json` (where applicable).
+- [ ] Run `npm run version:check -- <target-version>` and verify `manifest.json`, `package.json`, both lockfile version entries, the `versions.json` mapping and
+      the intended tag agree with the requested version.
 - [ ] Confirm `minAppVersion` has not changed unintentionally.
 - [ ] Update release notes.
 
