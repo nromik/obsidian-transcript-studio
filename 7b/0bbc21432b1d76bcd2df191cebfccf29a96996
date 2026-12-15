@@ -1,0 +1,70 @@
+src/i18n/locales/en.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 335
+src/annotations/selection.ts
+  s_e0e60f4c7c9251::t_5a1aaeccf964e2 5,57-59
+  s_e0e60f4c7c9251::t_18e45dc6adb5c2 60-61
+src/annotations/confirmation.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 3,24,26-28,62
+src/annotations/caret.ts
+  s_e0e60f4c7c9251::t_2c73e9489447b9 18-19,28,30-32
+  s_e0e60f4c7c9251::t_5a1aaeccf964e2 1-17,20-27,29,33-40
+tests/annotation-editor.test.ts
+  s_e0e60f4c7c9251::t_9b7a1eb98f07c5 246
+tests/hosted-player.test.ts
+  s_e0e60f4c7c9251::t_efe6820fe2478e 240-241,247,252-259
+  s_e0e60f4c7c9251::t_9b7a1eb98f07c5 178,200,202
+  s_e0e60f4c7c9251::t_6735146e93ab49 182,232-239,242-246,248-251,260-267
+  s_e0e60f4c7c9251::t_7f4019283df67f 268-269
+player/index.html
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 13
+src/main.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 2,534,688,690,697,1991
+  s_e0e60f4c7c9251::t_a2d8b4bdfcc054 1992-1995,2124-2128
+tests/annotation-caret.test.ts
+  s_e0e60f4c7c9251::t_041c1113052f36 1-10,12-48,50-66
+  s_e0e60f4c7c9251::t_2c73e9489447b9 67-75,77-83
+  s_e0e60f4c7c9251::t_f31b0f8f3b3949 11,49,76
+src/i18n/locales/ru.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 344
+src/views/destructive-button.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 1-9
+src/media/hosted-page.ts
+  s_e0e60f4c7c9251::t_1a877e14c8a87e 135-141,146
+development/VERIFICATION.md
+  s_e0e60f4c7c9251::t_8ff448912cf0e4 912-934
+tests/view-opening.test.ts
+  s_e0e60f4c7c9251::t_9b7a1eb98f07c5 459
+tests/destructive-button.test.ts
+  s_e0e60f4c7c9251::t_041c1113052f36 1-27
+.agents/skills/obsidian-release-review/SKILL.md
+  s_e0e60f4c7c9251::t_410df44c4cdee5 48-54,57-68
+player-dist/index.html
+  s_e0e60f4c7c9251::t_37ddc7e8b4f4d9 13
+player-dist/player.js
+  s_e0e60f4c7c9251::t_b54aaddd42029b 1
+tests/display-settings-dialog.test.ts
+  s_e0e60f4c7c9251::t_0c125554f6fe22 60,88,93,106,195-200,210,348-356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "7b0bbc21432b1d76bcd2df191cebfccf29a96996",
+  "prompts": {},
+  "sessions": {
+    "s_e0e60f4c7c9251": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279bf-520f-7d12-835f-933287c3b325",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 115771,
+        "output_tokens": 26378,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 4464209
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
