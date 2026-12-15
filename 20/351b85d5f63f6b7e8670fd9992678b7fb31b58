@@ -1,0 +1,38 @@
+src/annotations/confirmation.ts
+  s_e0e60f4c7c9251::t_bf3e3a0a453c5c 26
+  s_e0e60f4c7c9251::t_a81c3427bb1550 24-25,27
+.agents/skills/obsidian-release-review/SKILL.md
+  s_e0e60f4c7c9251::t_bf3e3a0a453c5c 52-57
+  s_e0e60f4c7c9251::t_c642ed307ca1e8 58-60
+  s_e0e60f4c7c9251::t_9c66766622d03a 61-66
+src/main.ts
+  s_e0e60f4c7c9251::t_a81c3427bb1550 2124
+tests/annotation-editor.test.ts
+  s_e0e60f4c7c9251::t_a81c3427bb1550 6,260
+  s_e0e60f4c7c9251::t_bf3e3a0a453c5c 673-702
+development/VERIFICATION.md
+  s_e0e60f4c7c9251::t_14a4dc65cbecba 935-947
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "20351b85d5f63f6b7e8670fd9992678b7fb31b58",
+  "prompts": {},
+  "sessions": {
+    "s_e0e60f4c7c9251": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279bf-520f-7d12-835f-933287c3b325",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 32259,
+        "output_tokens": 7253,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 1621541
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
