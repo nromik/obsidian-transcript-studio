@@ -5,6 +5,9 @@ import { InlineSegmentEditor } from '../src/proofreading/inline-editor';
 class Element {
   children: Element[] = [];
   style = {};
+  setCssProps(properties: Record<string, string>): void {
+    Object.assign(this.style, properties);
+  }
   scrollHeight = 24;
   setAttribute(key: string, value: string): void {
     this.attr[key] = value;

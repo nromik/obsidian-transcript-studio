@@ -123,7 +123,7 @@ export function placeAnnotationMarker(
         if (typeof highlight.surroundContents !== 'function') continue;
         highlight.setStart(portion.node, portion.start);
         highlight.setEnd(portion.node, portion.end);
-        const span = host.ownerDocument.createElement('span');
+        const span = createSpan();
         span.className = 'ts-annotation-target';
         span.setAttribute('data-annotation-target', String(target.start));
         highlight.surroundContents(span);

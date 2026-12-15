@@ -98,6 +98,7 @@ export async function renderExpandedAnnotations(
         cls: 'ts-annotation-marker',
         attr: {
           type: 'button',
+          'data-kind': note.kind,
           'aria-pressed': 'false',
           'aria-label': footnote ? t('annotations.footnotes') : t('annotations.comments'),
           'data-annotation-marker-start': String(note.source.start),

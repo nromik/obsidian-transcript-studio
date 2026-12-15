@@ -1,8 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { App, WorkspaceLeaf, View } from 'obsidian';
+import type { App, WorkspaceLeaf, View, PluginSettingTab } from 'obsidian';
 
 const host = vi.hoisted(() => {
   class Element {
+    parentElement: Element | null = null;
     children: Element[] = [];
     classes = new Set<string>();
     textContent = '';
@@ -12,8 +13,16 @@ const host = vi.hoisted(() => {
       const child = new Element();
       child.textContent = options?.text ?? '';
       for (const cls of options?.cls?.split(' ') ?? []) child.classes.add(cls);
-      this.children.push(child);
+      this.append(child);
       return child;
+    }
+    append(child: Element): void {
+      if (child.parentElement)
+        child.parentElement.children = child.parentElement.children.filter(
+          (item) => item !== child,
+        );
+      child.parentElement = this;
+      this.children.push(child);
     }
     createDiv(options?: { cls?: string }): Element {
       return this.createEl('div', options);
@@ -48,7 +57,7 @@ const host = vi.hoisted(() => {
   }
   class Control {
     toggleEl = new Element();
-    change: (value: boolean | string) => void = () => {};
+    change: (value: boolean | string | number) => void = () => {};
     setValue(): this {
       return this;
     }
@@ -76,11 +85,12 @@ const host = vi.hoisted(() => {
     onClick(): this {
       return this;
     }
-    onChange(callback: (value: boolean | string) => void): this {
+    onChange(callback: (value: boolean | string | number) => void): this {
       this.change = callback;
       return this;
     }
   }
+  const sliders: { control: Control; description: Element }[] = [];
   const modals: Element[] = [];
   const toggles: Control[] = [];
   const dropdowns: {
@@ -93,8 +103,10 @@ const host = vi.hoisted(() => {
     Element,
     Control,
     modals,
+    sliders,
     toggles,
     dropdowns,
+    settingTabs: [] as PluginSettingTab[],
     views: new Map<string, (leaf: WorkspaceLeaf) => View>(),
   };
 });
@@ -112,6 +124,7 @@ vi.mock('../src/views/modal-layout', () => ({
 vi.mock('../src/views/timestamp-renderer', () => ({ renderTimestamp: vi.fn() }));
 vi.mock('../src/views/speaker-renderer', () => ({ renderSpeaker: vi.fn() }));
 vi.mock('obsidian', () => ({
+  requireApiVersion: () => host.settingTabs.some((tab) => 'update' in tab),
   getLanguage: () => 'en',
   setIcon: vi.fn(),
   setTooltip: vi.fn(),
@@ -126,10 +139,14 @@ vi.mock('obsidian', () => ({
     register(): void {}
     registerEvent(): void {}
     addCommand(): void {}
-    addSettingTab(): void {}
+    addSettingTab(tab: PluginSettingTab): void {
+      host.settingTabs.push(tab);
+    }
   },
   ItemView: class {},
-  PluginSettingTab: class {},
+  PluginSettingTab: class {
+    containerEl = new host.Element();
+  },
   Modal: class {},
   Notice: class {},
   MarkdownView: class {},
@@ -153,6 +170,9 @@ vi.mock('obsidian', () => ({
       this.descEl = info.createDiv({ cls: 'setting-item-description' });
       this.controlEl = this.settingEl.createDiv({ cls: 'setting-item-control' });
     }
+    setHeading(): this {
+      return this;
+    }
     setName(name: string): this {
       this.nameEl.setText(name);
       return this;
@@ -171,23 +191,30 @@ vi.mock('obsidian', () => ({
       callback(control);
       return this;
     }
-    addText = this.addToggle;
-    addSlider = this.addToggle;
-    addButton = this.addToggle;
-    addExtraButton = this.addToggle;
-    addColorPicker = this.addToggle;
+    addText = (callback: Parameters<this['addToggle']>[0]): this => this.addToggle(callback);
+    addSlider(callback: Parameters<this['addToggle']>[0]): this {
+      const control = new host.Control();
+      host.sliders.push({ control, description: this.descEl });
+      callback(control);
+      return this;
+    }
+    addButton = (callback: Parameters<this['addToggle']>[0]): this => this.addToggle(callback);
+    addExtraButton = (callback: Parameters<this['addToggle']>[0]): this => this.addToggle(callback);
+    addColorPicker = (callback: Parameters<this['addToggle']>[0]): this => this.addToggle(callback);
   },
 }));
 import TranscriptStudioPlugin from '../src/main';
 
 beforeEach(() => {
   host.modals.length = 0;
+  host.sliders.length = 0;
   host.toggles.length = 0;
   host.dropdowns.length = 0;
   host.views.clear();
+  host.settingTabs.length = 0;
 });
 
-async function openSettings() {
+async function loadPlugin() {
   const app = {
     workspace: {
       on: vi.fn(),
@@ -207,6 +234,11 @@ async function openSettings() {
     description: 'Test',
   });
   await plugin.onload();
+  return { plugin, app };
+}
+
+async function openSettings() {
+  const { app } = await loadPlugin();
   const view = host.views.get('transcript-studio')?.({} as WorkspaceLeaf) as unknown as {
     openDisplaySettings(): void;
     applyDisplaySettings(): void;
@@ -253,4 +285,72 @@ it('keeps the width description below its name through mode and scope changes', 
       expect(row?.settingEl.children[0]?.children).toEqual([row?.nameEl, row?.descEl]);
     }
   }
+});
+
+it('indexes real settings and preserves working controls on hosts without the declarative API', async () => {
+  const { plugin } = await loadPlugin();
+  const tab = host.settingTabs[0];
+  if (!tab) throw new Error('Settings tab not registered');
+  const definitions = tab.getSettingDefinitions();
+  const names = definitions.flatMap((item) => ('name' in item ? [item.name] : []));
+  expect(names).toContain('Interface language');
+  expect(names).toContain('Default view when opening a note');
+  expect('update' in tab).toBe(false);
+  tab.display();
+  const field = host.dropdowns.find(
+    (item) => item.nameEl.textContent === 'Default view when opening a note',
+  );
+  if (!field) throw new Error('Legacy default-view control not rendered');
+  field.control.change('markdown');
+  await vi.waitFor(() => expect(vi.spyOn(plugin, 'saveData')).toHaveBeenCalled());
+  expect(plugin.preferences.defaultView).toBe('markdown');
+});
+
+it('renders a searchable setting independently through its definition with normal persistence', async () => {
+  const { plugin } = await loadPlugin();
+  const tab = host.settingTabs[0];
+  const definition = tab
+    ?.getSettingDefinitions()
+    .find((item) => 'name' in item && item.name === 'Default view when opening a note');
+  if (!definition || !('render' in definition) || !definition.render)
+    throw new Error('Searchable default-view renderer missing');
+  const { Setting } = await import('obsidian');
+  const row = new Setting(new host.Element() as unknown as HTMLElement).setName(definition.name);
+  Reflect.apply(definition.render, tab, [row]);
+  host.dropdowns[0]?.control.change('markdown');
+  await vi.waitFor(() => expect(vi.spyOn(plugin, 'saveData')).toHaveBeenCalled());
+  expect(plugin.preferences.defaultView).toBe('markdown');
+});
+
+it('lets modern hosts refresh definitions without duplicating legacy setting rows', async () => {
+  await loadPlugin();
+  const tab = host.settingTabs[0];
+  if (!tab) throw new Error('Settings tab not registered');
+  const update = vi.fn();
+  Object.assign(tab, { update });
+  tab.display();
+  expect(update).toHaveBeenCalledOnce();
+  expect(host.dropdowns).toHaveLength(0);
+  expect(tab.containerEl.children).toHaveLength(0);
+});
+
+it('keeps the scope description as a full-width sibling of the label and toggle', async () => {
+  const root = await openSettings();
+  const scope = root?.children.find((element) => element.classes.has('ts-display-scope-toggle'));
+  if (!scope) throw new Error('Scope setting missing');
+  const description = scope.children.find((element) =>
+    element.classes.has('setting-item-description'),
+  );
+  expect(description?.textContent).not.toBe('');
+  expect(description?.parentElement).toBe(scope);
+  expect(scope.count('setting-item-description')).toBe(1);
+});
+
+it('keeps the video height visible when the slider changes without dynamic tooltips', async () => {
+  await openSettings();
+  const slider = host.sliders[0];
+  if (!slider) throw new Error('Video height slider missing');
+  expect(slider.description.textContent).toMatch(/\d+ px \(200–900\)/);
+  slider.control.change(650);
+  expect(slider.description.textContent).toBe('This view only · 650 px (200–900).');
 });

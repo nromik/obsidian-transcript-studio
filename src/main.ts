@@ -1,3 +1,5 @@
+import { requireApiVersion } from 'obsidian';
+import { destructiveButton } from './views/destructive-button';
 import { annotationEditorAnchor } from './annotations/editor-anchor';
 import { editableAnnotationText } from './annotations/content';
 import { formatCommentCreationDate } from './annotations/native-format';
@@ -62,7 +64,13 @@ import {
   Setting,
   TFile,
 } from 'obsidian';
-import type { ViewState, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import type {
+  App,
+  ViewState,
+  ViewStateResult,
+  WorkspaceLeaf,
+  SettingDefinitionRender,
+} from 'obsidian';
 import { activation, setActivation } from './activation';
 import { chapterEditorsMatch, ChapterImportModal } from './chapters/import-modal';
 
@@ -97,6 +105,8 @@ import { bindSegmentActions } from './views/segment-actions';
 
 import { DEFAULT_DISPLAY_SETTINGS, readDisplayOverrides } from './views/display-settings';
 import type { DisplaySettings } from './views/display-settings';
+
+type SettingsRow = Omit<SettingDefinitionRender, 'render'> & { render: (setting: Setting) => void };
 
 const VIEW = 'transcript-studio';
 
@@ -136,7 +146,7 @@ class TranscriptView extends ItemView {
   private followPausedByScroll = false;
   private manualScrolling = false;
   private pointerScrolling = false;
-  private followResumeTimer: ReturnType<typeof setTimeout> | null = null;
+  private followResumeTimer: { window: Window; id: number } | null = null;
   private followNotice: HTMLButtonElement | null = null;
 
   private active: HTMLElement | null = null;
@@ -252,7 +262,8 @@ class TranscriptView extends ItemView {
     followResize.observe(this.followNotice);
     this.register(() => followResize.disconnect());
     this.register(() => {
-      if (this.followResumeTimer !== null) clearTimeout(this.followResumeTimer);
+      if (this.followResumeTimer !== null)
+        this.followResumeTimer.window.clearTimeout(this.followResumeTimer.id);
     });
     this.registerDomEvent(this.viewport, 'pointerdown', () => {
       this.pointerScrolling = true;
@@ -495,6 +506,7 @@ class TranscriptView extends ItemView {
     modal.contentEl.addClass('transcript-studio-display-settings');
     const scopeSetting = new Setting(modal.contentEl).setName(t('ui.scopeThisTab'));
     scopeSetting.settingEl.addClass('ts-display-scope-toggle');
+    scopeSetting.settingEl.append(scopeSetting.descEl);
     const scopeToggle = new ToggleComponent(scopeSetting.controlEl)
       .setValue(this.overrideEnabled)
       .onChange((value) => {
@@ -519,9 +531,8 @@ class TranscriptView extends ItemView {
       const confirmation = new MovableModal(this.app);
       confirmation.setTitle(message);
       new Setting(confirmation.contentEl).addButton((button) =>
-        button
+        destructiveButton(button)
           .setButtonText(t('ui.confirm'))
-          .setWarning()
           .onClick(() => {
             action();
             confirmation.close();
@@ -632,7 +643,7 @@ class TranscriptView extends ItemView {
           setting.addDropdown((dropdown) =>
             dropdown
               .addOptions(choices)
-              .setValue(String(settings[key]))
+              .setValue(typeof settings[key] === 'string' ? settings[key] : '')
               .setDisabled(disabled)
               .onChange((value) => change(value as DisplaySettings[K])),
           );
@@ -674,16 +685,16 @@ class TranscriptView extends ItemView {
               }
             }),
         );
-      new Setting(section)
+      const heightSetting = new Setting(section)
         .setName(t('ui.videoHeight'))
-        .setDesc(t('ui.thisViewOnlyPx'))
+        .setDesc(t('ui.thisViewOnlyPx', { height: this.videoHeight }))
         .addSlider((slider) =>
           slider
             .setLimits(200, 900, 10)
             .setValue(this.videoHeight)
-            .setDynamicTooltip()
             .setDisabled(!this.mediaId || this.videoLocation === 'window')
             .onChange((height) => {
+              heightSetting.setDesc(t('ui.thisViewOnlyPx', { height }));
               this.videoHeight = height;
               this.applyVideoHeight();
               this.app.workspace.requestSaveLayout();
@@ -1110,6 +1121,7 @@ class TranscriptView extends ItemView {
     const source = this.source;
     const path = file.path;
     const key = `speaker:${sourceStart}`;
+    element.addClass('is-editing');
     const save = async (value: string, all: boolean): Promise<void> => {
       await this.plugin.saveTextEdit(
         file,
@@ -1396,7 +1408,7 @@ class TranscriptView extends ItemView {
         }
         summary.appendText(' ');
       }
-      summary.createEl('span', { text: section.title, cls: 'transcript-studio-chapter-title' });
+      summary.createSpan({ text: section.title, cls: 'transcript-studio-chapter-title' });
       summary.tabIndex = 0;
       summary.title = t('ui.clickToCollapseOrExpandDoubleClick');
       // Delay title clicks for rename; the native disclosure marker toggles immediately.
@@ -1435,7 +1447,7 @@ class TranscriptView extends ItemView {
         item.appendText(' ');
       }
       const jump = item.createEl('a', { href: '#' });
-      jump.createEl('span', { text: section.title, cls: 'transcript-studio-chapter-title' });
+      jump.createSpan({ text: section.title, cls: 'transcript-studio-chapter-title' });
       jump.onclick = navigate;
       let speakerRunIndex = -1;
       for (const chunk of section.chunks) {
@@ -1719,6 +1731,10 @@ class TranscriptView extends ItemView {
     if (refresh) this.refresh();
   }
 
+  stopPlaybackForUnload(): void {
+    this.media?.stop(true);
+  }
+
   private resetMedia(): void {
     this.followPausedByScroll = false;
     if (this.media) this.removeChild(this.media);
@@ -1972,7 +1988,11 @@ class TranscriptView extends ItemView {
     ];
     specs.forEach((action, index) => {
       const existing = toolbar.children.item(index);
-      const button = existing instanceof HTMLButtonElement ? existing : toolbar.createEl('button');
+      const button =
+        existing instanceof
+        (toolbar.ownerDocument.defaultView?.HTMLButtonElement ?? HTMLButtonElement)
+          ? existing
+          : toolbar.createEl('button');
       if (button.getAttribute('data-icon') !== action.icon) {
         setIcon(button, action.icon);
         button.setAttribute('data-icon', action.icon);
@@ -2101,7 +2121,7 @@ class TranscriptView extends ItemView {
         if (element) {
           let parent: HTMLElement | null = element;
           while (parent && parent !== this.body) {
-            if (parent instanceof HTMLDetailsElement) parent.open = true;
+            if (parent.matches('details')) parent.setAttribute('open', '');
             parent = parent.parentElement;
           }
           element.scrollIntoView({ block: 'center' });
@@ -2198,7 +2218,7 @@ class TranscriptView extends ItemView {
         }
       if (!host) return;
       const previousTargets = new Set(host.querySelectorAll('.ts-annotation-target'));
-      const marker = host.ownerDocument.createElement('span');
+      const marker = createSpan();
       marker.className = 'ts-annotation-marker ts-annotation-placement-transient';
       marker.dataset.kind = kind;
       marker.setAttribute('aria-hidden', 'true');
@@ -2354,7 +2374,8 @@ class TranscriptView extends ItemView {
 
   private setFollow(enabled: boolean): void {
     this.manualScrolling = false;
-    if (this.followResumeTimer !== null) clearTimeout(this.followResumeTimer);
+    if (this.followResumeTimer !== null)
+      this.followResumeTimer.window.clearTimeout(this.followResumeTimer.id);
     this.followResumeTimer = null;
     this.resumedActive = null;
     this.follow = enabled;
@@ -2419,25 +2440,31 @@ class TranscriptView extends ItemView {
   private beginManualScroll(): void {
     this.manualScrolling = true;
     this.expectedScrollTop = null;
-    if (this.followResumeTimer !== null) clearTimeout(this.followResumeTimer);
-    this.followResumeTimer = setTimeout(() => {
-      this.followResumeTimer = null;
-      if (this.pointerScrolling) return;
-      this.manualScrolling = false;
-      // Only a completed manual scroll may restore follow; playback ticks never do.
-      if (
-        this.follow &&
-        this.followPausedByScroll &&
-        !this.followBlocked() &&
-        this.manualReturnToCenter === this.active &&
-        this.activeFollowZone() === 'center'
-      ) {
-        this.followPausedByScroll = false;
-        this.resumedActive = this.active;
-        this.syncToolbar();
-      }
-      this.manualReturnToCenter = null;
-    }, 400);
+    if (this.followResumeTimer !== null)
+      this.followResumeTimer.window.clearTimeout(this.followResumeTimer.id);
+    const win = this.contentEl.ownerDocument.defaultView;
+    if (!win) return;
+    this.followResumeTimer = {
+      window: win,
+      id: win.setTimeout(() => {
+        this.followResumeTimer = null;
+        if (this.pointerScrolling) return;
+        this.manualScrolling = false;
+        // Only a completed manual scroll may restore follow; playback ticks never do.
+        if (
+          this.follow &&
+          this.followPausedByScroll &&
+          !this.followBlocked() &&
+          this.manualReturnToCenter === this.active &&
+          this.activeFollowZone() === 'center'
+        ) {
+          this.followPausedByScroll = false;
+          this.resumedActive = this.active;
+          this.syncToolbar();
+        }
+        this.manualReturnToCenter = null;
+      }, 400),
+    };
   }
 
   private manualReturnToCenter: HTMLElement | null = null;
@@ -2650,11 +2677,11 @@ export default class TranscriptStudioPlugin extends Plugin {
 
   readonly diagnostics = new Diagnostics(
     (_code, retry) => {
-      const fragment = document.createDocumentFragment();
+      const fragment = createFragment();
       fragment.append(t('diagnostics.operationFailed'));
       let button: HTMLButtonElement | undefined;
       if (retry) {
-        button = document.createElement('button');
+        button = createEl('button');
         button.textContent = t('diagnostics.retry');
         button.onclick = () => {
           notice.hide();
@@ -2662,7 +2689,7 @@ export default class TranscriptStudioPlugin extends Plugin {
         };
         fragment.append(button);
       }
-      const report = document.createElement('button');
+      const report = createEl('button');
       report.textContent = t('support.report');
       report.onclick = () => {
         notice.hide();
@@ -2786,7 +2813,8 @@ export default class TranscriptStudioPlugin extends Plugin {
     setLocale(appLocale());
     const data: unknown = await this.diagnostics.run(async () => {
       try {
-        return await this.loadData();
+        const stored: unknown = await this.loadData();
+        return stored;
       } catch (error) {
         this.settingsReadable = false;
         throw error;
@@ -3113,125 +3141,220 @@ export default class TranscriptStudioPlugin extends Plugin {
       const file = this.current();
       if (file && !this.stopped) this.sync(file, true);
     });
-    const tab = new (class extends PluginSettingTab {
-      override display(): void {}
-    })(this.app, this);
-    tab.display = () => {
-      tab.containerEl.empty();
-      tab.containerEl.addClass('transcript-studio');
-      new Setting(tab.containerEl).setName(t('support.heading')).setHeading();
-      new Setting(tab.containerEl)
-        .addButton((button) =>
-          button.setButtonText(t('support.report')).onClick(() => this.openReport()),
-        )
-        .addButton((button) =>
-          button.setButtonText(t('support.feature')).onClick(() => this.openReport('feature')),
-        );
-      new Setting(tab.containerEl)
-        .addButton((button) =>
-          button.setButtonText(t('support.logs')).onClick(() => {
-            const modal = diagnosticLogs(this.app, this.diagnostics);
-            this.register(() => modal.close());
-            modal.open();
-          }),
-        )
-        .addButton((button) =>
-          button.setButtonText(t('support.system')).onClick(() => {
-            void navigator.clipboard
-              .writeText(JSON.stringify(this.diagnostics.systemInformation(), null, 2))
-              .then(() => new Notice(t('support.systemCopied')))
-              .catch(() => new Notice(t('support.deliveryFailed')));
-          }),
-        )
-        .addButton((button) =>
-          button.setButtonText(t('support.clear')).onClick(() => this.diagnostics.clear()),
-        );
-      new Setting(tab.containerEl)
-        .setName(t('ui.interfaceLanguage'))
-        .setDesc(t('ui.languageReload'))
-        .addDropdown((dropdown) =>
-          dropdown
-            .addOptions({ auto: t('ui.languageAuto'), en: 'English', ru: 'Русский' })
-            .setValue(this.preferences.interfaceLanguage)
-            .onChange(async (value) => {
-              if (value !== 'auto' && value !== 'en' && value !== 'ru') return;
-              this.preferences.interfaceLanguage = value;
-              await this.persistPreferences().catch((error: unknown) =>
-                this.diagnostics.report(error, 'settings'),
-              );
-              setLocale(appLocale(value === 'auto' ? undefined : value));
-              tab.display();
-              new Notice(t('ui.languageReload'));
-            }),
-        );
-      new Setting(tab.containerEl)
-        .setName(t('ui.automaticallyOpenTranscriptView'))
-        .addToggle((toggle) =>
-          toggle.setValue(this.preferences.autoOpen).onChange(async (value) => {
-            this.preferences.autoOpen = value;
-            await this.persistPreferences().catch((error: unknown) =>
-              this.diagnostics.report(error, 'settings'),
-            );
-          }),
-        );
-      new Setting(tab.containerEl)
-        .setName(t('ui.defaultViewWhenOpeningANote'))
-        .addDropdown((dropdown) =>
-          dropdown
-            .addOptions({
-              transcript: t('ui.transcript'),
-              markdown: t('export.exportModal.markdown'),
-            })
-            .setValue(this.preferences.defaultView)
-            .onChange(async (value) => {
-              this.preferences.defaultView = value;
-              await this.persistPreferences().catch((error: unknown) =>
-                this.diagnostics.report(error, 'settings'),
-              );
-            }),
-        );
-      new Setting(tab.containerEl).setName(t('annotations.title')).setHeading();
-      const saveAnnotationSettings = (): void => {
-        void this.persistPreferences().catch((error: unknown) =>
-          this.diagnostics.report(error, 'settings'),
-        );
-      };
-      new Setting(tab.containerEl).setName(t('annotations.includeAuthor')).addToggle((toggle) =>
-        toggle.setValue(this.annotationMetadata.includeAuthor).onChange((value) => {
-          this.annotationMetadata.includeAuthor = value;
-          saveAnnotationSettings();
-        }),
-      );
-      new Setting(tab.containerEl).setName(t('annotations.defaultAuthor')).addText((field) =>
-        field.setValue(this.annotationMetadata.authorName).onChange((value) => {
-          this.annotationMetadata.authorName = value.replace(/[\r\n]/g, '').slice(0, 200);
-          saveAnnotationSettings();
-        }),
-      );
-      new Setting(tab.containerEl).setName(t('annotations.includeDate')).addToggle((toggle) =>
-        toggle.setValue(this.annotationMetadata.includeDate).onChange((value) => {
-          this.annotationMetadata.includeDate = value;
-          saveAnnotationSettings();
-        }),
-      );
-      new Setting(tab.containerEl).setName(t('annotations.dateFormat')).addDropdown((dropdown) =>
-        dropdown
-          .addOptions({ date: t('annotations.dateOnly'), datetime: t('annotations.dateAndTime') })
-          .setValue(this.annotationMetadata.dateTime ? 'datetime' : 'date')
-          .onChange((value) => {
-            this.annotationMetadata.dateTime = value === 'datetime';
-            saveAnnotationSettings();
-          }),
-      );
-      new Setting(tab.containerEl).setName(t('ui.warnAboutUnsupportedFormat')).addToggle((toggle) =>
-        toggle.setValue(this.preferences.warn).onChange(async (value) => {
-          this.preferences.warn = value;
-          await this.persistPreferences().catch((error: unknown) =>
-            this.diagnostics.report(error, 'settings'),
-          );
-        }),
+    const saveAnnotationSettings = (): void => {
+      void this.persistPreferences().catch((error: unknown) =>
+        this.diagnostics.report(error, 'settings'),
       );
     };
+    const tab = new (class extends PluginSettingTab {
+      constructor(
+        app: App,
+        private readonly owner: TranscriptStudioPlugin,
+      ) {
+        super(app, owner);
+      }
+
+      override getSettingDefinitions(): SettingsRow[] {
+        return [
+          {
+            name: t('support.heading'),
+            render: (setting) => {
+              setting.setHeading();
+            },
+          },
+          {
+            name: t('support.report'),
+            aliases: [t('support.feature')],
+            render: (setting) => {
+              setting.settingEl.addClass('transcript-studio-settings-actions');
+              setting
+                .setName('')
+                .addButton((button) =>
+                  button.setButtonText(t('support.report')).onClick(() => this.owner.openReport()),
+                )
+                .addButton((button) =>
+                  button
+                    .setButtonText(t('support.feature'))
+                    .onClick(() => this.owner.openReport('feature')),
+                );
+            },
+          },
+          {
+            name: t('support.logs'),
+            aliases: [t('support.system'), t('support.clear')],
+            render: (setting) => {
+              setting.settingEl.addClass('transcript-studio-settings-actions');
+              setting
+                .setName('')
+                .addButton((button) =>
+                  button.setButtonText(t('support.logs')).onClick(() => {
+                    const modal = diagnosticLogs(this.owner.app, this.owner.diagnostics);
+                    this.owner.register(() => modal.close());
+                    modal.open();
+                  }),
+                )
+                .addButton((button) =>
+                  button.setButtonText(t('support.system')).onClick(() => {
+                    void navigator.clipboard
+                      .writeText(
+                        JSON.stringify(this.owner.diagnostics.systemInformation(), null, 2),
+                      )
+                      .then(() => new Notice(t('support.systemCopied')))
+                      .catch(() => new Notice(t('support.deliveryFailed')));
+                  }),
+                )
+                .addButton((button) =>
+                  button
+                    .setButtonText(t('support.clear'))
+                    .onClick(() => this.owner.diagnostics.clear()),
+                );
+            },
+          },
+          {
+            name: t('ui.interfaceLanguage'),
+            desc: t('ui.languageReload'),
+            render: (setting) => {
+              setting.addDropdown((dropdown) =>
+                dropdown
+                  .addOptions({ auto: t('ui.languageAuto'), en: 'English', ru: 'Русский' })
+                  .setValue(this.owner.preferences.interfaceLanguage)
+                  .onChange(async (value) => {
+                    if (value !== 'auto' && value !== 'en' && value !== 'ru') return;
+                    this.owner.preferences.interfaceLanguage = value;
+                    await this.owner
+                      .persistPreferences()
+                      .catch((error: unknown) => this.owner.diagnostics.report(error, 'settings'));
+                    setLocale(appLocale(value === 'auto' ? undefined : value));
+                    this.refreshSettings();
+                    new Notice(t('ui.languageReload'));
+                  }),
+              );
+            },
+          },
+          {
+            name: t('ui.automaticallyOpenTranscriptView'),
+            render: (setting) => {
+              setting.addToggle((toggle) =>
+                toggle.setValue(this.owner.preferences.autoOpen).onChange(async (value) => {
+                  this.owner.preferences.autoOpen = value;
+                  await this.owner
+                    .persistPreferences()
+                    .catch((error: unknown) => this.owner.diagnostics.report(error, 'settings'));
+                }),
+              );
+            },
+          },
+          {
+            name: t('ui.defaultViewWhenOpeningANote'),
+            render: (setting) => {
+              setting.addDropdown((dropdown) =>
+                dropdown
+                  .addOptions({
+                    transcript: t('ui.transcript'),
+                    markdown: t('export.exportModal.markdown'),
+                  })
+                  .setValue(this.owner.preferences.defaultView)
+                  .onChange(async (value) => {
+                    this.owner.preferences.defaultView = value;
+                    await this.owner
+                      .persistPreferences()
+                      .catch((error: unknown) => this.owner.diagnostics.report(error, 'settings'));
+                  }),
+              );
+            },
+          },
+          {
+            name: t('annotations.title'),
+            render: (setting) => {
+              setting.setHeading();
+            },
+          },
+          {
+            name: t('annotations.includeAuthor'),
+            render: (setting) => {
+              setting.addToggle((toggle) =>
+                toggle.setValue(this.owner.annotationMetadata.includeAuthor).onChange((value) => {
+                  this.owner.annotationMetadata.includeAuthor = value;
+                  saveAnnotationSettings();
+                }),
+              );
+            },
+          },
+          {
+            name: t('annotations.defaultAuthor'),
+            render: (setting) => {
+              setting.addText((field) =>
+                field.setValue(this.owner.annotationMetadata.authorName).onChange((value) => {
+                  this.owner.annotationMetadata.authorName = value
+                    .replace(/[\r\n]/g, '')
+                    .slice(0, 200);
+                  saveAnnotationSettings();
+                }),
+              );
+            },
+          },
+          {
+            name: t('annotations.includeDate'),
+            render: (setting) => {
+              setting.addToggle((toggle) =>
+                toggle.setValue(this.owner.annotationMetadata.includeDate).onChange((value) => {
+                  this.owner.annotationMetadata.includeDate = value;
+                  saveAnnotationSettings();
+                }),
+              );
+            },
+          },
+          {
+            name: t('annotations.dateFormat'),
+            render: (setting) => {
+              setting.addDropdown((dropdown) =>
+                dropdown
+                  .addOptions({
+                    date: t('annotations.dateOnly'),
+                    datetime: t('annotations.dateAndTime'),
+                  })
+                  .setValue(this.owner.annotationMetadata.dateTime ? 'datetime' : 'date')
+                  .onChange((value) => {
+                    this.owner.annotationMetadata.dateTime = value === 'datetime';
+                    saveAnnotationSettings();
+                  }),
+              );
+            },
+          },
+          {
+            name: t('ui.warnAboutUnsupportedFormat'),
+            render: (setting) => {
+              setting.addToggle((toggle) =>
+                toggle.setValue(this.owner.preferences.warn).onChange(async (value) => {
+                  this.owner.preferences.warn = value;
+                  await this.owner
+                    .persistPreferences()
+                    .catch((error: unknown) => this.owner.diagnostics.report(error, 'settings'));
+                }),
+              );
+            },
+          },
+        ];
+      }
+
+      override display(): void {
+        this.refreshSettings();
+      }
+
+      private refreshSettings(): void {
+        if (requireApiVersion('1.13.0')) {
+          this.update();
+          return;
+        }
+        this.containerEl.empty();
+        this.containerEl.addClass('transcript-studio');
+        for (const row of this.getSettingDefinitions()) {
+          const setting = new Setting(this.containerEl).setName(row.name);
+          if (row.desc) setting.setDesc(row.desc);
+          row.render(setting);
+        }
+      }
+    })(this.app, this);
     this.addSettingTab(tab);
   }
 
@@ -3367,14 +3490,7 @@ export default class TranscriptStudioPlugin extends Plugin {
     this.stopped = true;
     this.lastChapterImport = null;
     this.lastTextEdit = null;
-    for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) {
-      const file = leaf.view instanceof TranscriptView ? leaf.view.file : null;
-      if (file)
-        void leaf
-          .setViewState({ type: 'markdown', state: { file: file.path } })
-          .catch((error: unknown) => this.diagnostics.report(error, 'plugin'));
-      else leaf.detach();
-    }
-    this.app.workspace.detachLeavesOfType(VIDEO_VIEW);
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      if (leaf.view instanceof TranscriptView) leaf.view.stopPlaybackForUnload();
   }
 }

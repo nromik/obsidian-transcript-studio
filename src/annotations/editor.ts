@@ -286,7 +286,7 @@ export class AnnotationEditor extends MovableModal {
       if (!choices.some(({ value }) => value === this.callout.type.toLowerCase()))
         choices.push({ value: this.callout.type, icon: 'sticky-note', label: this.callout.type });
       for (const { value, icon, label } of choices) {
-        const fragment = type.ownerDocument.createDocumentFragment();
+        const fragment = createFragment();
         const option = fragment.createSpan({ cls: 'callout ts-annotation-callout-menu-option' });
         option.dataset.callout = value.toLowerCase();
         const title = option.createSpan({ cls: 'callout-title' });
@@ -364,8 +364,10 @@ export class AnnotationEditor extends MovableModal {
     };
     const resizeInput = (): void => {
       if (input.hidden || !input.ownerDocument.defaultView) return;
-      input.style.height = 'auto';
-      input.style.height = Math.max(140, Math.min(input.scrollHeight, 320)) + 'px';
+      input.setCssProps({ '--ts-editor-height': 'auto' });
+      input.setCssProps({
+        '--ts-editor-height': Math.max(140, Math.min(input.scrollHeight, 320)) + 'px',
+      });
     };
     const applyPreviewLayout = (): void => {
       const height = input.hidden
@@ -374,8 +376,10 @@ export class AnnotationEditor extends MovableModal {
       editor.dataset.previewLayout = previewLayout;
       input.hidden = previewLayout === 'replace';
       previewBody.hidden = previewLayout === 'edit';
-      previewBody.style.height = previewLayout === 'replace' ? Math.max(140, height) + 'px' : '';
-      previewBody.style.minHeight = '';
+      previewBody.setCssStyles({
+        height: previewLayout === 'replace' ? Math.max(140, height) + 'px' : '',
+        minHeight: '',
+      });
       toggle.hidden = previewLayout === 'below';
       toggle.setAttribute('aria-pressed', String(previewLayout === 'replace'));
       const toggleLabel = t(
@@ -508,7 +512,7 @@ export class AnnotationEditor extends MovableModal {
     const renderPreview = (): void => {
       const revision = ++previewRevision;
       if (previewLayout === 'edit') return;
-      const renderHost = previewBody.ownerDocument.createElement('div');
+      const renderHost = createDiv();
       let markdown: string;
       try {
         markdown = this.kind === 'callout' ? writeCallout(this.text, this.callout) : this.text;

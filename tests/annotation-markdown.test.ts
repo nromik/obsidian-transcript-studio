@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import type { App, Component } from 'obsidian';
 import { MarkdownRenderer } from 'obsidian';
 import { normalizeAnnotationBreaks, renderAnnotationMarkdown } from '../src/annotations/markdown';
@@ -93,6 +93,11 @@ vi.mock('obsidian', () => ({
   },
 }));
 const html = (node: DomNode): HTMLElement => node as unknown as HTMLElement;
+beforeEach(() => {
+  vi.stubGlobal('createEl', dom.createElement);
+  vi.stubGlobal('createFragment', dom.createDocumentFragment);
+});
+afterEach(() => vi.unstubAllGlobals());
 
 it('renders three soft lines within one paragraph and keeps blank lines as separate paragraphs', async () => {
   const host = dom.createElement('div');
@@ -103,7 +108,7 @@ it('renders three soft lines within one paragraph and keeps blank lines as separ
     host.children[0]?.children.map((child) => (child.nodeType === 3 ? child.data : child.tagName)),
   ).toEqual(['First', 'BR', 'Second', 'BR', 'Third']);
   expect(host.children[1]?.textContent).toBe('New paragraph');
-  expect(MarkdownRenderer.render).toHaveBeenLastCalledWith(
+  expect(vi.spyOn(MarkdownRenderer, 'render')).toHaveBeenLastCalledWith(
     expect.anything(),
     source,
     host,

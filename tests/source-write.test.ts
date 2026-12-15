@@ -72,7 +72,7 @@ it('uses one minimal native editor transaction with undo and persists through th
   expect(host.transaction).toHaveBeenCalledWith({
     changes: [{ from: { line: 1, ch: 0 }, to: { line: 1, ch: 8 }, text: 'corrected' }],
   });
-  expect(host.view.save).toHaveBeenCalledOnce();
+  expect(vi.spyOn(host.view, 'save')).toHaveBeenCalledOnce();
   expect(host.process).not.toHaveBeenCalled();
   expect(host.disk()).toBe('first\ncorrected\nlast');
 });
@@ -112,5 +112,5 @@ it('does not create an undo transaction for unchanged text', async () => {
   const host = setup(true);
   await writeSource(host.app, host.file, (value) => value, { nativeUndo: true });
   expect(host.transaction).not.toHaveBeenCalled();
-  expect(host.view.save).not.toHaveBeenCalled();
+  expect(vi.spyOn(host.view, 'save')).not.toHaveBeenCalled();
 });

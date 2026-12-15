@@ -24,7 +24,7 @@ export function showAnnotationPreview(
     if (existing.marker === marker) return;
   }
   const lifecycle = parent.addChild(new Component());
-  const preview = document.createElement('div');
+  const preview = createDiv();
   preview.className = 'transcript-studio ts-annotation-preview';
   const nativePopover = !Platform.isMobile && typeof preview.showPopover === 'function';
   let modal: MovableModal | null = null;

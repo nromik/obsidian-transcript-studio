@@ -1,5 +1,24 @@
 # Verification
 
+## CSS scanner fixes — 2026-12-15
+
+All 15 supplied CSS warnings reproduce on the previous stylesheet and clear on the updated stylesheet using Obsidian's two reported Stylelint rules at the
+scanner's older Electron 31 baseline. `npm run check` passes 656 tests in 65 files, formatting, lint, typecheck and production build, with seven existing lint
+warnings. See [the CSS follow-up](RELEASE-REVIEW.md#css-scanner-follow-up--2026-12-15) for tool versions, rendered evidence and limitations. This does not
+replace the external scanner rerun or minimum-version/mobile acceptance.
+
+## Release-fix review — 2026-12-15
+
+Follow-up: the reported preview style error and applicable DOM-helper warnings are corrected; real settings definitions support search while retaining the
+legacy fallback. Anonymous empty-cache public dependency installation and the full 655-test Node 22 check pass. Native Obsidian 1.15.1 preview transitions,
+light/dark responsive rendering and settings-search indexing were inspected; narrow settings action rows were corrected and reverified. See the scanner
+follow-up in [the release review](RELEASE-REVIEW.md#scanner-follow-up--2026-12-15) for external-scanner and platform limitations.
+
+See [the release review](RELEASE-REVIEW.md) for scope, evidence and remaining gates. A clean Node 22 install, full check (652 tests), production build and zero
+vulnerability audit pass. Native macOS Obsidian 1.15.1 screenshots cover the two modified editors in light/dark, wide/narrow layouts; annotation dialog
+movement, resizing and constrained scrolling were exercised. Visual acceptance remains partial because the isolated host reported a hidden document and delayed
+resize observations. These checks do not close the minimum-version, mobile, playback, persistence or full workspace-restoration gates below.
+
 ## Obsidian compatibility runtime checks
 
 See [COMPATIBILITY.md](../docs/COMPATIBILITY.md) for the version recommendation, API floor and platform limitations. The results below are historical; the
@@ -890,3 +909,39 @@ and confirmed deletion; deletion restored the fixture source byte-for-byte. Empt
 Dragging moved the dialog by 50 x 20 px; native resizing changed width from 500 to 520 px. Screenshot evidence and local helper are in ignored
 `_exports/html-comment-creation-2026-12-14/`. These scoped Desktop checks passed; native Mobile, its keyboard and third-party themes remain unverified. TS-005
 remains open for its wider acceptance scope.
+
+### Release scanner API compatibility fixes (2026-12-15)
+
+Removed the reported source uses of `document.createElement`, `instanceOf`, `setWarning`, `caretRangeFromPoint` and `setDynamicTooltip` while retaining
+`minAppVersion: 1.8.0`. The standalone player declares its loader in HTML and assigns the fixed YouTube API URL only after a validated handshake. Destructive
+buttons use a version-guarded modern API with the native legacy class fallback; DOM checks use owner-window constructors. Caret hit-testing uses the standard
+API or Range geometry with line-first distance and Unicode code-point boundaries. Video height remains visible in the localized setting description and updates
+on change. The release-review skill now records these compatibility patterns and their required checks.
+
+`npm run check` passed: 67 test files, 667 tests, zero ESLint warnings/errors, formatting, TypeScript and production build. `npm run build:player`, HTML
+formatting and `git diff --check` also passed. One combined Simplify review found the trailing-whitespace caret issue; the correction and regression passed
+subsequent checks. The UI detector reported no findings.
+
+A Chrome 159 browser harness rendered the production confirmation component and stylesheet with a lightweight Obsidian API shim at 900×800 and 360×800 in
+light/dark themes. Captured and inspected screenshots are in ignored `_exports/release-api-review/` (`light-legacy-900.png`, `light-legacy-360.png`,
+`dark-modern-900.png`, `dark-modern-360.png`). Browser checks covered safe initial focus and cancellation, foreign-window focus restoration, 90 formatted,
+wrapped, Unicode and RTL caret positions with the standard API disabled, trailing whitespace, and execution of the declared script only after a valid handshake.
+The browser intercepted the provider response with a local stub; no live YouTube playback acceptance is claimed.
+
+Visual acceptance remains **PARTIAL**: native Obsidian Desktop/Mobile, older WebKit, rendered video-height settings, and native popout toolbar/disclosure
+behavior were not exercised. Check the height readout while dragging, destructive actions, focus cancellation and annotation placement in those hosts. No new
+window/dialog was introduced; existing movement, resizing and scrolling mechanisms remain in place. The external community scanner was not rerun, and this entry
+does not establish release readiness.
+
+### Cross-window scanner follow-up (2026-12-15)
+
+Replaced the two newly reported constructor checks with native DOM checks: XHTML namespace membership for confirmation focus/siblings, and a `details` selector
+with the reflected `open` attribute for annotation disclosure ancestors. This avoids the scanner recommending deprecated `instanceOf()` while preserving the
+1.8.0 minimum. The release-review skill now covers the conflicting recommendations. A regression covers foreign-realm focus, SVG exclusion and restoration of
+both initially inert and non-inert siblings.
+
+`npm run check` passed: 67 files, 668 tests, zero lint warnings/errors, formatting, typecheck and build. Focused source review found no further in-scope issues.
+Chrome 159 browser checks passed for foreign-window and adopted-node focus restoration, HTML sibling inert handling, SVG exclusion and native disclosure
+opening. The production confirmation component and stylesheet were rendered with the existing lightweight host shim; wide/light and narrow/dark screenshots were
+captured and inspected in ignored `_exports/cross-window-review/`. No layout, labels, new windows or dialogs changed. Native Obsidian Desktop/Mobile and
+external scanner verification remain outstanding; browser checks do not establish native host acceptance.

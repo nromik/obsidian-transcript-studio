@@ -31,10 +31,6 @@ export default class WorkspaceSpike extends Plugin {
     });
   }
 
-  override onunload(): void {
-    this.app.workspace.detachLeavesOfType(VIEW);
-  }
-
   async run(): Promise<void> {
     assert(!this.running, 'Probe already running.');
     this.running = true;

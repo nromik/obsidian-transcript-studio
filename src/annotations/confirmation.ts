@@ -1,5 +1,6 @@
 import { ButtonComponent, setIcon } from 'obsidian';
 import { t } from '../i18n';
+import { destructiveButton } from '../views/destructive-button';
 
 /** A local layer: positioning and scrolling are bounded by the editor, never the workspace. */
 export class AnnotationConfirmation {
@@ -20,15 +21,15 @@ export class AnnotationConfirmation {
     if (this.active) return;
     const doc = this.parent.ownerDocument;
     const focused = doc.activeElement;
-    this.restoreFocus =
-      kind === 'delete' && focused instanceof HTMLElement ? focused : this.fallbackFocus;
-    const siblings = Array.from(this.parent.children).filter(
-      (child): child is HTMLElement => child instanceof HTMLElement,
-    );
+    const isHtmlElement = (element: Element | null): element is HTMLElement =>
+      element?.namespaceURI === 'http://www.w3.org/1999/xhtml';
+    this.restoreFocus = kind === 'delete' && isHtmlElement(focused) ? focused : this.fallbackFocus;
+    const siblings = Array.from(this.parent.children).filter(isHtmlElement);
     const inert = siblings.map((child) => child.inert);
     siblings.forEach((child) => {
       child.inert = true;
     });
+    this.parent.addClass('is-confirming');
     const layer = this.parent.createDiv({ cls: 'ts-annotation-confirmation-layer' });
     this.layer = layer;
     const card = layer.createDiv({
@@ -56,11 +57,10 @@ export class AnnotationConfirmation {
     const safe = new ButtonComponent(actions)
       .setButtonText(t(kind === 'delete' ? 'annotations.cancel' : 'annotations.keepEditing'))
       .onClick(() => this.cancel());
-    const destructive = new ButtonComponent(actions)
+    const destructive = destructiveButton(new ButtonComponent(actions))
       .setButtonText(
         t(kind === 'delete' ? 'annotations.deleteAction' : 'annotations.discardAction'),
       )
-      .setWarning()
       .onClick(() => {
         this.dismiss(false);
         accept();
@@ -95,6 +95,7 @@ export class AnnotationConfirmation {
   dismiss(restore: boolean): void {
     if (!this.layer) return;
     this.layer.remove();
+    this.parent.removeClass('is-confirming');
     this.layer = undefined;
     this.release?.();
     this.release = undefined;

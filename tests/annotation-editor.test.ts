@@ -3,6 +3,7 @@ import type { App } from 'obsidian';
 
 const host = vi.hoisted(() => {
   class Element {
+    namespaceURI = 'http://www.w3.org/1999/xhtml';
     ownerDocument = {
       activeElement: null,
       createElement: () => new Element(),
@@ -10,6 +11,15 @@ const host = vi.hoisted(() => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     };
+    instanceOf(type: typeof Element): boolean {
+      return this instanceof type;
+    }
+    setCssStyles(properties: Record<string, string>): void {
+      Object.assign(this.style, properties);
+    }
+    setCssProps(properties: Record<string, string>): void {
+      Object.assign(this.style, properties);
+    }
     inert = false;
     remove(): void {}
     tag = '';
@@ -65,7 +75,13 @@ const host = vi.hoisted(() => {
     createSpan(options?: unknown): Element {
       return this.createEl('span', options);
     }
-    addClass(): void {}
+    classes = new Set<string>();
+    addClass(...names: string[]): void {
+      names.forEach((name) => this.classes.add(name));
+    }
+    removeClass(...names: string[]): void {
+      names.forEach((name) => this.classes.delete(name));
+    }
     setAttribute(name: string, value: string): void {
       this.attributes[name] = value;
     }
@@ -228,6 +244,7 @@ const host = vi.hoisted(() => {
   };
 });
 vi.mock('obsidian', () => ({
+  requireApiVersion: () => false,
   Menu: host.Menu,
   ButtonComponent: host.ButtonComponent,
   setIcon: vi.fn(),
@@ -240,6 +257,7 @@ vi.mock('obsidian', () => ({
 }));
 vi.mock('../src/views/modal-layout', () => ({ MovableModal: host.Modal }));
 import { AnnotationEditor } from '../src/annotations/editor';
+import { AnnotationConfirmation } from '../src/annotations/confirmation';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -257,6 +275,8 @@ function setup(
   editing = false,
 ) {
   vi.stubGlobal('HTMLElement', host.Element);
+  vi.stubGlobal('createDiv', () => new host.Element());
+  vi.stubGlobal('createFragment', () => new host.Element());
   const closed = vi.fn();
   const placementChanged = vi.fn();
   const placements = [
@@ -435,13 +455,16 @@ it('filters unsafe callout positions, updates placement and saves it', async () 
 });
 
 it('confirms dirty dismissal inline and discards without saving', () => {
-  const { modal, input, closed, save } = setup();
+  const { modal, input, closed, save, all } = setup();
   input.value = 'draft';
   input.oninput?.();
   modal.close();
   expect(closed).not.toHaveBeenCalled();
+  const footer = all().find((element) => element.classes.has('is-confirming'));
+  expect(footer).toBeDefined();
   host.controls.find((control) => control.label === 'Keep editing')?.click?.();
   expect(input.value).toBe('draft');
+  expect(footer?.classes.has('is-confirming')).toBe(false);
   modal.close();
   host.controls.find((control) => control.label === 'Discard')?.click?.();
   expect(closed).toHaveBeenCalledOnce();
@@ -493,10 +516,14 @@ it('replaces the editor without losing selection or scroll', () => {
   expect(input.hidden).toBe(true);
   expect(toggle?.attributes['aria-label']).toBe('Edit annotation text');
   expect(all().some((element) => element.dataset.previewLayout === 'replace')).toBe(true);
+  const preview = all().find((element) => element.style.height === '140px');
+  expect(preview?.hidden).toBe(false);
   toggle?.onclick?.({ shiftKey: false });
   expect(input.hidden).toBe(false);
   expect(input.setSelectionRange).toHaveBeenLastCalledWith(2, 8, 'none');
   expect(input.scrollTop).toBe(12);
+  expect(preview?.style.height).toBe('');
+  expect(preview?.style.minHeight).toBe('');
   expect(save).not.toHaveBeenCalled();
 });
 
@@ -642,4 +669,34 @@ it('blocks the save shortcut while the local destructive confirmation is active'
   const keydown = (modal.modalEl as unknown as InstanceType<typeof host.Element>).onkeydown;
   keydown?.({ key: 'Enter', metaKey: true, ctrlKey: false, preventDefault: vi.fn() });
   expect(save).not.toHaveBeenCalled();
+});
+
+it('restores foreign-realm HTML focus and preserves sibling inert states without treating SVG as HTML', () => {
+  const parent = new host.Element();
+  const fallback = new host.Element();
+  const focused = {
+    namespaceURI: 'http://www.w3.org/1999/xhtml',
+    isConnected: true,
+    focus: vi.fn(),
+  };
+  Object.assign(parent.ownerDocument, { activeElement: focused });
+  const html = new host.Element();
+  const inertHtml = new host.Element();
+  inertHtml.inert = true;
+  const svg = new host.Element();
+  svg.namespaceURI = 'http://www.w3.org/2000/svg';
+  parent.children.push(html, inertHtml, svg);
+  const confirmation = new AnnotationConfirmation(
+    parent as unknown as HTMLElement,
+    fallback as unknown as HTMLElement,
+  );
+  confirmation.show('delete', vi.fn());
+  expect(html.inert).toBe(true);
+  expect(inertHtml.inert).toBe(true);
+  expect(svg.inert).toBe(false);
+  confirmation.cancel();
+  expect(html.inert).toBe(false);
+  expect(inertHtml.inert).toBe(true);
+  expect(svg.inert).toBe(false);
+  expect(focused.focus).toHaveBeenCalledWith({ preventScroll: true });
 });

@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --registry=https://registry.npmjs.org/ --no-audit --no-fund
       - run: npm run check

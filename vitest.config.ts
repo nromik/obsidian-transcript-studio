@@ -7,7 +7,10 @@ export default defineConfig({
       enforce: 'pre',
       // Obsidian supplies this module at runtime; host tests provide their own vi.mock factory.
       resolveId(id) {
-        if (id === 'obsidian') return { id, external: true };
+        if (id === 'obsidian') return id;
+      },
+      load(id) {
+        if (id === 'obsidian') return 'export {};';
       },
     },
   ],

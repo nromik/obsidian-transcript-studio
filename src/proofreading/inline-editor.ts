@@ -114,8 +114,8 @@ export class InlineSegmentEditor extends Component {
       }
     };
     const resize = (): void => {
-      this.input.style.height = 'auto';
-      this.input.style.height = `${this.input.scrollHeight + 2}px`;
+      this.input.setCssProps({ '--ts-editor-height': 'auto' });
+      this.input.setCssProps({ '--ts-editor-height': `${this.input.scrollHeight + 2}px` });
     };
     this.input.oninput = resize;
     const Observer = this.input.ownerDocument?.defaultView?.ResizeObserver;

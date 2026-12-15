@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --registry=https://registry.npmjs.org/
       - run: npm run check
       - run: npm run build:player
       - run: mkdir -p pages/player/v1 && cp player-dist/* pages/player/ && cp player-dist/* pages/player/v1/

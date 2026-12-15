@@ -2,6 +2,7 @@ import type { Segment, SourceSpan, TranscriptDocument } from '../transcript/pars
 import { markdownPointOffset } from './markdown-selection';
 import { selectionSpan } from './anchor';
 import { readAnnotations } from './reader';
+import { caretRangeAtPoint } from './caret';
 
 const clean = (fragment: DocumentFragment): string => {
   fragment
@@ -53,12 +54,11 @@ export function cursorSourceOffset(
   point?: { readonly x: number; readonly y: number },
 ): number | null {
   const dom = host.ownerDocument;
-  const range =
-    point && typeof dom.caretRangeFromPoint === 'function'
-      ? dom.caretRangeFromPoint(point.x, point.y)
-      : dom.getSelection()?.rangeCount === 1
-        ? dom.getSelection()?.getRangeAt(0)
-        : null;
+  const range = point
+    ? caretRangeAtPoint(host, point.x, point.y)
+    : dom.getSelection()?.rangeCount === 1
+      ? dom.getSelection()?.getRangeAt(0)
+      : null;
   if (
     !range ||
     !host.contains(range.startContainer) ||

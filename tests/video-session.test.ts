@@ -300,3 +300,39 @@ it('hiding during a pending popout cancels its player and clears fragment playba
   await test.session.show();
   expect(host.players[0]?.state.playing).toBe(false);
 });
+
+it('stops playback on plugin unload without detaching the native popout or restoring playback', async () => {
+  const test = setup();
+  await test.session.play(1000);
+  const player = host.players[0];
+  test.session.stop(true);
+  test.session.onunload();
+  expect(test.leaf.detach).not.toHaveBeenCalled();
+  expect(player?.onunload).toHaveBeenCalledOnce();
+  expect(test.view.onClosed).toBeNull();
+  player?.onTime(2000);
+  await test.session.play(3000);
+  expect(test.onTime).not.toHaveBeenCalled();
+  expect(host.players).toHaveLength(1);
+});
+
+it.each(['setViewState', 'loadIfDeferred'] as const)(
+  'preserves the popout when plugin unload interrupts %s',
+  async (method) => {
+    const test = setup();
+    let resolve: (() => void) | undefined;
+    test.leaf[method].mockImplementationOnce(
+      () =>
+        new Promise<void>((done) => {
+          resolve = done;
+        }),
+    );
+    const pending = test.session.play(1000);
+    await Promise.resolve();
+    test.session.stop(true);
+    resolve?.();
+    await pending;
+    expect(test.leaf.detach).not.toHaveBeenCalled();
+    expect(host.players).toHaveLength(0);
+  },
+);

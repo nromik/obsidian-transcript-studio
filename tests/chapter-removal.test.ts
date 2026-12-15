@@ -74,7 +74,7 @@ const host = vi.hoisted(() => {
     panel: new Element(),
     title: new Element(),
     root: new Element(),
-    properties: {} as Record<string, unknown>,
+    properties: {},
     inputChanged: null as null | ((value: string) => void),
     mergeChanged: null as null | ((value: string) => void),
     source: '',
@@ -134,7 +134,8 @@ vi.mock('obsidian', () => ({
   },
   parseYaml: (text: string) => {
     try {
-      return JSON.parse(text);
+      const parsed: unknown = JSON.parse(text);
+      return parsed;
     } catch {
       return structuredClone(host.properties);
     }

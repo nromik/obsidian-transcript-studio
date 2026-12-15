@@ -22,6 +22,7 @@ export class VideoSession extends Component {
   private leaf: WorkspaceLeaf | null = null;
   private generation = 0;
   private closed = false;
+  private preserveLayout = false;
   private started = false;
   private visible = true;
   private opening: Promise<void> | null = null;
@@ -166,12 +167,12 @@ export class VideoSession extends Component {
         this.leaf = leaf;
         await leaf.setViewState({ type: VIDEO_VIEW, active: true });
         if (generation !== this.generation) {
-          leaf.detach();
+          if (!this.preserveLayout) leaf.detach();
           return;
         }
         await leaf.loadIfDeferred();
         if (generation !== this.generation) {
-          leaf.detach();
+          if (!this.preserveLayout) leaf.detach();
           return;
         }
         if (!this.workspace.getLeavesOfType(VIDEO_VIEW).includes(leaf)) {
@@ -249,12 +250,19 @@ export class VideoSession extends Component {
     }
     const leaf = this.leaf;
     this.leaf = null;
-    leaf?.detach();
+    if (leaf?.view instanceof VideoView) leaf.view.onClosed = null;
+    if (!this.preserveLayout) leaf?.detach();
     this.inlineHost.hidden = true;
   }
 
-  override onunload(): void {
+  stop(preserveLayout = false): void {
+    if (this.closed) return;
     this.closed = true;
+    this.preserveLayout = preserveLayout;
     this.release();
+  }
+
+  override onunload(): void {
+    this.stop();
   }
 }

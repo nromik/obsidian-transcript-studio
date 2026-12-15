@@ -44,7 +44,8 @@ export function mountStickySpeaker(
   if (!win) return;
   const host = body.createDiv({ cls: 'ts-sticky-speaker-host' });
   body.prepend(host);
-  const header = host.createDiv({ cls: 'ts-sticky-speaker-header' });
+  const clip = host.createDiv({ cls: 'ts-sticky-speaker-clip' });
+  const header = clip.createDiv({ cls: 'ts-sticky-speaker-header' });
   header.hidden = true;
   let visible: readonly SpeakerRun[] = [];
   let name: string | null = null;

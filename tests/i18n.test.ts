@@ -57,8 +57,12 @@ it('inserts Unicode and replacement metacharacters verbatim, without recursive i
 });
 
 it('rejects prototype keys and missing parameters at runtime', () => {
-  expect(() => Reflect.apply(t, null, ['toString'])).toThrow('Unknown translation key');
-  expect(() => Reflect.apply(t, null, ['ui.notSaved'])).toThrow('Missing translation parameter');
+  expect(() => {
+    Reflect.apply(t, null, ['toString']);
+  }).toThrow('Unknown translation key');
+  expect(() => {
+    Reflect.apply(t, null, ['ui.notSaved']);
+  }).toThrow('Missing translation parameter');
 });
 
 it('has compile-time checks for required parameters and dictionary keys', () => {

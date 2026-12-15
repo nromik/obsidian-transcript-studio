@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -21,11 +23,19 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --registry=https://registry.npmjs.org/ --no-audit --no-fund
 
       - run: node scripts/check-release.mjs "$GITHUB_REF_NAME"
 
       - run: npm run check
+
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
 
       - run: |
           gh release create "$GITHUB_REF_NAME" \

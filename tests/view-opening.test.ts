@@ -2,30 +2,38 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import type { Menu, TAbstractFile, View, WorkspaceLeaf } from 'obsidian';
 import type { ChapterDialogSettings } from '../src/chapters/dialog-settings';
 
-const host = vi.hoisted(() => ({
-  exportOpen: vi.fn(),
-  editorArguments: [] as unknown[][],
-  desktop: true,
-  layoutReady: null as (() => void) | null,
-  views: new Map<string, (leaf: WorkspaceLeaf) => View>(),
-  fileMenu: null as null | ((menu: Menu, file: TAbstractFile) => void),
-  commands: [] as { id: string; checkCallback?: (checking: boolean) => boolean }[],
-  enabled: true,
-  version: 1,
-  data: null as unknown,
-  applied: null as null | ((before: string, after: string) => void),
-  editorMatches: true,
-  dialogSettings: null as ChapterDialogSettings | null,
-  settingsChanged: null as ((settings: ChapterDialogSettings) => Promise<void>) | null,
-  saveData: vi.fn().mockResolvedValue(undefined),
-  leaf: {
-    view: {},
-    getViewState: vi.fn(() => ({ type: 'markdown', state: { mode: 'preview' } })),
-    setViewState: vi.fn().mockResolvedValue(undefined),
-    loadIfDeferred: vi.fn().mockResolvedValue(undefined),
-    detach: vi.fn(),
-  },
-}));
+const host = vi.hoisted(() => {
+  let data: unknown = null;
+  return {
+    exportOpen: vi.fn(),
+    editorArguments: [] as unknown[][],
+    desktop: true,
+    layoutReady: null as (() => void) | null,
+    views: new Map<string, (leaf: WorkspaceLeaf) => View>(),
+    fileMenu: null as null | ((menu: Menu, file: TAbstractFile) => void),
+    commands: [] as { id: string; checkCallback?: (checking: boolean) => boolean }[],
+    enabled: true,
+    version: 1,
+    get data(): unknown {
+      return data;
+    },
+    set data(value: unknown) {
+      data = value;
+    },
+    applied: null as null | ((before: string, after: string) => void),
+    editorMatches: true,
+    dialogSettings: null as ChapterDialogSettings | null,
+    settingsChanged: null as ((settings: ChapterDialogSettings) => Promise<void>) | null,
+    saveData: vi.fn<(data: unknown) => Promise<void>>().mockResolvedValue(undefined),
+    leaf: {
+      view: {},
+      getViewState: vi.fn(() => ({ type: 'markdown', state: { mode: 'preview' } })),
+      setViewState: vi.fn().mockResolvedValue(undefined),
+      loadIfDeferred: vi.fn().mockResolvedValue(undefined),
+      detach: vi.fn(),
+    },
+  };
+});
 vi.mock('../src/proofreading/inline-editor', () => ({
   InlineSegmentEditor: class {
     constructor(...args: unknown[]) {
@@ -334,7 +342,7 @@ it('keeps video location in each transcript view state and falls back to inline 
   expect(first.getState()).toMatchObject({ videoLocation: 'inline' });
   expect(host.views.has('transcript-studio-video')).toBe(true);
   plugin.onunload();
-  expect(plugin.app.workspace.detachLeavesOfType).toHaveBeenCalledWith('transcript-studio-video');
+  expect(vi.spyOn(plugin.app.workspace, 'detachLeavesOfType')).not.toHaveBeenCalled();
 });
 
 it('removes restored unbound video leaves without loading a player or making a new window', async () => {
@@ -394,6 +402,9 @@ it('refuses stale inline writes after context changes or plugin unload', async (
 
 // Exercise the actual view handlers without starting an Obsidian window or YouTube.
 class ToolbarButton {
+  instanceOf(type: typeof ToolbarButton): boolean {
+    return this instanceof type;
+  }
   attributes = new Map<string, string>();
   disabled = false;
   onclick: (() => void) | null = null;
@@ -445,6 +456,7 @@ async function toolbarView() {
     revealActive(element: unknown): void;
   };
   view.toolbar = {
+    ownerDocument: { defaultView: globalThis },
     children: { item: (index: number) => buttons[index] ?? null },
     createEl: () => {
       const button = new ToolbarButton();
@@ -453,6 +465,7 @@ async function toolbarView() {
     },
     style: {},
   };
+  view.contentEl = { ownerDocument: { defaultView: globalThis, getSelection: () => null } };
   view.syncToolbar();
   return { view, buttons, plugin };
 }
@@ -506,12 +519,12 @@ it('tracks active playback with highlighting off, suspends scrolling during edit
     view.updateActive(1500);
     expect(view.active).toBe(element);
     expect(element.toggleClass).toHaveBeenCalledWith('is-active', false);
-    expect(view.revealActive).not.toHaveBeenCalled();
+    expect(vi.spyOn(view, 'revealActive')).not.toHaveBeenCalled();
     expect(view.follow).toBe(true);
     buttons[1]?.onclick?.();
     view.editing = null;
     buttons[1]?.onclick?.();
-    expect(view.revealActive).toHaveBeenCalledWith(element);
+    expect(vi.spyOn(view, 'revealActive')).toHaveBeenCalledWith(element);
     expect(view.highlight).toBe(false);
     buttons[2]?.onclick?.();
     expect(element.toggleClass).toHaveBeenLastCalledWith('is-active', true);
@@ -569,11 +582,11 @@ it('edits the currently playing segment after playback advances beyond the click
     view.beginEditing = vi.fn();
     view.updateActive(1200);
     buttons[9]?.onclick?.();
-    expect(view.beginEditing).toHaveBeenCalledWith(next, 50);
+    expect(vi.spyOn(view, 'beginEditing')).toHaveBeenCalledWith(next, 50);
     // An explicit new selection still takes priority until playback advances again.
     view.selected = first;
     buttons[9]?.onclick?.();
-    expect(view.beginEditing).toHaveBeenLastCalledWith(first, 10);
+    expect(vi.spyOn(view, 'beginEditing')).toHaveBeenLastCalledWith(first, 10);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -699,8 +712,8 @@ it('saves the native buffer before replacing its leaf and restores native mode o
   expect(save.mock.invocationCallOrder[0]).toBeLessThan(
     host.leaf.setViewState.mock.invocationCallOrder[0] ?? 0,
   );
-  expect(plugin.app.workspace.createLeafBySplit).not.toHaveBeenCalled();
-  expect(plugin.app.workspace.getLeaf).not.toHaveBeenCalled();
+  expect(vi.spyOn(plugin.app.workspace, 'createLeafBySplit')).not.toHaveBeenCalled();
+  expect(vi.spyOn(plugin.app.workspace, 'getLeaf')).not.toHaveBeenCalled();
   await plugin.openMarkdown(file, host.leaf as unknown as WorkspaceLeaf);
   expect(host.leaf.setViewState).toHaveBeenLastCalledWith(
     expect.objectContaining({ type: 'markdown', state: { mode: 'preview', file: file.path } }),
@@ -737,7 +750,11 @@ it('blocks same-leaf switching while an inline editor is open and permits an exp
   expect(focus).toHaveBeenCalledOnce();
   expect(host.leaf.setViewState).not.toHaveBeenCalled();
   await plugin.openMarkdown(file, host.leaf as unknown as WorkspaceLeaf, true);
-  expect(plugin.app.workspace.createLeafBySplit).toHaveBeenCalledWith(host.leaf, 'vertical', true);
+  expect(vi.spyOn(plugin.app.workspace, 'createLeafBySplit')).toHaveBeenCalledWith(
+    host.leaf,
+    'vertical',
+    true,
+  );
   expect(host.leaf.setViewState).toHaveBeenCalledWith(
     expect.objectContaining({ type: 'markdown' }),
   );
@@ -823,9 +840,9 @@ it('keeps Export before Display settings in Studio without the unavailable Impor
     expect(view.displayButton).toBe(buttons[5]?.element);
     expect(
       buttons.map(
-        (button) =>
+        (button): unknown =>
           button.element.classList.toggle.mock.calls.find(
-            ([name]) => name === 'is-group-start',
+            ([name]: unknown[]) => name === 'is-group-start',
           )?.[1],
       ),
     ).toEqual([false, true, false, true, false, true]);
@@ -892,8 +909,10 @@ it('offers a one-click pair, Chapters and Export in Markdown without duplicating
     expect(button.element.setAttribute).toHaveBeenCalledWith('aria-label', button.label);
   expect(
     buttons.map(
-      (button) =>
-        button.element.classList.toggle.mock.calls.find(([name]) => name === 'is-group-start')?.[1],
+      (button): unknown =>
+        button.element.classList.toggle.mock.calls.find(
+          ([name]: unknown[]) => name === 'is-group-start',
+        )?.[1],
     ),
   ).toEqual([false, true, false, true, false]);
   const chapters = vi.spyOn(plugin, 'openChapterDialog').mockImplementation(() => {});
@@ -908,7 +927,7 @@ it('offers a one-click pair, Chapters and Export in Markdown without duplicating
   expect(exports).toHaveBeenCalledWith(file);
   buttons.find((button) => button.label === 'Open Markdown and Transcript Studio')?.click();
   await vi.waitFor(() =>
-    expect(plugin.app.workspace.createLeafBySplit).toHaveBeenCalledWith(
+    expect(vi.spyOn(plugin.app.workspace, 'createLeafBySplit')).toHaveBeenCalledWith(
       host.leaf,
       'vertical',
       false,
@@ -1013,12 +1032,10 @@ it('persists and resets individual colors while refreshing labels without rerend
   ]);
   await plugin.setSpeakerColor('Alice', '#abcdef');
   expect(style.setProperty).toHaveBeenLastCalledWith('--ts-speaker-color', '#abcdef');
-  expect(view.refresh).not.toHaveBeenCalled();
-  expect(host.saveData).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      displaySettings: expect.objectContaining({ speakerColors: { Alice: '#abcdef' } }),
-    }),
-  );
+  expect(vi.spyOn(view, 'refresh')).not.toHaveBeenCalled();
+  expect(host.saveData.mock.lastCall?.[0]).toMatchObject({
+    displaySettings: { speakerColors: { Alice: '#abcdef' } },
+  });
   await plugin.setSpeakerColor('Alice', null);
   expect(plugin.displaySettings.speakerColors).toEqual({});
   expect(style.setProperty).toHaveBeenLastCalledWith(
@@ -1131,7 +1148,7 @@ it('offers resume only after manual interruption and resumes without changing pl
     expect(view.follow).toBe(true);
     expect(view.followPausedByScroll).toBe(false);
     expect(view.followNotice.hidden).toBe(true);
-    expect(view.revealActive).toHaveBeenCalledWith(active);
+    expect(vi.spyOn(view, 'revealActive')).toHaveBeenCalledWith(active);
     expect(media.playing).toBe(true);
     expect(media.togglePlayback).not.toHaveBeenCalled();
     expect(view.highlight).toBe(true);
@@ -1308,7 +1325,7 @@ it('resumes only after a manual return settles, preserving position and the enab
     expect(view.followPausedByScroll).toBe(true);
     await vi.advanceTimersByTimeAsync(1);
     expect(view.followPausedByScroll).toBe(false);
-    expect(view.revealActive).not.toHaveBeenCalled();
+    expect(vi.spyOn(view, 'revealActive')).not.toHaveBeenCalled();
     view.pauseFollow();
     view.followBlocked = () => true;
     view.beginManualScroll();
@@ -1361,7 +1378,7 @@ it('counts pinned video once and retries following the same active fragment afte
     view.timedElements = [{ startMs: 0, endMs: 1000, element }];
     view.revealActive = vi.fn();
     view.updateActive(500);
-    expect(view.revealActive).toHaveBeenCalledWith(element);
+    expect(vi.spyOn(view, 'revealActive')).toHaveBeenCalledWith(element);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -1415,7 +1432,7 @@ it('clears the active fragment at its end without following into the empty tail'
     view.updateActive(1000);
     view.updateActive(1200);
     expect(view.active).toBeNull();
-    expect(view.revealActive).not.toHaveBeenCalled();
+    expect(vi.spyOn(view, 'revealActive')).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
   }
@@ -1552,4 +1569,40 @@ it('reloads valid annotation preview layouts and ignores invalid stored values',
   }
   host.data = { annotationPreviewLayout: 'invalid' };
   expect((await open()).annotationPreviewLayout).toBe('replace');
+});
+
+it('preserves transcript leaves and state while stopping playback on plugin unload', async () => {
+  const plugin = await open();
+  const view = host.views.get('transcript-studio')?.(host.leaf as unknown as WorkspaceLeaf);
+  if (!view) throw new Error('Missing transcript view');
+  const stop = vi.fn();
+  Object.assign(view, { media: { stop } });
+  host.leaf.view = view;
+  vi.spyOn(plugin.app.workspace, 'getLeavesOfType').mockReturnValue([
+    host.leaf as unknown as WorkspaceLeaf,
+  ]);
+  const before = view.getState();
+  host.leaf.setViewState.mockClear();
+  plugin.onunload();
+  expect(stop).toHaveBeenCalledExactlyOnceWith(true);
+  expect(host.leaf.setViewState).not.toHaveBeenCalled();
+  expect(host.leaf.detach).not.toHaveBeenCalled();
+  expect(vi.spyOn(plugin.app.workspace, 'detachLeavesOfType')).not.toHaveBeenCalled();
+  expect(view.getState()).toEqual(before);
+});
+
+it('cancels follow resumption in the window that created its timer after moving the view', async () => {
+  const { view } = await toolbarView();
+  try {
+    const firstWindow = { setTimeout: vi.fn(() => 123), clearTimeout: vi.fn() };
+    const secondWindow = { clearTimeout: vi.fn() };
+    view.contentEl = { ownerDocument: { defaultView: firstWindow } };
+    view.beginManualScroll();
+    view.contentEl = { ownerDocument: { defaultView: secondWindow } };
+    view.setFollow(false);
+    expect(firstWindow.clearTimeout).toHaveBeenCalledExactlyOnceWith(123);
+    expect(secondWindow.clearTimeout).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

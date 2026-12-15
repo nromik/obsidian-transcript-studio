@@ -9,13 +9,13 @@ export function speakerPickerColor(
 ): string {
   const color = speakerColor(name, settings);
   if (/^#[0-9a-f]{6}$/i.test(color)) return color;
-  const probe = parent.ownerDocument.createElement('span');
+  const probe = createSpan();
   probe.style.color = color;
   probe.hidden = true;
   parent.appendChild(probe);
   try {
     const resolved = parent.ownerDocument.defaultView?.getComputedStyle(probe).color;
-    const canvas = parent.ownerDocument.createElement('canvas');
+    const canvas = createEl('canvas');
     canvas.width = canvas.height = 1;
     const context = canvas.getContext('2d');
     if (!resolved || !context) return settings.speakerColor;

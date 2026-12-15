@@ -1,10 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { hostedPlayer } from '../src/media/hosted-player';
 import { installHostedPage } from '../src/media/hosted-page';
-import { bridgeCommand, bridgeEvent } from '../src/media/bridge-protocol';
 import type { YoutubeOptions } from '../src/media/youtube';
+import { bridgeCommand, bridgeEvent } from '../src/media/bridge-protocol';
 
-function options(): YoutubeOptions {
+function options() {
   return {
     videoId: 'M7lc1UVf-VE',
     playerVars: { autoplay: 1, start: 5, playsinline: 1, origin: 'capacitor://localhost' },
@@ -105,7 +105,7 @@ it('pins the HTTPS destination, transfers a private port and restores controls a
   host.player.seekTo(12.123, true);
   host.player.playVideo();
   host.player.pauseVideo();
-  expect(host.port1.postMessage.mock.calls.map(([value]) => value)).toEqual([
+  expect(host.port1.postMessage.mock.calls.map(([value]: unknown[]) => value)).toEqual([
     { type: 'seek', value: 12.123 },
     { type: 'play' },
     { type: 'pause' },
@@ -175,13 +175,11 @@ it('hosted page verifies the parent and token before loading YouTube and accepts
       },
     },
   };
-  const append = vi.fn();
+  const script = { src: '' };
   const frame = { title: '' };
   const doc = {
-    head: { append },
-    createElement: () => ({}),
     getElementById: () => ({}),
-    querySelector: () => frame,
+    querySelector: (selector: string) => (selector === '#youtube-api' ? script : frame),
   };
   installHostedPage(win as unknown as Window, doc as unknown as Document);
   const channel = port();
@@ -199,9 +197,9 @@ it('hosted page verifies the parent and token before loading YouTube and accepts
     data: { ...data, token: 'wrong' },
     ports: [channel],
   });
-  expect(append).not.toHaveBeenCalled();
+  expect(script.src).toBe('');
   listeners.get('message')?.({ source: parent, data, ports: [channel] });
-  expect(append).toHaveBeenCalledOnce();
+  expect(script.src).toBe('https://www.youtube.com/iframe_api');
   vi.advanceTimersByTime(100);
   expect(config?.playerVars.origin).toBe('https://example.com');
   channel.onmessage?.({ data: { type: 'seek', value: 8 } });
@@ -229,6 +227,44 @@ it('rejects an incompatible ready and ignores late events after failure', () => 
   expect(host.config.events.onFailure).toHaveBeenCalledOnce();
   expect(host.config.events.onReady).not.toHaveBeenCalled();
   host.player.destroy();
+});
+
+it.each(['missing', 'error'])('reports a %s hosted script loader and cleans up', (failure) => {
+  vi.useFakeTimers();
+  const listeners = new Map<string, (event: unknown) => void>();
+  const parent = {};
+  const token = '12345678-1234-1234-1234-123456789abc';
+  const win = {
+    parent,
+    location: { hash: `#${token}`, protocol: 'https:', origin: 'https://example.com' },
+    addEventListener: (type: string, callback: (event: unknown) => void) =>
+      listeners.set(type, callback),
+    removeEventListener: vi.fn(),
+    setInterval,
+    clearInterval,
+  };
+  const script = { src: '', onerror: null as (() => void) | null };
+  const doc = { querySelector: () => (failure === 'missing' ? null : script) };
+  installHostedPage(win as unknown as Window, doc as unknown as Document);
+  const channel = port();
+  listeners.get('message')?.({
+    source: parent,
+    data: {
+      type: 'transcript-studio-player-v1',
+      token,
+      videoId: 'M7lc1UVf-VE',
+      start: 0,
+      autoplay: 0,
+      title: 'Video',
+    },
+    ports: [channel],
+  });
+  if (failure === 'error') script.onerror?.();
+  vi.advanceTimersByTime(11000);
+  expect(channel.postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'failed' });
+  channel.onmessage?.({ data: { type: 'destroy' } });
+  expect(channel.close).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 it('detects a silent bridge, grants resume grace and removes listeners on disposal', () => {

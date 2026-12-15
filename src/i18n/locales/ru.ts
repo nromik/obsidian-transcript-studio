@@ -341,7 +341,7 @@ export const ru = {
   'ui.thisViewOnlyHideToPausePlay':
     'Только для этого вида. Скрытие приостанавливает видео; воспроизведение возвращает его.',
   'ui.videoHeight': 'Высота видео',
-  'ui.thisViewOnlyPx': 'Только для этого вида · 200–900 px.',
+  'ui.thisViewOnlyPx': 'Только для этого вида · {height} px (200–900).',
   'ui.layout': 'Компоновка',
   'ui.grouping': 'Группировка',
   'ui.paragraph': 'Абзац',

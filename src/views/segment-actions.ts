@@ -22,7 +22,9 @@ export function bindSegmentActions(element: HTMLElement, actions: SegmentActions
       target &&
       'closest' in target &&
       typeof target.closest === 'function' &&
-      target.closest('a, button, input, textarea, audio, video, .transcript-studio-inline-editor')
+      (target as Element).closest(
+        'a, button, input, textarea, audio, video, .transcript-studio-inline-editor',
+      )
     );
   };
   const edit = (event: Event): void => {

@@ -208,7 +208,9 @@ Development:
 ## Privacy and data ownership
 
 Transcripts stay as Markdown files in your Obsidian vault. Core transcript work requires no backend or account. YouTube playback loads the external provider
-only after an explicit playback action. Diagnostics stay local; reporting provides a preview and explicit opt-in for diagnostic details. See
+only after an explicit playback action. On desktop and Android, the official YouTube IFrame API script runs in the Obsidian window and creates the video iframe.
+This script is remote executable code in the plugin's host context; isolating it remains an unresolved security risk. iOS uses the sandboxed hosted player
+described below. Diagnostics stay local; reporting provides a preview and explicit opt-in for diagnostic details. See
 [diagnostics and bug reporting](docs/DIAGNOSTICS.md) for data handling.
 
 ## Contributing and support

@@ -4,9 +4,11 @@ Use the root [contribution policy](../CONTRIBUTING.md). Read only sections relev
 
 ## Local development
 
-Use Node 22+ and `npm ci`. Keep the repository outside a disposable Obsidian Desktop test vault. Create that vault through Obsidian's vault switcher, then copy
-`.env.example` to `.env` and set `OBSIDIAN_VAULT_PATH` to the vault directory (spaces are supported). Set `OBSIDIAN_DEBUG_PORT`, default 9222. The link scripts
-read `.env`; no personal paths belong in Git.
+Use Node 22+ and `npm ci`. Always pass `--registry=https://registry.npmjs.org/` on install/update/ci commands because environment configuration can override
+`.npmrc`. Install and update modules from `https://registry.npmjs.org/`, as configured in `.npmrc`. Keep lockfile tarball URLs on that registry; do not commit
+private mirror URLs or authentication settings. Keep the repository outside a disposable Obsidian Desktop test vault. Create that vault through Obsidian's vault
+switcher, then copy `.env.example` to `.env` and set `OBSIDIAN_VAULT_PATH` to the vault directory (spaces are supported). Set `OBSIDIAN_DEBUG_PORT`,
+default 9222. The link scripts read `.env`; no personal paths belong in Git.
 
 Run `npm run build`, then `npm run vault:link`. Enable Transcript Studio in Community plugins. Linking twice is safe. Existing directories or other links cause
 a conflict: manually move your old installation and preserve its data before retrying. `npm run vault:unlink` removes only this project's link. Never delete a

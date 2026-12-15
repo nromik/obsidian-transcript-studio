@@ -224,7 +224,7 @@ export function readAnnotations(document: TranscriptDocument): readonly Annotati
           prefix =
             prefix.slice(0, span.start - segment.body.start) +
             prefix.slice(span.end - segment.body.start);
-      const highlight = /(?<!\\)==((?:(?!==)[^\n])*)==$/.exec(prefix);
+      const highlight = /(?:^|[^\\])==((?:(?!==)[^\n])*)==$/.exec(prefix);
       if (highlight?.[1])
         length = visibleCharacters(highlight[1], { start: 0, end: highlight[1].length }, []).length;
     }

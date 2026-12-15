@@ -260,3 +260,11 @@ it('counts escaped Markdown punctuation and intraword underscores as visible tex
   expect(first('[00:00] \\*word*%%ts:6 Note%%').targetText).toBe('*word*');
   expect(first('[00:00] foo_bar_baz%%ts:11 Note%%').targetText).toBe('foo_bar_baz');
 });
+
+it.each(['', 'prefix ', '\n'])(
+  'anchors a native comment to an unescaped highlight after %j',
+  (prefix) => {
+    expect(first(`[00:00] ${prefix}==word==%%Note%%`).targetText).toBe('word');
+    expect(first(`[00:00] ${prefix}\\==word==%%Note%%`).targetText).toBeUndefined();
+  },
+);

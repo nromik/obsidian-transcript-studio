@@ -13,9 +13,7 @@ class NodeStub {
   style = { setProperty: vi.fn() };
   tagName = 'DIV';
   get firstElementChild(): NodeStub | null {
-    return (
-      (this.children.find((child) => child instanceof NodeStub) as NodeStub | undefined) ?? null
-    );
+    return this.children.find((child): child is NodeStub => child instanceof NodeStub) ?? null;
   }
   prepend(...nodes: (NodeStub | string)[]): void {
     this.children = [...nodes, ...this.children.filter((child) => !nodes.includes(child))];

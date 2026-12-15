@@ -42,8 +42,9 @@ Host compatibility verification is pending in TS-010.
 
 VideoSession owns one YoutubePlayer, mounted inline or in a native VideoView created with public Workspace.openPopoutLeaf. Per-view placement lives in workspace
 state. Switching placement captures playback/audio state, disposes the old player, and starts a replacement in the chosen document. Generation checks reject
-late window opens and callbacks. Both source-view and popout closure release the player; plugin unload also detaches video leaves. Audio controls belong to the
-native YouTube player; its volume/mute state is captured through the official API when transferring placement.
+late window opens and callbacks. Both source-view and popout closure release the player; plugin unload stops playback and clears callbacks while leaving native
+leaves and their layout to Obsidian. Audio controls belong to the native YouTube player; its volume/mute state is captured through the official API when
+transferring placement.
 
 Inline segment editing (ADR 0011) uses existing projection source offsets. `src/proofreading/segment-edit.ts` plans pure body-only replacements and reparses to
 protect transcript structure. `src/proofreading/inline-editor.ts` owns the transient editor UI; drafts defer TranscriptView rerenders and pause follow

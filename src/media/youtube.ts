@@ -41,7 +41,7 @@ async function loadApi(doc: Document, signal: AbortSignal): Promise<YoutubeApi> 
   if (!win) throw new Error(t('media.youtube.playerWindowIsUnavailable'));
   if (win.YT?.Player) return win.YT;
   if (!doc.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
-    const script = doc.createElement('script');
+    const script = createEl('script');
     script.src = 'https://www.youtube.com/iframe_api';
     doc.head.append(script);
   }

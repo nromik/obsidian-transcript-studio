@@ -19,7 +19,8 @@ describe('local diagnostics', () => {
         throw new Error('private');
       }, 'view'),
     ).toBeUndefined();
-    expect(await diagnostics.run(() => Promise.reject('secret'), 'view')).toBeUndefined();
+    const fail = vi.fn().mockRejectedValue('secret');
+    expect(await diagnostics.run(fail, 'view')).toBeUndefined();
     expect(await diagnostics.run(() => 42, 'view')).toBe(42);
     diagnostics.dispose();
     diagnostics.report('late', 'view');

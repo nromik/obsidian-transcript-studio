@@ -66,3 +66,11 @@ or new dependency was added. This is a source audit, not a browser penetration o
 
 The experimental Embed setting and standalone native embed PoC have been removed. iOS uses the hosted player; obsolete saved `iosYoutubePlayer` values are
 ignored. Desktop/Android retain the direct API path. No note migration is needed.
+
+## Direct-player security boundary
+
+Desktop and Android load `https://www.youtube.com/iframe_api` into the owning Obsidian document only after explicit playback. The API script executes in the
+host document; the video iframe alone does not isolate that script from the plugin context. This is a confirmed remote-code trust boundary, not an obfuscated
+bundle match or proof of malicious behavior. The README discloses it. The release-fix scope explicitly retains this architecture; isolation remains unresolved
+and no security approval is claimed. Moving every platform to the existing sandboxed HTTPS player would add a hosting dependency to desktop/Android playback and
+requires separate cross-platform playback acceptance. Keep the source and bundle scanner finding visible until that work is verified.

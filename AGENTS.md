@@ -40,6 +40,18 @@ For visual recovery against a reference mockup, follow the mandatory
 Lint, type checks, unit tests and builds do not constitute visual acceptance. Mark UI work fully verified only after inspecting the rendered interface;
 explicitly report unavailable runtime/visual checks. Never claim visual verification without actual evidence or claim untested states passed.
 
+## Dependency registry
+
+Always pass `--registry=https://registry.npmjs.org/` to npm install/update/ci commands (environment configuration can override `.npmrc`). Use
+`https://registry.npmjs.org/` for npm modules. Keep `.npmrc` and every `package-lock.json` resolved tarball URL on that registry; never commit private mirror
+URLs or registry credentials.
+
 ## Documentation maintenance
 
 Keep documentation consistent with the implementation. Follow `CONTRIBUTING.md` for documentation updates and `development/RELEASE.md` for release preparation.
+
+## Release validation
+
+Before preparing or publishing a release, use the `obsidian-release-review` skill.
+
+Do not publish a release with unresolved blocking findings or incomplete required checks.

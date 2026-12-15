@@ -332,7 +332,7 @@ export const en = {
   'ui.showVideo': 'Show video',
   'ui.thisViewOnlyHideToPausePlay': 'This view only. Hide to pause; Play restores video.',
   'ui.videoHeight': 'Video height',
-  'ui.thisViewOnlyPx': 'This view only · 200–900 px.',
+  'ui.thisViewOnlyPx': 'This view only · {height} px (200–900).',
   'ui.layout': 'Layout',
   'ui.grouping': 'Grouping',
   'ui.paragraph': 'Paragraph',

@@ -42,3 +42,21 @@ UI owns native host adapters and consent. This separation allows a future author
 
 Public repository visibility, MVP release, BRAT installation and community catalog submission are separate decisions. Review support/security destinations and
 privacy before visibility changes. Verify artifacts and actual installation before advertising distribution channels. No automatic push, tag or release.
+
+## Asset provenance
+
+Stable and development release workflows validate the plugin and attest the exact `main.js`, `manifest.json` and `styles.css` before publishing. Attestation
+requires GitHub OIDC and attestation permissions, plus repository/account support for GitHub artifact attestations. A local build cannot verify that service.
+After an authorized release, download its assets and run `gh attestation verify main.js --repo nromik/obsidian-transcript-studio` and the same command for
+`manifest.json` and `styles.css`. Record successful verification separately from local workflow review. Do not skip a failed attestation step to publish.
+
+The test runner uses Vitest 4. The Obsidian test boundary resolves a virtual module supplied by each test's mock, without bundling or executing Obsidian outside
+the host. The scoped `eslint-plugin-n` override updates the version pinned by Microsoft's SDL lint plugin to remove its vulnerable minimatch dependency; keep it
+until the upstream dependency pin is updated. Official Obsidian rules remain enabled.
+
+## Public scanner dependency installation
+
+`.npmrc` uses the public npm registry and committed lockfile tarballs must remain anonymously accessible. A local install through an authenticated mirror or a
+warm cache is insufficient for community source review. Check lockfile registry hosts and reproduce `npm ci --registry=https://registry.npmjs.org/` in a clean
+snapshot with empty cache and isolated user/global npm configs, without npm authentication tokens. Preserve locked versions and integrity hashes when replacing
+verified mirror tarball URLs. An external scanner's dependency-install failure keeps its dependency-aware checks blocked until that scanner is rerun.

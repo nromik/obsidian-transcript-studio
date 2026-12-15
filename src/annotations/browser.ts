@@ -68,8 +68,7 @@ export class AnnotationBrowser extends MovableModal {
       const metadata = article.createDiv({ cls: 'ts-annotation-browser-meta' });
       if (entry.startMs !== null) {
         const time = entry.startMs;
-        if (this.actions.playable === false)
-          metadata.createEl('span', { text: this.actions.time(time) });
+        if (this.actions.playable === false) metadata.createSpan({ text: this.actions.time(time) });
         else {
           const play = metadata.createEl('button', {
             text: this.actions.time(time),
@@ -81,7 +80,7 @@ export class AnnotationBrowser extends MovableModal {
           play.onclick = () => this.actions.play(time);
         }
       }
-      if (entry.speaker) metadata.createEl('span', { text: entry.speaker });
+      if (entry.speaker) metadata.createSpan({ text: entry.speaker });
       article.createEl('p', { text: entry.annotation.text, cls: 'ts-annotation-browser-body' });
       if (entry.annotation.anchor && !entry.annotation.anchorTarget)
         article.createEl('p', { text: t('annotations.orphaned'), attr: { role: 'status' } });

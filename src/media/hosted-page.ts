@@ -132,15 +132,20 @@ export function installHostedPage(win: Window, doc: Document): void {
         send({ type: 'failed' });
       }
     }, 100);
-    const script = doc.createElement('script');
-    script.src = 'https://www.youtube.com/iframe_api';
+    // The standalone HTML declares this loader; only a validated handshake starts it.
+    const script = doc.querySelector<HTMLScriptElement>('#youtube-api');
+    if (!script) {
+      win.clearInterval(loading);
+      send({ type: 'failed' });
+      return;
+    }
     script.onerror = () => {
       win.clearInterval(loading);
       send({ type: 'failed' });
     };
-    doc.head.append(script);
+    script.src = 'https://www.youtube.com/iframe_api';
   };
   win.addEventListener('message', onHandshake);
 }
 
-if (typeof window !== 'undefined') installHostedPage(window, document);
+if (typeof window !== 'undefined') installHostedPage(window, window.document);

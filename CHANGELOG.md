@@ -4,6 +4,16 @@ All notable user-facing changes to Transcript Studio are documented here, follow
 
 ## [Unreleased]
 
+- Replace CSS features flagged by the older Obsidian scanner and remove `:has()` selectors while retaining annotation, display-settings and sticky-speaker
+  behavior. Wrapped active text keeps its highlight with simpler line-edge decoration.
+- Make dependency installation portable to public source reviewers, expose searchable settings on Obsidian 1.13+ with the legacy fallback, and fix remaining
+  preview styling and DOM-helper scanner findings.
+
+- Fix release validation errors, older-iOS regex compatibility and cross-window DOM/timer handling; preserve native workspace leaves while stopping playback on
+  plugin unload.
+- Update vulnerable development tooling and the Vitest Obsidian mock boundary; add provenance attestations before stable and development release publication.
+- Document the unresolved direct YouTube API script trust boundary without changing playback architecture.
+
 ## [0.2.0]
 
 Cumulative changes since 0.1.0. Prepared for release; publication date pending.

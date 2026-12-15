@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release-dev:
@@ -30,7 +32,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --registry=https://registry.npmjs.org/
 
       - name: Generate dev version
         id: version
@@ -64,8 +66,16 @@ jobs:
           );
           NODE
 
-      - name: Build plugin
-        run: npm run build
+      - name: Validate and build plugin
+        run: npm run check
+
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
 
       - name: Publish dev release
         shell: bash

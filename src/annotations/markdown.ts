@@ -27,7 +27,7 @@ export function normalizeAnnotationBreaks(host: HTMLElement): void {
     }
     for (const node of nodes) {
       const lines = node.data.split(/\r?\n/);
-      const fragment = document.createDocumentFragment();
+      const fragment = createFragment();
       for (const [index, line] of lines.entries()) {
         if (index > 0) {
           const before = lines[index - 1] ?? '';
@@ -42,7 +42,7 @@ export function normalizeAnnotationBreaks(host: HTMLElement): void {
             !(previous?.nodeType === 1 && (previous as Element).tagName === 'BR') &&
             !(following?.nodeType === 1 && (following as Element).tagName === 'BR')
           )
-            fragment.append(document.createElement('br'));
+            fragment.append(createEl('br'));
         }
         fragment.append(document.createTextNode(line));
       }

@@ -18,15 +18,20 @@ vi.mock('../src/annotations/preview', () => ({ showAnnotationPreview: vi.fn() })
 class Element {
   children: Element[] = [];
   text = '';
+  attributes: Record<string, string> = {};
   hidden = false;
   open = false;
   constructor(
     readonly tag = 'div',
     readonly cls = '',
   ) {}
-  createEl(tag: string, options?: { cls?: string; text?: string }): Element {
+  createEl(
+    tag: string,
+    options?: { cls?: string; text?: string; attr?: Record<string, string> },
+  ): Element {
     const child = new Element(tag, options?.cls);
     child.text = options?.text ?? '';
+    child.attributes = options?.attr ?? {};
     this.children.push(child);
     return child;
   }
@@ -99,6 +104,9 @@ it('renders inline and reference footnotes as superscript numbers, including mul
     source,
   );
   expect(paragraph.children).toHaveLength(11);
+  expect(paragraph.children.every((marker) => marker.attributes['data-kind'] === 'footnote')).toBe(
+    true,
+  );
   expect(
     paragraph.children.map((marker) => marker.children.map((child) => [child.tag, child.text])),
   ).toEqual(Array.from({ length: 11 }, (_, index) => [['sup', String(index + 1)]]));

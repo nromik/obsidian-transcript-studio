@@ -25,7 +25,7 @@ test('updates all metadata, preserves history and passes the release gate', () =
   execFileSync(process.execPath, [script, '0.2.0'], { cwd });
   execFileSync(process.execPath, [check, '0.2.0'], { cwd });
   for (const [path, fixture] of Object.entries(fixtures)) {
-    const actual = JSON.parse(readFileSync(join(cwd, path), 'utf8'));
+    const actual: unknown = JSON.parse(readFileSync(join(cwd, path), 'utf8'));
     const expected =
       path === 'versions.json'
         ? { ...fixture, '0.2.0': '1.8.0' }

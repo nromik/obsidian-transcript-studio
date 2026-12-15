@@ -164,7 +164,13 @@ export function timestampTokens(line: string): TimestampToken[] {
     if (closing) {
       if (!/^\d+:/.test(line.slice(i + 1))) continue;
       const tail = line.slice(i + 1);
-      const close = tail.search(/[\])}]|(?<!--)>/);
+      let close = -1;
+      for (const match of tail.matchAll(/[\])}]|>/g)) {
+        if (match[0] === '>' && tail.slice(Math.max(0, match.index - 2), match.index) === '--')
+          continue;
+        close = match.index;
+        break;
+      }
       const nextOpening = tail.search(/[[({<]/);
       if (nextOpening >= 0 && (close < 0 || nextOpening < close)) {
         i += nextOpening;

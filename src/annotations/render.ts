@@ -88,6 +88,7 @@ export async function renderAnnotations(
       cls: 'ts-annotation-marker',
       attr: {
         type: 'button',
+        'data-kind': first.kind,
         'aria-label':
           group.length > 1 ? t('annotations.groupCount', { count: group.length }) : label,
         'aria-expanded': 'false',
