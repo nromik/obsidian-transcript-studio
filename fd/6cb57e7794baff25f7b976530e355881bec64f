@@ -1,0 +1,27 @@
+CHANGELOG.md
+  s_36e5c3ddfaf67d::t_28caf2720149db 42-43
+  s_36e5c3ddfaf67d::t_a33771c407eae8 9,11,13,15-18,20-27,50-51,53-57,59-60,62-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "fd6cb57e7794baff25f7b976530e355881bec64f",
+  "prompts": {},
+  "sessions": {
+    "s_36e5c3ddfaf67d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278f5-c9fb-79a2-a819-fd237b03c424",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 22367,
+        "output_tokens": 4055,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 957825
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
