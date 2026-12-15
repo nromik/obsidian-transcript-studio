@@ -1,0 +1,36 @@
+.gitignore
+  s_5d4c1e2273c6c3::t_93395a91ecb503 18
+  s_5d4c1e2273c6c3::t_1a134a8fb7ffab 19
+esbuild.config.mjs
+  s_5d4c1e2273c6c3::t_93395a91ecb503 2,24-36
+development/CONTRIBUTING.md
+  s_5d4c1e2273c6c3::t_93395a91ecb503 21-24
+development/help/obsidian-local-dev-server.md
+  s_5d4c1e2273c6c3::t_49dc92bdd70bf6 5-21,24,39,42,48,86
+  s_5d4c1e2273c6c3::t_421fff087c8ac6 22-23
+tests/build-output.test.ts
+  s_5d4c1e2273c6c3::t_49dc92bdd70bf6 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "3e273d23243afbd85cb4ecb406d0763f12ad5018",
+  "prompts": {},
+  "sessions": {
+    "s_5d4c1e2273c6c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27637-3763-7082-8be0-9a066d67ff60",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 233807,
+        "output_tokens": 7614,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 1755087
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
