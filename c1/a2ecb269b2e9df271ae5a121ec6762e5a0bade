@@ -1,0 +1,21 @@
+README.md
+  s_c841d08c7fce00::t_7338b13cb937bd 97,99-102
+  s_c841d08c7fce00::t_4d5f897101124a 62-75
+  s_c841d08c7fce00::t_a4887205858c09 95,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "c1a2ecb269b2e9df271ae5a121ec6762e5a0bade",
+  "prompts": {},
+  "sessions": {
+    "s_c841d08c7fce00": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "6622727b-97df-4a82-916c-15ac66a17fca",
+        "model": "auto-smart"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    }
+  }
+}
