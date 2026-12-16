@@ -39,7 +39,7 @@ Both theme variants are shown explicitly for Markdown renderer compatibility; sc
 
 ### Synchronized playback
 
-- YouTube playback alongside transcripts, with an optional separate video window
+- YouTube playback alongside transcripts, with an optional separate video window on desktop
 - Active segment highlighting and timestamp navigation
 - Playback following with automatic scrolling
 - Controls for video visibility, size and pinning
@@ -59,15 +59,20 @@ Both theme variants are shown explicitly for Markdown renderer compatibility; sc
 - Saved local profiles and theme-aware presentation
 - Bundled English and Russian interface languages
 
-Native comment creation/editing is available as an implementation preview: plain `%%...%%`, optional author/date prefixes and `ts:N` ranges, with legacy
-annotation reading retained. See [annotations](docs/ANNOTATIONS.md) for positioning and current limits. Export previews for Markdown, TXT, JSON, YouTube
-chapters and Media Extended links are implemented but incomplete: TXT retains Markdown syntax, and annotation controls and native-host acceptance remain
-pending. See the [roadmap](development/ROADMAP.md).
+### Comments and notes
 
-## Feature demonstrations
+Comments are notes kept in the transcript Markdown. They use Obsidian comment syntax, `%%...%%`, and can include an optional author and date. The note stays in
+the file, so it remains available in the native editor.
 
-<!-- Add verified recordings at assets/demos/playback.gif, navigation.gif, annotations.gif and workspace.gif.
-The annotations demonstration must wait for managed annotation implementation and verification. -->
+- Right-click transcript text to add a comment at the cursor, at the start or end of a segment, or on selected text.
+- A comment on selected text stays attached to those words.
+- Choose **Hidden**, **Markers**, **Compact**, or **Expanded** to control how comments appear.
+- A new note can also be an HTML comment, a footnote, or a callout. A **Note** callout sits before or after a segment. -1from the toolbar to search notes, jump
+  to the text, or play from that time.
+
+See [annotations](docs/ANNOTATIONS.md) for positioning and current limits. Export previews for Markdown, TXT, JSON, YouTube chapters and Media Extended links
+are implemented but incomplete: TXT retains Markdown syntax, and annotation controls and native-host acceptance remain pending. See the
+[roadmap](development/ROADMAP.md).
 
 ## Use cases
 
@@ -82,35 +87,17 @@ The annotations demonstration must wait for managed annotation implementation an
 
 ## Installation
 
-Transcript Studio can be installed directly from GitHub using BRAT or manually.
+Install Transcript Studio from the [Obsidian community plugin directory](https://community.obsidian.md/plugins/transcript-studio). It requires Obsidian 1.8.0 or
+later.
 
-### Install via BRAT (recommended)
+### Community plugins (recommended)
 
-[BRAT](https://github.com/TfTHacker/obsidian42-brat) allows you to install and automatically update plugins directly from GitHub.
+1. Open **Settings → Community plugins**.
+2. Turn off Restricted mode if it is on.
+3. Select **Browse**, search for **Transcript Studio**, and choose **Install**.
+4. Enable **Transcript Studio**.
 
-1. Open **Settings → Community plugins** in Obsidian.
-2. Turn off Restricted Mode if necessary.
-3. Search for **BRAT**, install it, and enable it.
-4. Open BRAT settings and click **Add Beta Plugin**.
-5. Enter the Transcript Studio GitHub repository URL: https://github.com/nromik/obsidian-transcript-studio.
-6. Select the latest version and click **Add Plugin**.
-7. Enable **Transcript Studio** under Community plugins if it is not already enabled.
-
-BRAT can automatically keep Transcript Studio up to date.
-
-### Manual installation
-
-1. Open the [Releases](../../releases) page.
-2. Download the following files from the latest release:
-   - `main.js`
-   - `manifest.json`
-   - `styles.css`
-3. Create a folder named `transcript-studio` inside your vault's `.obsidian/plugins/` directory.
-4. Copy the downloaded files into this folder.
-5. Reload Obsidian.
-6. Open **Settings → Community plugins** and enable **Transcript Studio**.
-
-Note: Manual installations require manual updates. To update the plugin, replace the existing files with those from the latest release and reload Obsidian.
+Obsidian checks for plugin updates with your other community plugins.
 
 ## Quick start
 
@@ -155,26 +142,35 @@ video: https://youtu.be/VIDEO_ID
 Replace `VIDEO_ID` with a real YouTube video ID, or remove the optional `video` line.
 
 ```markdown
-----
-transcript: true
-media: https://www.youtube.com/watch?v=VIDEO_ID
+---
+transcript-studio: true
+video: https://youtu.be/VIDEO_ID
 ---
 
-## Introduction
+## 00:00:00.000 Introduction
 
-[speaker: Alex] (00:00) What makes life meaningful?
+[speaker: Alex]
 
-[speaker: Sarah] (00:05) Finding purpose in everyday things. (00:10) Like finally finding that missing sock. %% Remember this example. %%
+(00:00) What makes life meaningful?
 
-## Finding meaning
+[speaker: Sarah]
 
-[speaker: Alex] (00:15) Perhaps meaning is something we create.
+(00:05) Finding purpose in everyday things.
+
+(00:10) Like finally finding that missing sock. %% Remember this example. %%
+
+## 00:00:15.000 Finding meaning
+
+[speaker: Alex]
+
+(00:15) Perhaps meaning is something we create.
 
 > **Note:** Meaning can come from small things.
 ```
 
-Timestamped H2 headings create chapters. Speaker markers apply to subsequent segments. Obsidian comments and blockquotes are ordinary Markdown, not managed
-annotations. See the [format reference](docs/TRANSCRIPT-FORMAT.md) for advanced syntax and compatibility.
+Timestamped H2 headings create chapters. A speaker marker on its own line applies to the following segments. `%% Remember this example. %%` is a comment stored
+in the note. The quoted Note line is an ordinary blockquote. A Note callout is separate: `> [!note]` before or after a segment. See the
+[format reference](docs/TRANSCRIPT-FORMAT.md) for advanced syntax and compatibility.
 
 ## What Transcript Studio is not
 
@@ -183,11 +179,10 @@ transcripts with external tools, then work with them inside Obsidian.
 
 ## Video tutorials
 
-[YouTube playlist](https://studio.youtube.com/playlist/PLVMjZ9fBdyF0/videos)
+Tutorial videos are not published yet.
 
-<!-- Overview: assets/tutorials/overview; Getting started: assets/tutorials/getting-started;
-Transcript formats: assets/tutorials/transcript-formats; Editing and annotations: assets/tutorials/editing-and-annotations.
-Add real video URLs and a YouTube playlist only after publication. -->
+<!-- Public playlist, currently empty: https://www.youtube.com/playlist?list=PLVMjZ9fBdyF0
+Add video links here only after they are published. -->
 
 ## Documentation
 
@@ -216,6 +211,12 @@ This script is remote executable code in the plugin's host context; isolating it
 described below. Diagnostics stay local; reporting provides a preview and explicit opt-in for diagnostic details. See
 [diagnostics and bug reporting](docs/DIAGNOSTICS.md) for data handling.
 
+## iOS YouTube playback
+
+The iOS player uses a project-owned HTTPS page on GitHub Pages to address YouTube error 153 while retaining transcript controls. The page must be deployed
+separately; the implementation alone does not establish iPhone support. During explicit playback, the page receives the video ID and playback commands, without
+transcript text. See [deployment and verification](development/YOUTUBE-PLAYER.md).
+
 ## Contributing and support
 
 Feature requests, ideas and bug reports are welcome through GitHub Issues. See [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md) and
@@ -236,9 +237,3 @@ Star the repository on GitHub, suggest features, report reproducible bugs or con
 ## License
 
 [MIT License](LICENSE)
-
-### iOS YouTube playback
-
-The iOS player uses a project-owned HTTPS page on GitHub Pages to address YouTube error 153 while retaining transcript controls. The page must be deployed
-separately; the implementation alone does not establish iPhone support. During explicit playback, the page receives the video ID and playback commands, without
-transcript text. See [deployment and verification](development/YOUTUBE-PLAYER.md).

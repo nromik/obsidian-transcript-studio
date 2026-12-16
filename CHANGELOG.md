@@ -4,11 +4,20 @@ All notable user-facing changes to Transcript Studio are documented here, follow
 
 ## [Unreleased]
 
+## [0.2.2]
+
+### Changed
+
+- Document installation from the Obsidian community plugin directory, and state Obsidian 1.8.0 as the minimum.
+- Describe comments and notes, and correct the structured transcript example so activation, video, chapters and speakers match the format.
+- State that a separate video window is desktop-only, and that tutorial videos are not published yet.
+
+## [0.2.1]
+
 - Replace CSS features flagged by the older Obsidian scanner and remove `:has()` selectors while retaining annotation, display-settings and sticky-speaker
   behavior. Wrapped active text keeps its highlight with simpler line-edge decoration.
 - Make dependency installation portable to public source reviewers, expose searchable settings on Obsidian 1.13+ with the legacy fallback, and fix remaining
   preview styling and DOM-helper scanner findings.
-
 - Fix release validation errors, older-iOS regex compatibility and cross-window DOM/timer handling; preserve native workspace leaves while stopping playback on
   plugin unload.
 - Update vulnerable development tooling and the Vitest Obsidian mock boundary; add provenance attestations before stable and development release publication.

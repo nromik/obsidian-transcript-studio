@@ -2,7 +2,7 @@
 
 ## Supported version policy
 
-Transcript Studio 0.1.0 declares **Obsidian 1.8.0 or later** as its minimum. This is the declared support boundary, not a claim that every eligible host has
+Transcript Studio 0.2.2 declares **Obsidian 1.8.0 or later** as its minimum. This is the declared support boundary, not a claim that every eligible host has
 been tested. Native runtime compatibility at 1.8.0 remains unverified. The
 [verification record](../development/VERIFICATION.md#obsidian-compatibility-runtime-checks) contains observed results and remaining checks.
 
