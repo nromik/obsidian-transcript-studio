@@ -1,3 +1,9 @@
+import { de } from './locales/de';
+import { fr } from './locales/fr';
+import { es } from './locales/es';
+import { uk } from './locales/uk';
+import { ja } from './locales/ja';
+import { zhCN } from './locales/zh-CN';
 import { ru } from './locales/ru';
 import { en } from './locales/en';
 import type {
@@ -43,6 +49,24 @@ export function createTranslator(locale = 'en', translations: Dictionary = {}): 
   return translate;
 }
 
+export const languageNames = {
+  en: 'English',
+  ru: 'Русский',
+  de: 'Deutsch',
+  fr: 'Français',
+  es: 'Español',
+  uk: 'Українська',
+  ja: '日本語',
+  'zh-CN': '简体中文',
+} as const;
+
+export type SupportedLocale = keyof typeof languageNames;
+const dictionaries = { en, ru, de, fr, es, uk, ja, 'zh-CN': zhCN };
+
+export function isSupportedLocale(value: unknown): value is SupportedLocale {
+  return typeof value === 'string' && Object.hasOwn(languageNames, value);
+}
+
 let translate = createTranslator();
 let locale = 'en';
 
@@ -54,13 +78,22 @@ export function getLocale(): string {
 export function setLocale(language: string): void {
   locale = normalizeLocale(language);
   const resolved = resolveLocale(locale);
-  translate = createTranslator(resolved, resolved === 'ru' ? ru : en);
+  translate = createTranslator(resolved, dictionaries[resolved]);
 }
 
 export function t<K extends TranslationKey>(key: K, ...args: TranslationArguments<K>): string {
   return translate(key, ...args);
 }
 
-export function resolveLocale(locale: string): 'en' | 'ru' {
-  return normalizeLocale(locale).split('-')[0] === 'ru' ? 'ru' : 'en';
+export function resolveLocale(locale: string): SupportedLocale {
+  const normalized = normalizeLocale(locale);
+  const language = normalized.split('-')[0] ?? 'en';
+  if (language === 'zh') {
+    // Explicit script wins over region; Traditional Chinese is not shipped.
+    const parts = normalized.split('-');
+    if (parts.includes('Hant')) return 'en';
+    if (parts.includes('Hans')) return 'zh-CN';
+    return parts.includes('TW') || parts.includes('HK') || parts.includes('MO') ? 'en' : 'zh-CN';
+  }
+  return isSupportedLocale(language) ? language : 'en';
 }

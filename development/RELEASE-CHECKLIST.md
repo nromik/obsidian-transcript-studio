@@ -30,8 +30,8 @@ Commit and push the reviewed changes. If the release workflow is triggered by pl
 
 ```bash
 git status
-git tag 0.2.1
-git push origin 0.2.1
+git tag 0.2.3
+git push origin 0.2.3
 ```
 
 - [ ] Confirm GitHub Actions completed successfully.

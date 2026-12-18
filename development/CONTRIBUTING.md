@@ -120,25 +120,29 @@ assuming the current implementation is correct. Record the runtime, screenshot e
 
 ## Localization
 
-English (`src/i18n/locales/en.ts`) defines the canonical keys and interpolation contract. Russian (`ru.ts`) ships offline in the same build. Choose Auto,
-English or Русский in plugin settings. Auto uses the public Obsidian language API; Russian regional tags resolve to Russian, others to English. Older hosts
-without that API use English. Preferences are global and persisted in plugin data; transcripts and timecode syntax are never translated.
+English (`src/i18n/locales/en.ts`) defines the canonical keys and interpolation contract. Russian (`ru.ts`), German (`de.ts`), French (`fr.ts`), Spanish
+(`es.ts`), Ukrainian (`uk.ts`), Japanese (`ja.ts`) and Simplified Chinese (`zh-CN.ts`) ship offline in the same build. Choose Auto or a language by its native
+name in plugin settings. Auto uses the public Obsidian language API. Supported regional tags resolve to their base language. Chinese without a region, Hans
+script, CN and SG resolve to Simplified Chinese; Hant script and TW/HK/MO without Hans fall back to English. Unsupported languages and older hosts without that
+API use English. Preferences are global and persisted in plugin data; transcripts and timecode syntax are never translated.
 
 Language changes immediately update settings and future translation calls, including newly opened menus and notices. Existing views, tooltips, dialogs and
 players retain mounted labels until reopened. Command names require plugin reload. Save edits before reopening; switching the preference itself does not
-rerender documents, touch Markdown, stop playback or change playback position, scroll, drafts or display settings. This first Russian implementation does not
-yet satisfy full live relabeling of mounted UI.
+rerender documents, touch Markdown, stop playback or change playback position, scroll, drafts or display settings. This implementation does not yet satisfy full
+live relabeling of mounted UI.
 
 To contribute a language:
 
 1. Copy the English dictionary to a new file in `src/i18n/locales`; export a complete object with `satisfies Locale`.
 2. Translate every value in context, preserving parameter names and format examples. Keep product names, syntax and shortcuts intact.
 3. Supply all native Intl plural categories, including `other`, for plural messages.
-4. Register the BCP 47 locale in `resolveLocale`, dictionary selection and the settings dropdown; add persisted-value validation. Display its native name.
+4. Register the BCP 47 locale in `resolveLocale`, the dictionary registry and `languageNames`; the settings dropdown and persisted-value validation share this
+   list. Display its native name.
 5. Extend the dictionary validation test in `tests/i18n.test.ts`; run `npm run check` for key, parameter, plural, lint, type and build checks.
 6. Check desktop and mobile Obsidian, narrow panels, CJK fonts where applicable, tooltips, commands, player controls and movable/resizable dialogs.
 7. Submit a GitHub pull request with changed keys, context and verification. For a correction, a GitHub issue with the key, current wording and suggestion is
    also welcome. Do not include private transcript content.
 
-Russian automated coverage checks every canonical key. Native Desktop/Mobile acceptance and live mounted-label updates remain pending; no native UI check is
-claimed by dictionary tests. No new windows, dialogs, dependencies, external services or file formats are introduced.
+Automated coverage checks every canonical key, interpolation parameter and native plural category in every bundled non-English dictionary. Native Desktop/Mobile
+acceptance and live mounted-label updates remain pending; no native UI check is claimed by dictionary tests. No new windows, dialogs, dependencies, external
+services or file formats are introduced.

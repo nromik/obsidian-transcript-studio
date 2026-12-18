@@ -33,7 +33,8 @@ player page); explicitly consented reporting opens GitHub in the browser. No aut
   success/failure separately from format diagnostics. Create shows a disabled Creating state; destination fields are locked during creation, and path/write
   errors appear next to them with the preview and input values retained.
 - Local diagnostics retain bounded sanitized events. Reports support offline copy/new-note export and separately consented GitHub browser handoff.
-- English and Russian ship offline with a global language preference and English fallback. Mounted labels and commands have refresh limitations.
+- English, Russian, German, French, Spanish, Ukrainian, Japanese and Simplified Chinese ship offline with a global language preference and English fallback.
+  Mounted labels and commands have refresh limitations.
 
 Native annotation creation uses `%%...%%`, optional author/ISO date prefixes and visible-character `ts:N` ranges. Plain HTML comment creation uses `<!--...-->`
 at the selected physical point, without author/date or range metadata; selected text places it immediately after the selection. Click/caret, segment boundaries

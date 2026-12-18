@@ -30,7 +30,7 @@ import { followScrollDelta, followZone, type FollowZone } from './media/follow';
 import { ReportModal, diagnosticLogs } from './support/report-modal';
 import { FEEDBACK_REPOSITORY } from './support/config';
 import { Diagnostics } from './diagnostics/diagnostics';
-import { t, setLocale } from './i18n';
+import { t, setLocale, languageNames, isSupportedLocale } from './i18n';
 import { appLocale } from './i18n/obsidian';
 import { mountStickySpeaker } from './views/sticky-speaker';
 import type { SpeakerRun } from './views/sticky-speaker';
@@ -2857,10 +2857,7 @@ export default class TranscriptStudioPlugin extends Plugin {
         this.annotationPreviewLayout = data.annotationPreviewLayout;
       }
 
-      if (
-        'interfaceLanguage' in data &&
-        (data.interfaceLanguage === 'en' || data.interfaceLanguage === 'ru')
-      )
+      if ('interfaceLanguage' in data && isSupportedLocale(data.interfaceLanguage))
         this.preferences.interfaceLanguage = data.interfaceLanguage;
       if ('chapterSettings' in data)
         this.chapterSettings = readChapterSettings(data.chapterSettings);
@@ -3216,10 +3213,10 @@ export default class TranscriptStudioPlugin extends Plugin {
             render: (setting) => {
               setting.addDropdown((dropdown) =>
                 dropdown
-                  .addOptions({ auto: t('ui.languageAuto'), en: 'English', ru: 'Русский' })
+                  .addOptions({ auto: t('ui.languageAuto'), ...languageNames })
                   .setValue(this.owner.preferences.interfaceLanguage)
                   .onChange(async (value) => {
-                    if (value !== 'auto' && value !== 'en' && value !== 'ru') return;
+                    if (value !== 'auto' && !isSupportedLocale(value)) return;
                     this.owner.preferences.interfaceLanguage = value;
                     await this.owner
                       .persistPreferences()

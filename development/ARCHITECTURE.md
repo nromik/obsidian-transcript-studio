@@ -91,10 +91,11 @@ plugin-owned user-facing text uses typed `t()`, including validation errors and 
 English with English plural rules when a translation is missing. No runtime dependency is added. Shared option labels resolve at render time.
 
 `main.ts` initializes the locale through the public Obsidian `getLanguage()` adapter before registering UI. Its availability guard retains Obsidian 1.8.0
-compatibility (the API is documented since 1.8.7). Locale changes take effect on plugin reload. The global Auto/English/Русский setting selects the locale.
-English and Russian are bundled production dictionaries; see CONTRIBUTING.md for language selection and refresh limitations. Pseudolocalization is test-only.
-Source content, internal IDs and storage formats stay language-independent. New features must add English keys and use `t()`; never hardcode user-facing strings
-or translate user-owned content.
+compatibility (the API is documented since 1.8.7). Locale changes update future translation calls immediately; mounted labels and command names have the refresh
+limitations documented below. The global interface-language setting selects Auto or one of the eight bundled languages. English, Russian, German, French,
+Spanish, Ukrainian, Japanese and Simplified Chinese are bundled production dictionaries; see CONTRIBUTING.md for language selection and refresh limitations.
+Pseudolocalization is test-only. Source content, internal IDs and storage formats stay language-independent. New features must add English keys and use `t()`;
+never hardcode user-facing strings or translate user-owned content.
 
 Centralized local diagnostics lives in `src/diagnostics/diagnostics.ts`, owned by the plugin and passed into feature host boundaries. It keeps at most 100
 sanitized in-memory event groups, with stable error families and bounded notification cleanup. Pure parsing and source-write guards remain authoritative; no

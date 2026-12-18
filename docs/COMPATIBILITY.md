@@ -2,7 +2,7 @@
 
 ## Supported version policy
 
-Transcript Studio 0.2.2 declares **Obsidian 1.8.0 or later** as its minimum. This is the declared support boundary, not a claim that every eligible host has
+Transcript Studio 0.2.3 declares **Obsidian 1.8.0 or later** as its minimum. This is the declared support boundary, not a claim that every eligible host has
 been tested. Native runtime compatibility at 1.8.0 remains unverified. The
 [verification record](../development/VERIFICATION.md#obsidian-compatibility-runtime-checks) contains observed results and remaining checks.
 
@@ -13,7 +13,8 @@ been tested. Native runtime compatibility at 1.8.0 remains unverified. The
   of the Obsidian version. Separate video windows are desktop-only.
 - YouTube is the implemented media provider. Network availability, embedding restrictions and autoplay rules can prevent playback. Local media playback is not
   implemented. Inline playback checks do not establish complete popout/multiwindow support.
-- Auto language uses the Obsidian language API when available (1.8.7+); older hosts fall back to English. Explicit English/Russian selection remains available.
+- Auto language uses the Obsidian language API when available (1.8.7+); older hosts fall back to English. Settings can also select English, Russian, German,
+  French, Spanish, Ukrainian, Japanese or Simplified Chinese. Traditional Chinese and other languages use English.
 - Native Markdown rendering, clipboard, editor undo/concurrent edits, workspace restoration and all movable/resizable dialogs still have outstanding host
   checks.
 

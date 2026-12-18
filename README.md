@@ -57,7 +57,7 @@ Both theme variants are shown explicitly for Markdown renderer compatibility; sc
 - Reading, Transcript, Outline and Chapters display profiles
 - Configurable timestamps, speakers and paragraph grouping
 - Saved local profiles and theme-aware presentation
-- Bundled English and Russian interface languages
+- Bundled English, Russian, German, French, Spanish, Ukrainian, Japanese and Simplified Chinese interface languages
 
 ### Comments and notes
 

@@ -1,5 +1,19 @@
 # Verification
 
+## Additional interface languages — 2026-12-17
+
+German, French, Spanish, Ukrainian, Japanese and Simplified Chinese each cover all 493 canonical English keys. Automated validation checks complete keys,
+interpolation parameters, native plural categories, nonempty messages, regional/script resolution and language-choice validation. `npm run check` passes 703
+tests, lint, formatting, type checking and production build. Focused i18n coverage passes 35 tests. A combined Simplify review found one Japanese wording issue,
+corrected before completion. No dependency or transcript-format changes.
+
+Native macOS Obsidian settings were exercised in an isolated temporary vault, offline, switching through all six new languages. Screenshots were captured in
+light/dark themes at 1280×800 and 420×800; evidence is in ignored `_exports/screenshots/run-2026-12-17T13-26-37.423Z/readme/`. Wide settings are readable,
+including CJK text and native language choices. At 420px, the host desktop settings sidebar leaves too little content space and severely compresses labels; this
+remains a visual limitation, not mobile acceptance. Visual status is PARTIAL. No new dialogs were introduced. Native mobile, every translated dialog, player
+controls, minimum-version acceptance, and native-speaker linguistic review remain unverified. Existing mounted labels still require reopening and command names
+require plugin reload.
+
 ## CSS scanner fixes — 2026-12-15
 
 All 15 supplied CSS warnings reproduce on the previous stylesheet and clear on the updated stylesheet using Obsidian's two reported Stylelint rules at the

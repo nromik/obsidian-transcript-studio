@@ -4,6 +4,13 @@ All notable user-facing changes to Transcript Studio are documented here, follow
 
 ## [Unreleased]
 
+## [0.2.3]
+
+### Added
+
+- Offline German, French, Spanish, Ukrainian, Japanese and Simplified Chinese interface languages. Auto follows the Obsidian language; Traditional Chinese and
+  unsupported languages stay on English.
+
 ## [0.2.2]
 
 ### Changed

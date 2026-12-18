@@ -18,7 +18,7 @@ gates, including completed capabilities.
 | TS-013 | Physical iOS/Android validation and later catalog submission with current policy review. Do not advertise unsupported platforms.                                                                                                                               | TS-006; publication separately authorized                       |
 | TS-018 | Reconcile remaining transition/race/grouped-fragment boundaries with current tests; cover missing cases, verify state/icon restoration, resize/font/zoom and host playback. Replay regressions already exist.                                                  | Inline editing/media implemented                                |
 | TS-020 | Remaining Unified Workspace scope below; includes outstanding TS-019 production gates.                                                                                                                                                                         | Primitive same-leaf probe and initial transitions implemented   |
-| TS-025 | Live mounted-label refresh preserving drafts, focus, scroll, playback and view state. Command refresh limitation must remain documented.                                                                                                                       | English/Russian foundation implemented                          |
+| TS-025 | Live mounted-label refresh preserving drafts, focus, scroll, playback and view state. Command refresh limitation must remain documented.                                                                                                                       | Eight offline interface languages implemented                   |
 
 ## TS-020 — Unified Workspace remainder
 

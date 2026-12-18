@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Locale } from '../src/i18n/types';
-import { createTranslator, normalizeLocale, resolveLocale, setLocale, t } from '../src/i18n';
+import {
+  createTranslator,
+  normalizeLocale,
+  resolveLocale,
+  setLocale,
+  t,
+  isSupportedLocale,
+  languageNames,
+} from '../src/i18n';
 
 describe('i18n foundation', () => {
   it('looks up English and falls back for unsupported locales and missing entries', () => {
@@ -128,11 +136,91 @@ it('ships a complete Russian dictionary with compatible parameters and plural fo
     expect(translate('chapters.importModal.remove', { count })).toBe(`Удалить ${count} ${noun}`);
 });
 
-it('resolves supported regional variants without enabling backlog languages', () => {
+it('resolves supported regional variants and keeps unsupported scripts on English', () => {
   expect(resolveLocale(' ru_RU ')).toBe('ru');
   expect(resolveLocale('ru-UA')).toBe('ru');
   expect(resolveLocale('en-GB')).toBe('en');
-  expect(resolveLocale('uk')).toBe('en');
+  expect(resolveLocale('uk')).toBe('uk');
   expect(resolveLocale('zh-Hant-TW')).toBe('en');
   expect(resolveLocale('invalid!')).toBe('en');
+});
+
+const additionalLocales = [
+  ['de', () => import('../src/i18n/locales/de').then((m) => m.de)],
+  ['fr', () => import('../src/i18n/locales/fr').then((m) => m.fr)],
+  ['es', () => import('../src/i18n/locales/es').then((m) => m.es)],
+  ['uk', () => import('../src/i18n/locales/uk').then((m) => m.uk)],
+  ['ja', () => import('../src/i18n/locales/ja').then((m) => m.ja)],
+  ['zh-CN', () => import('../src/i18n/locales/zh-CN').then((m) => m.zhCN)],
+] as const;
+
+it.each(additionalLocales)(
+  'ships complete %s messages with matching parameters and native plurals',
+  async (locale, load) => {
+    const { en } = await import('../src/i18n/locales/en');
+    const dictionary: Locale = await load();
+    expect(Object.keys(dictionary).sort()).toEqual(Object.keys(en).sort());
+    const slots = (text: string): string[] =>
+      [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '').sort();
+    for (const key of Object.keys(en) as (keyof typeof en)[]) {
+      const source = en[key];
+      const target = dictionary[key];
+      const expected = slots(typeof source === 'string' ? source : source.other);
+      expect(typeof target).toBe(typeof source);
+      if (typeof target !== 'string') {
+        expect(Object.keys(target).sort()).toEqual(
+          new Intl.PluralRules(locale).resolvedOptions().pluralCategories.sort(),
+        );
+      }
+      for (const text of typeof target === 'string' ? [target] : Object.values(target)) {
+        expect(text.trim().length, key).toBeGreaterThan(0);
+        expect(slots(text), key).toEqual(expected);
+      }
+    }
+    setLocale(locale);
+    try {
+      expect(t('command.export')).toBe(dictionary['command.export']);
+      expect(t('command.export')).not.toBe(en['command.export']);
+      for (const count of [0, 1, 2, 5, 11, 21, 1.5, 1000000]) {
+        const message = dictionary['chapters.importModal.remove'];
+        expect(typeof message).toBe('object');
+        if (typeof message !== 'string') {
+          const category = new Intl.PluralRules(locale).select(count);
+          expect(t('chapters.importModal.remove', { count })).toBe(
+            (message[category] ?? message.other).replace('{count}', String(count)),
+          );
+        }
+      }
+    } finally {
+      setLocale('en');
+    }
+  },
+);
+
+it.each([
+  ['de_AT', 'de'],
+  ['fr-CA', 'fr'],
+  ['es-MX', 'es'],
+  ['uk-UA', 'uk'],
+  ['ja-JP', 'ja'],
+  ['zh', 'zh-CN'],
+  ['zh_CN', 'zh-CN'],
+  ['zh-SG', 'zh-CN'],
+  ['zh-Hans', 'zh-CN'],
+  ['zh-Hans-TW', 'zh-CN'],
+  ['zh-Hant-CN', 'en'],
+  ['zh-HK', 'en'],
+  ['zh-MO', 'en'],
+  ['zh-TW', 'en'],
+  ['pt-BR', 'en'],
+  ['constructor', 'en'],
+])('resolves %s to %s', (input, expected) => {
+  expect(resolveLocale(input)).toBe(expected);
+});
+
+it('validates persisted language choices against the shipped language list', () => {
+  for (const locale of Object.keys(languageNames)) expect(isSupportedLocale(locale)).toBe(true);
+  for (const value of ['auto', 'de-DE', 'zh-Hant', 'constructor', '__proto__', '', null, 2]) {
+    expect(isSupportedLocale(value)).toBe(false);
+  }
 });
