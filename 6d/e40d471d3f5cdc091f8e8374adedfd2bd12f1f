@@ -1,0 +1,79 @@
+manifest.json
+  s_bc400ba31e4283::t_f41a79336194b6 4
+src/i18n/locales/de.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 1-604
+src/i18n/locales/ja.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 1-503,505-598
+  s_d7c202f1df3cd9::t_2e89dac358ae5c 504
+versions.json
+  s_bc400ba31e4283::t_f41a79336194b6 3-4
+src/i18n/locales/uk.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 1-602
+development/CONTRIBUTING.md
+  s_d7c202f1df3cd9::t_b131e2317e69d5 123-127,131-132,139-140,146-148
+development/ARCHITECTURE.md
+  s_d7c202f1df3cd9::t_b131e2317e69d5 96-98
+  s_d7c202f1df3cd9::t_4a7e964416fe2d 94-95
+package.json
+  s_bc400ba31e4283::t_f41a79336194b6 3
+development/BACKLOG.md
+  s_d7c202f1df3cd9::t_b131e2317e69d5 21
+src/i18n/locales/es.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 1-610
+development/RELEASE-CHECKLIST.md
+  s_bc400ba31e4283::t_42e5c1549dc8ec 33-34
+src/i18n/locales/zh-CN.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 1-536
+CHANGELOG.md
+  s_bc400ba31e4283::t_8ee72e87906355 7-13
+src/main.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 33,2860,3216,3219
+src/i18n/locales/fr.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 1-614
+src/i18n/index.ts
+  s_d7c202f1df3cd9::t_f78c3535b9c2de 1-6,52-69,81,88-98
+docs/COMPATIBILITY.md
+  s_bc400ba31e4283::t_8b60fb7b288b00 16-17
+  s_bc400ba31e4283::t_53348fe11fc982 5
+README.md
+  s_d7c202f1df3cd9::t_7b8bf37b37a623 60
+development/SDD.md
+  s_d7c202f1df3cd9::t_b89c4f083dbad6 36-37
+development/VERIFICATION.md
+  s_d7c202f1df3cd9::t_fe93ab4f87d794 3-16
+package-lock.json
+  s_bc400ba31e4283::t_9318777699ede2 3,9
+tests/i18n.test.ts
+  s_d7c202f1df3cd9::t_33d20b33297668 3-11,139,143,147-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.18",
+  "base_commit_sha": "6de40d471d3f5cdc091f8e8374adedfd2bd12f1f",
+  "prompts": {},
+  "sessions": {
+    "s_bc400ba31e4283": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "a2c67df5-9088-4a47-89c4-8cd5cf0f130b",
+        "model": "auto-smart"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>"
+    },
+    "s_d7c202f1df3cd9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2841f-fdd7-78c2-9a3f-fdf4517fd53f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Roman Nikitin <nromik@gmail.com>",
+      "token_usage": {
+        "input_tokens": 130703,
+        "output_tokens": 45717,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 3863025
+      },
+      "billing_source": "subscription"
+    }
+  }
+}
